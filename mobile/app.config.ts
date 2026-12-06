@@ -1,0 +1,97 @@
+import { ConfigContext, ExpoConfig } from 'expo/config';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'SPS Academic',
+  slug: 'sps-academic',
+  version: '1.0.0',
+  orientation: 'portrait',
+  scheme: 'spsacademic',
+  userInterfaceStyle: 'automatic',
+  icon: './assets/icon.png',
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: 'com.bhavik.sps',
+  },
+  android: {
+    package: 'com.bhavik.sps',
+    versionCode: 1,
+    icon: './assets/icon.png',
+    adaptiveIcon: {
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+      backgroundColor: '#0E1A32',
+    },
+    permissions: [
+      'android.permission.INTERNET',
+      'android.permission.ACCESS_NETWORK_STATE',
+      'android.permission.POST_NOTIFICATIONS',
+    ],
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.RECORD_AUDIO',
+    ],
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [
+          {
+            scheme: 'https',
+            host: 'student-project-system-beta.vercel.app',
+            pathPrefix: '/reset-password',
+          },
+        ],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
+    predictiveBackGestureEnabled: false,
+  },
+  web: {
+    favicon: './assets/favicon.png',
+  },
+  plugins: [
+    'expo-secure-store',
+    'expo-sharing',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+        resizeMode: 'contain',
+        backgroundColor: '#0E1A32',
+      },
+    ],
+    [
+      'expo-notifications',
+      {
+        icon: './assets/icon.png',
+        color: '#2563eb',
+      },
+    ],
+
+    [
+      'expo-build-properties',
+      {
+        android: {
+          compileSdkVersion: 37,
+          targetSdkVersion: 36,
+          minSdkVersion: 24,
+          enableProguardInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+        },
+      },
+    ],
+    ,
+  ],
+  extra: {
+    eas: {
+      projectId: '2a3b8bdd-d82e-4e63-a5fc-14d7e3d7002b',
+    },
+    apiBaseUrl:
+      process.env.EXPO_PUBLIC_API_URL ||
+      'https://student-project-system-py2b.onrender.com/api/v1',
+  },
+});

@@ -1,0 +1,337 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { CheckCircle2, Circle, Flag, Plus, Trash2, X } from 'lucide-react-native';
+import { ScreenContainer } from '../../components/ScreenContainer';
+import { AppHeader } from '../../components/AppHeader';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  InputField,
+  LoadingState,
+  ProgressBar,
+  SelectPickerField,
+} from '../../components/UI';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { hasPermission } from '../../config/roles';
+import { timelineService } from '../../services/timelineService';
+import { projectService } from '../../services/projectService';
+import { Milestone, Project, Timeline } from '../../types';
+import { getErrorMessage } from '../../utils/errorHandler';
+import { formatDate } from '../../utils/formatters';
+
+type Props = NativeStackScreenProps<any, 'Timelines'>;
+
+export const TimelinesScreen: React.FC<Props> = ({ route }) => {
+  const initialProjectId = route.params?.projectId || '';
+  const { user } = useAuth();
+  const { colors } = useTheme();
+  const canManage = hasPermission(user?.role, 'manage_timelines');
+
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId);
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [mTitle, setMTitle] = useState('');
+  const [mDesc, setMDesc] = useState('');
+  const [mDueDate, setMDueDate] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const loadData = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
+
+      try {
+        const projRes = await projectService.getAllProjects({ limit: 50 });
+        setProjects(projRes.projects);
+
+        const targetId =
+          selectedProjectId ||
+          projRes.projects[0]?._id ||
+          projRes.projects[0]?.id ||
+          '';
+        if (!selectedProjectId && targetId) {
+          setSelectedProjectId(targetId);
+        }
+
+        if (targetId) {
+          try {
+            const tl = await timelineService.getByProject(targetId);
+            setTimeline(tl);
+          } catch {
+            setTimeline(null);
+          }
+        } else {
+          setTimeline(null);
+        }
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [selectedProjectId]
+  );
+
+  useEffect(() => {
+    loadData(false);
+  }, [loadData]);
+
+  const milestones: Milestone[] = timeline?.milestones || [];
+  const completedCount = milestones.filter((m) => m.completed).length;
+  const pct = milestones.length > 0 ? Math.round((completedCount / milestones.length) * 100) : 0;
+
+  const handleToggleMilestone = async (index: number) => {
+    if (!canManage || !timeline) return;
+    const updated = milestones.map((m, idx) =>
+      idx === index ? { ...m, completed: !m.completed } : m
+    );
+    try {
+      await timelineService.update(timeline._id || timeline.id || '', {
+        milestones: updated,
+      });
+      await loadData(true);
+    } catch (err) {
+      Alert.alert('Error', getErrorMessage(err));
+    }
+  };
+
+  const handleAddMilestone = async () => {
+    if (!mTitle.trim() || !selectedProjectId) {
+      Alert.alert('Validation', 'Please enter a milestone title.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const nextMilestone: Milestone = {
+        title: mTitle.trim(),
+        description: mDesc.trim() || undefined,
+        dueDate: mDueDate.trim() || undefined,
+        completed: false,
+      };
+      if (timeline) {
+        await timelineService.update(timeline._id || timeline.id || '', {
+          milestones: [...milestones, nextMilestone],
+        });
+      } else {
+        await timelineService.create({
+          project: selectedProjectId,
+          milestones: [nextMilestone],
+        });
+      }
+      setModalOpen(false);
+      setMTitle('');
+      setMDesc('');
+      setMDueDate('');
+      await loadData(true);
+    } catch (err) {
+      Alert.alert('Error', getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteMilestone = (index: number) => {
+    if (!canManage || !timeline) return;
+    Alert.alert('Remove Milestone', 'Delete this milestone?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const updated = milestones.filter((_, idx) => idx !== index);
+            await timelineService.update(timeline._id || timeline.id || '', {
+              milestones: updated,
+            });
+            await loadData(true);
+          } catch (err) {
+            Alert.alert('Error', getErrorMessage(err));
+          }
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ScreenContainer scroll={false}>
+      <AppHeader
+        title="Milestones & Timeline"
+        showBack
+        rightAction={
+          canManage && selectedProjectId ? (
+            <TouchableOpacity
+              onPress={() => setModalOpen(true)}
+              style={[styles.addBtn, { backgroundColor: colors.primary }]}
+            >
+              <Plus size={18} color="#ffffff" />
+            </TouchableOpacity>
+          ) : null
+        }
+      />
+
+      {loading && projects.length === 0 ? (
+        <LoadingState message="Loading project milestones..." />
+      ) : error && projects.length === 0 ? (
+        <View style={{ padding: 16 }}>
+          <ErrorState message={error} onRetry={() => loadData(false)} />
+        </View>
+      ) : (
+        <ScreenContainer
+          edges={['left', 'right', 'bottom']}
+          refreshing={refreshing}
+          onRefresh={() => loadData(true)}
+        >
+          {projects.length > 0 && (
+            <SelectPickerField
+              label="Select Project"
+              value={selectedProjectId}
+              onSelect={setSelectedProjectId}
+              options={projects.map((p) => ({
+                label: p.title,
+                value: p._id || p.id || '',
+                subtitle: p.code,
+              }))}
+            />
+          )}
+
+          {milestones.length > 0 && (
+            <Card style={styles.summaryCard}>
+              <View style={styles.rowBetween}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+                  Milestone Completion
+                </Text>
+                <Badge label={`${completedCount} / ${milestones.length} Done`} tone="success" />
+              </View>
+              <ProgressBar value={pct} height={9} color={colors.success} />
+            </Card>
+          )}
+
+          {milestones.length === 0 ? (
+            <EmptyState
+              title="No milestones yet"
+              message="No milestones have been defined for this project."
+              actionLabel={canManage && selectedProjectId ? 'Add Milestone' : undefined}
+              onAction={canManage && selectedProjectId ? () => setModalOpen(true) : undefined}
+            />
+          ) : (
+            <View style={{ gap: 10 }}>
+              {milestones.map((m, idx) => (
+                <Card key={m._id || `${m.title}-${idx}`} style={styles.mCard}>
+                  <TouchableOpacity
+                    disabled={!canManage}
+                    onPress={() => handleToggleMilestone(idx)}
+                    style={styles.mRow}
+                  >
+                    {m.completed ? (
+                      <CheckCircle2 size={22} color={colors.success} />
+                    ) : (
+                      <Circle size={22} color={colors.textMuted} />
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={{
+                          fontSize: 15,
+                          fontWeight: '800',
+                          color: colors.text,
+                          textDecorationLine: m.completed ? 'line-through' : 'none',
+                        }}
+                      >
+                        {m.title}
+                      </Text>
+                      {m.description ? (
+                        <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 3 }}>
+                          {m.description}
+                        </Text>
+                      ) : null}
+                      {m.dueDate ? (
+                        <View style={styles.dueRow}>
+                          <Flag size={12} color={colors.warning} />
+                          <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '600' }}>
+                            Due: {formatDate(m.dueDate)}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    {canManage && (
+                      <TouchableOpacity onPress={() => handleDeleteMilestone(idx)}>
+                        <Trash2 size={17} color={colors.error} />
+                      </TouchableOpacity>
+                    )}
+                  </TouchableOpacity>
+                </Card>
+              ))}
+            </View>
+          )}
+        </ScreenContainer>
+      )}
+
+      <Modal visible={modalOpen} transparent animationType="slide">
+        <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
+          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={styles.rowBetween}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
+                Add Milestone
+              </Text>
+              <TouchableOpacity onPress={() => setModalOpen(false)}>
+                <X size={20} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+            <InputField
+              label="Milestone Title"
+              required
+              value={mTitle}
+              onChangeText={setMTitle}
+              placeholder="e.g. Architecture & SRS Submission"
+            />
+            <InputField
+              label="Description"
+              value={mDesc}
+              onChangeText={setMDesc}
+              placeholder="Deliverables expected..."
+              multiline
+              style={{ minHeight: 70, textAlignVertical: 'top' }}
+            />
+            <InputField
+              label="Due Date (YYYY-MM-DD)"
+              value={mDueDate}
+              onChangeText={setMDueDate}
+              placeholder="2026-12-20"
+            />
+            <Button title="Save Milestone" onPress={handleAddMilestone} loading={saving} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </ScreenContainer>
+  );
+};
+
+const styles = StyleSheet.create({
+  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  summaryCard: { marginBottom: 14, gap: 10 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  mCard: { padding: 14 },
+  mRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  dueRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+});
