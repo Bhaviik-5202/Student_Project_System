@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../config/env';
@@ -6,6 +7,31 @@ import { User, UserRole } from '../types';
 const SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
+
+const isWeb = Platform.OS === 'web';
+
+async function setCredentialItem(key: string, value: string): Promise<void> {
+  if (isWeb && typeof sessionStorage !== 'undefined') {
+    sessionStorage.setItem(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value, SECURE_OPTIONS);
+}
+
+async function getCredentialItem(key: string): Promise<string | null> {
+  if (isWeb && typeof sessionStorage !== 'undefined') {
+    return sessionStorage.getItem(key);
+  }
+  return SecureStore.getItemAsync(key, SECURE_OPTIONS);
+}
+
+async function deleteCredentialItem(key: string): Promise<void> {
+  if (isWeb && typeof sessionStorage !== 'undefined') {
+    sessionStorage.removeItem(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key, SECURE_OPTIONS);
+}
 
 /**
  * Decode a JWT payload without verification (for client-side exp check only).
@@ -43,23 +69,23 @@ export function isJwtExpired(token: string | null | undefined): boolean {
 export const secureStorage = {
   async saveAuthSession(token: string, user: User): Promise<void> {
     await Promise.all([
-      SecureStore.setItemAsync(STORAGE_KEYS.AUTH_TOKEN, token, SECURE_OPTIONS),
-      SecureStore.setItemAsync(STORAGE_KEYS.USER_DATA, JSON.stringify(user), SECURE_OPTIONS),
-      SecureStore.setItemAsync(STORAGE_KEYS.USER_ROLE, user.role, SECURE_OPTIONS),
-      SecureStore.setItemAsync(STORAGE_KEYS.TOKEN_TIMESTAMP, Date.now().toString(), SECURE_OPTIONS),
+      setCredentialItem(STORAGE_KEYS.AUTH_TOKEN, token),
+      setCredentialItem(STORAGE_KEYS.USER_DATA, JSON.stringify(user)),
+      setCredentialItem(STORAGE_KEYS.USER_ROLE, user.role),
+      setCredentialItem(STORAGE_KEYS.TOKEN_TIMESTAMP, Date.now().toString()),
     ]);
   },
 
   async saveUser(user: User): Promise<void> {
     await Promise.all([
-      SecureStore.setItemAsync(STORAGE_KEYS.USER_DATA, JSON.stringify(user), SECURE_OPTIONS),
-      SecureStore.setItemAsync(STORAGE_KEYS.USER_ROLE, user.role, SECURE_OPTIONS),
+      setCredentialItem(STORAGE_KEYS.USER_DATA, JSON.stringify(user)),
+      setCredentialItem(STORAGE_KEYS.USER_ROLE, user.role),
     ]);
   },
 
   async getToken(): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(STORAGE_KEYS.AUTH_TOKEN, SECURE_OPTIONS);
+      return await getCredentialItem(STORAGE_KEYS.AUTH_TOKEN);
     } catch {
       return null;
     }
@@ -67,7 +93,7 @@ export const secureStorage = {
 
   async getUser(): Promise<User | null> {
     try {
-      const raw = await SecureStore.getItemAsync(STORAGE_KEYS.USER_DATA, SECURE_OPTIONS);
+      const raw = await getCredentialItem(STORAGE_KEYS.USER_DATA);
       return raw ? (JSON.parse(raw) as User) : null;
     } catch {
       return null;
@@ -76,7 +102,7 @@ export const secureStorage = {
 
   async getRole(): Promise<UserRole | null> {
     try {
-      const role = await SecureStore.getItemAsync(STORAGE_KEYS.USER_ROLE, SECURE_OPTIONS);
+      const role = await getCredentialItem(STORAGE_KEYS.USER_ROLE);
       return (role as UserRole) || null;
     } catch {
       return null;
@@ -85,7 +111,7 @@ export const secureStorage = {
 
   async getTokenTimestamp(): Promise<number | null> {
     try {
-      const raw = await SecureStore.getItemAsync(STORAGE_KEYS.TOKEN_TIMESTAMP, SECURE_OPTIONS);
+      const raw = await getCredentialItem(STORAGE_KEYS.TOKEN_TIMESTAMP);
       return raw ? parseInt(raw, 10) : null;
     } catch {
       return null;
@@ -94,10 +120,10 @@ export const secureStorage = {
 
   async clearAuthSession(): Promise<void> {
     await Promise.allSettled([
-      SecureStore.deleteItemAsync(STORAGE_KEYS.AUTH_TOKEN, SECURE_OPTIONS),
-      SecureStore.deleteItemAsync(STORAGE_KEYS.USER_DATA, SECURE_OPTIONS),
-      SecureStore.deleteItemAsync(STORAGE_KEYS.USER_ROLE, SECURE_OPTIONS),
-      SecureStore.deleteItemAsync(STORAGE_KEYS.TOKEN_TIMESTAMP, SECURE_OPTIONS),
+      deleteCredentialItem(STORAGE_KEYS.AUTH_TOKEN),
+      deleteCredentialItem(STORAGE_KEYS.USER_DATA),
+      deleteCredentialItem(STORAGE_KEYS.USER_ROLE),
+      deleteCredentialItem(STORAGE_KEYS.TOKEN_TIMESTAMP),
     ]);
   },
 };

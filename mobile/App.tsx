@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, LinkingOptions } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -74,7 +75,7 @@ const RootShell: React.FC = () => {
         },
       };
 
-  return (
+  const content = (
     <>
       <StatusBar style={colors.statusBarStyle} />
       <NavigationContainer theme={navTheme} linking={linking}>
@@ -82,7 +83,54 @@ const RootShell: React.FC = () => {
       </NavigationContainer>
     </>
   );
+
+  if (Platform.OS === 'web') {
+    return (
+      <View
+        style={[
+          webStyles.backdrop,
+          { backgroundColor: isDark ? '#020617' : '#e2e8f0' },
+        ]}
+      >
+        <View
+          style={[
+            webStyles.phoneFrame,
+            {
+              backgroundColor: colors.background,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          {content}
+        </View>
+      </View>
+    );
+  }
+
+  return content;
 };
+
+const webStyles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  phoneFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 430,
+    maxHeight: 880,
+    borderRadius: 28,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+});
 
 export default function App() {
   return (

@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { API_BASE_URL } from '../config/env';
 import { secureStorage } from '../utils/secureStorage';
 import { apiDelete, apiGet, apiPost, apiPut } from './api';
@@ -64,12 +64,20 @@ export const resourceService = {
     const safeBase = (resource.title || 'document').replace(/[^a-zA-Z0-9_-]/g, '_');
     const ext = (resource.fileType || 'pdf').replace(/^\./, '').toLowerCase();
     const fileName = `${safeBase}.${ext}`;
+    const downloadUrl = `${API_BASE_URL}/resources/${id}/download`;
+
+    if (Platform.OS === 'web') {
+      const authedUrl = `${downloadUrl}?token=${encodeURIComponent(token)}`;
+      await Linking.openURL(authedUrl);
+      if (onProgress) onProgress(1);
+      return { uri: authedUrl, fileName };
+    }
+
     const baseDir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
     if (!baseDir) {
       throw new Error('Device storage directory is unavailable.');
     }
     const targetUri = `${baseDir}${fileName}`;
-    const downloadUrl = `${API_BASE_URL}/resources/${id}/download`;
 
     const downloadResumable = FileSystem.createDownloadResumable(
       downloadUrl,

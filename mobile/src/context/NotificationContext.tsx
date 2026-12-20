@@ -13,15 +13,17 @@ import { notificationService } from '../services/notificationService';
 import { AppNotification } from '../types';
 import { useAuth } from './AuthContext';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    }),
+  });
+}
 
 interface NotificationContextValue {
   notifications: AppNotification[];
@@ -45,7 +47,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Configure Android notification channel & request permission gracefully
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || Platform.OS === 'web') return;
     const setupNotifications = async () => {
       try {
         if (Platform.OS === 'android') {
@@ -79,7 +81,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const list = await notificationService.getAll(100, 1);
       setNotifications(list);
 
-      if (!initialLoadRef.current && user.settings?.pushNotifications !== false) {
+      if (
+        Platform.OS !== 'web' &&
+        !initialLoadRef.current &&
+        user.settings?.pushNotifications !== false
+      ) {
         const newlyArrived = list.filter((n) => {
           const id = (n._id || n.id || '').toString();
           return id && !n.read && !seenIdsRef.current.has(id);

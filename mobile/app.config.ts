@@ -51,6 +51,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   web: {
     favicon: './assets/favicon.png',
+    bundler: 'metro',
   },
   plugins: [
     'expo-secure-store',
@@ -84,7 +85,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
-    ,
   ],
   extra: {
     eas: {
