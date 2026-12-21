@@ -387,33 +387,16 @@ const MobileDashboard = ({
 
   return (
     <div className='relative flex w-full max-w-full flex-col space-y-5 overflow-x-clip pb-6 pt-1'>
-      {/* Architectural Horizontal & Vertical Grid-Line Background (mobile only) */}
-      <style>{`
-        .sps-md-grid {
-          background-image:
-            linear-gradient(to right, rgba(71, 85, 105, 0.085) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(71, 85, 105, 0.085) 1px, transparent 1px),
-            linear-gradient(to right, rgba(79, 70, 229, 0.09) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(79, 70, 229, 0.09) 1px, transparent 1px);
-          background-size: 28px 28px, 28px 28px, 112px 112px, 112px 112px;
-          background-position: -1px -1px;
-        }
-        .dark .sps-md-grid {
-          background-image:
-            linear-gradient(to right, rgba(148, 163, 184, 0.085) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(148, 163, 184, 0.085) 1px, transparent 1px),
-            linear-gradient(to right, rgba(129, 140, 248, 0.14) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(129, 140, 248, 0.14) 1px, transparent 1px);
-        }
-      `}</style>
+      {/* Soft Aurora Mesh Background (mobile only — zero grid lines) */}
       <div
         aria-hidden='true'
-        className='sps-md-grid pointer-events-none fixed inset-0 z-0 md:hidden'
-      />
-      <div
-        aria-hidden='true'
-        className='pointer-events-none fixed inset-x-0 top-0 z-0 h-72 bg-gradient-to-b from-indigo-500/[0.06] via-blue-500/[0.03] to-transparent dark:from-indigo-500/[0.12] dark:via-blue-500/[0.05] md:hidden'
-      />
+        className='pointer-events-none fixed inset-0 z-0 overflow-hidden md:hidden'
+      >
+        <div className='absolute -left-24 -top-20 h-72 w-72 rounded-full bg-blue-400/20 blur-[90px] dark:bg-blue-600/20' />
+        <div className='absolute -right-24 top-28 h-80 w-80 rounded-full bg-indigo-400/20 blur-[100px] dark:bg-indigo-600/20' />
+        <div className='absolute -bottom-20 left-1/4 h-72 w-72 rounded-full bg-cyan-300/20 blur-[95px] dark:bg-cyan-600/15' />
+        <div className='absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.45),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.12),transparent_65%)]' />
+      </div>
 
       {/* 1. Interactive 3D Transparent Glass Greeting Card */}
       <div

@@ -220,24 +220,15 @@ export const AdminDashboard = () => {
 
   return (
     <div className='relative space-y-4 sm:space-y-6 pb-8 animate-fade-in'>
-      {/* Mobile subtle horizontal & vertical grid background */}
-      <style>{`
-        .sps-ws-grid {
-          background-image:
-            linear-gradient(to right, rgba(71, 85, 105, 0.065) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(71, 85, 105, 0.065) 1px, transparent 1px);
-          background-size: 28px 28px;
-        }
-        .dark .sps-ws-grid {
-          background-image:
-            linear-gradient(to right, rgba(148, 163, 184, 0.075) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(148, 163, 184, 0.075) 1px, transparent 1px);
-        }
-      `}</style>
+      {/* Soft Aurora Mesh Background (mobile only — zero grid lines) */}
       <div
         aria-hidden='true'
-        className='sps-ws-grid pointer-events-none fixed inset-0 z-0 md:hidden'
-      />
+        className='pointer-events-none fixed inset-0 z-0 overflow-hidden md:hidden'
+      >
+        <div className='absolute -left-24 -top-20 h-72 w-72 rounded-full bg-blue-400/18 blur-[90px] dark:bg-blue-600/18' />
+        <div className='absolute -right-24 top-32 h-80 w-80 rounded-full bg-indigo-400/18 blur-[100px] dark:bg-indigo-600/18' />
+        <div className='absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-cyan-300/16 blur-[95px] dark:bg-cyan-600/14' />
+      </div>
 
       <div className='relative z-10'>
         <PageHeader

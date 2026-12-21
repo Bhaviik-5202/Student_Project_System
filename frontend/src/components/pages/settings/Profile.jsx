@@ -221,25 +221,32 @@ const Profile = memo(() => {
   }
 
   return (
-    <div className='relative space-y-4 sm:space-y-6 animate-fade-in pt-0 pb-6'>
-      {/* Mobile subtle horizontal & vertical grid background */}
+    <div className='sps-profile-page relative space-y-4 sm:space-y-6 animate-fade-in pt-0 pb-6'>
+      {/* Force icon + label text on one crisp line (overrides mobile.css label block rule) */}
       <style>{`
-        .sps-ws-grid {
-          background-image:
-            linear-gradient(to right, rgba(71, 85, 105, 0.065) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(71, 85, 105, 0.065) 1px, transparent 1px);
-          background-size: 28px 28px;
+        .sps-profile-page label.sps-inline-label {
+          display: flex !important;
+          flex-direction: row !important;
+          flex-wrap: nowrap !important;
+          align-items: center !important;
+          gap: 6px !important;
+          white-space: nowrap !important;
+          margin-bottom: 6px !important;
         }
-        .dark .sps-ws-grid {
-          background-image:
-            linear-gradient(to right, rgba(148, 163, 184, 0.075) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(148, 163, 184, 0.075) 1px, transparent 1px);
+        .sps-profile-page label.sps-inline-label svg {
+          flex-shrink: 0 !important;
         }
       `}</style>
+
+      {/* Soft Aurora Mesh Background (mobile only — zero grid lines) */}
       <div
         aria-hidden='true'
-        className='sps-ws-grid pointer-events-none fixed inset-0 z-0 md:hidden'
-      />
+        className='pointer-events-none fixed inset-0 z-0 overflow-hidden md:hidden'
+      >
+        <div className='absolute -left-24 -top-20 h-72 w-72 rounded-full bg-blue-400/18 blur-[90px] dark:bg-blue-600/18' />
+        <div className='absolute -right-24 top-32 h-80 w-80 rounded-full bg-indigo-400/18 blur-[100px] dark:bg-indigo-600/18' />
+        <div className='absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-violet-300/16 blur-[95px] dark:bg-violet-600/14' />
+      </div>
 
       <div className='relative z-10'>
         <PageHeader
@@ -392,9 +399,9 @@ const Profile = memo(() => {
 
               <div className='grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4'>
                 <div>
-                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
-                    <User className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
-                    Full Name
+                  <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <User className='h-3.5 w-3.5 shrink-0 text-slate-400' aria-hidden='true' />
+                    <span>Full Name</span>
                   </label>
                   <input
                     type='text'
@@ -407,9 +414,9 @@ const Profile = memo(() => {
                   />
                 </div>
                 <div>
-                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
-                    <Mail className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
-                    Email Address
+                  <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <Mail className='h-3.5 w-3.5 shrink-0 text-slate-400' aria-hidden='true' />
+                    <span>Email Address</span>
                   </label>
                   <input
                     type='email'
@@ -422,9 +429,9 @@ const Profile = memo(() => {
                   />
                 </div>
                 <div>
-                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
-                    <Phone className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
-                    Phone Number
+                  <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <Phone className='h-3.5 w-3.5 shrink-0 text-slate-400' aria-hidden='true' />
+                    <span>Phone Number</span>
                   </label>
                   <input
                     type='tel'
@@ -437,9 +444,9 @@ const Profile = memo(() => {
                   />
                 </div>
                 <div>
-                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
-                    <Building2 className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
-                    Department
+                  <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <Building2 className='h-3.5 w-3.5 shrink-0 text-slate-400' aria-hidden='true' />
+                    <span>Department</span>
                   </label>
                   <input
                     type='text'
@@ -455,12 +462,12 @@ const Profile = memo(() => {
                 {user.role === 'student' && (
                   <>
                     <div>
-                      <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                      <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
                         <GraduationCap
-                          className='h-3.5 w-3.5 text-slate-400'
+                          className='h-3.5 w-3.5 shrink-0 text-slate-400'
                           aria-hidden='true'
                         />
-                        Semester
+                        <span>Semester</span>
                       </label>
                       <input
                         type='text'
@@ -472,12 +479,12 @@ const Profile = memo(() => {
                       />
                     </div>
                     <div>
-                      <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                      <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
                         <CalendarDays
-                          className='h-3.5 w-3.5 text-slate-400'
+                          className='h-3.5 w-3.5 shrink-0 text-slate-400'
                           aria-hidden='true'
                         />
-                        Academic Year
+                        <span>Academic Year</span>
                       </label>
                       <input
                         type='text'
@@ -493,12 +500,12 @@ const Profile = memo(() => {
               </div>
 
               <div className='mt-3.5 sm:mt-4'>
-                <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
                   <FileText
-                    className='h-3.5 w-3.5 text-slate-400'
+                    className='h-3.5 w-3.5 shrink-0 text-slate-400'
                     aria-hidden='true'
                   />
-                  Bio
+                  <span>Bio</span>
                 </label>
                 <textarea
                   name='bio'
