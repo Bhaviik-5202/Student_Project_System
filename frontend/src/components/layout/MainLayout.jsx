@@ -19,6 +19,8 @@ const AnimatedBackground = lazy(() => import('./AnimatedBackground'));
 const MainLayout = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
+  const isDashboardPage =
+    location.pathname === '/dashboard' || location.pathname === '/';
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -28,7 +30,10 @@ const MainLayout = () => {
 
   return (
     <MobileMenuProvider>
-      <div className='flex min-h-screen flex-col bg-[#F6F8FC] md:bg-gray-50 font-sans transition-colors duration-200 dark:bg-slate-950 md:dark:bg-slate-900'>
+      <div
+        data-mobile-nav={isDashboardPage ? 'full' : 'minimal'}
+        className='flex min-h-screen flex-col bg-[#F6F8FC] md:bg-gray-50 font-sans transition-colors duration-200 dark:bg-slate-950 md:dark:bg-slate-900'
+      >
         <Header isScrolled={isScrolled} />
 
         {/* Desktop Secondary Navigation Bar (hidden on mobile < 768px) */}
@@ -42,7 +47,9 @@ const MainLayout = () => {
             </Suspense>
             <main
               id='main-content'
-              className='relative z-10 flex-1 px-3.5 pb-24 md:pb-6 md:px-6'
+              className={`relative z-10 flex-1 px-3.5 ${
+                isDashboardPage ? 'pb-24' : 'pb-6'
+              } md:pb-6 md:px-6`}
             >
               <ErrorBoundary>
                 <Suspense

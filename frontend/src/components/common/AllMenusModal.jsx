@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -18,8 +18,16 @@ const AllMenusModal = memo(() => {
   const { isOpen, closeAllMenus } = useMobileMenu();
   const navigate = useNavigate();
   const location = useLocation();
+  const scrollContainerRef = useRef(null);
 
   const userRole = user?.role || 'student';
+
+  // Always start All Menus at the exact same scroll position on every page
+  useEffect(() => {
+    if (isOpen && scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [isOpen]);
 
   // Close on route change
   useEffect(() => {
@@ -76,7 +84,7 @@ const AllMenusModal = memo(() => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className='fixed inset-0 z-[400] flex md:hidden bg-slate-950/35 backdrop-blur-sm'
+          className='fixed inset-0 z-[400] flex h-[100dvh] w-screen md:hidden bg-[#F6F8FC] dark:bg-slate-950'
           role='dialog'
           aria-modal='true'
           aria-label='All Menus'
@@ -128,6 +136,7 @@ const AllMenusModal = memo(() => {
 
             {/* Scrollable Categorized Icon Tile Grid */}
             <div
+              ref={scrollContainerRef}
               className='no-scrollbar flex-1 overflow-y-auto px-4 pt-5'
               style={{
                 paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
@@ -163,7 +172,7 @@ const AllMenusModal = memo(() => {
                             onClick={() => handleSelect(item.path)}
                             className={`flex min-h-[100px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-white p-3 text-center shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition-colors dark:bg-slate-900 dark:shadow-none ${
                               isActive
-                                ? `ring-2 ${tone.ring} border-transparent`
+                                ? `ring-2 ${tone.ring} border border-transparent`
                                 : 'border border-slate-200/70 hover:border-slate-300 dark:border-slate-800'
                             }`}
                           >

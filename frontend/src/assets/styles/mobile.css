@@ -721,9 +721,17 @@
 
 @media (max-width: 767px) {
 
-  /* Mobile footer: respect bottom nav height */
+  /* Mobile footer: respect bottom nav height on dashboard, compact on sub-pages */
   footer[class*='block'][class*='md:hidden'] {
     padding-bottom: calc(var(--mobile-nav-height, 5rem) + 0.5rem) !important;
+  }
+
+  [data-mobile-nav='minimal'] #main-content {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  [data-mobile-nav='minimal'] footer[class*='block'][class*='md:hidden'] {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

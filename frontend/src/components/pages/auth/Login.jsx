@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, memo } from 'react';
+import { useState, useEffect, useCallback, memo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'react-hot-toast';
@@ -10,261 +10,32 @@ import {
   AlertCircle,
   GraduationCap,
   Shield,
+  ArrowRight,
   Check,
 } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { VALIDATION_RULES } from '../../../utils/constants';
 
-/**
- * Animated dual-layer flowing dark wave header canvas (#0A1512 + subtle emerald ribbons).
- * Subtly morphs wave amplitude on initial load (splash-to-login reveal).
- */
-const WaveHeaderCanvas = memo(() => {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return undefined;
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    let rafId;
-    let width = 0;
-    let height = 0;
-    const startTime = performance.now();
-
-    const resize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = parent.clientWidth;
-      height = parent.clientHeight;
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    const drawFrame = (now) => {
-      const elapsed = (now - startTime) / 1000;
-      const phase = prefersReducedMotion ? 0.6 : elapsed * ((2 * Math.PI) / 7);
-
-      // EaseOutCubic morph from 1.45 -> 1.0 over 0.9s on initial load
-      const revealT = Math.min(1, elapsed / 0.9);
-      const easedReveal = 1 - Math.pow(1 - revealT, 3);
-      const morphScale = prefersReducedMotion ? 1 : 1.45 - 0.45 * easedReveal;
-
-      // Base dark #0A1512 background
-      ctx.fillStyle = '#0A1512';
-      ctx.fillRect(0, 0, width, height);
-
-      // Soft emerald radial glow in upper-right corner
-      const glow = ctx.createRadialGradient(
-        width * 0.88,
-        height * 0.08,
-        0,
-        width * 0.88,
-        height * 0.08,
-        Math.max(width, height) * 0.78
-      );
-      glow.addColorStop(0, 'rgba(0, 220, 130, 0.16)');
-      glow.addColorStop(0.55, 'rgba(0, 220, 130, 0.04)');
-      glow.addColorStop(1, 'rgba(0, 220, 130, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-
-      const step = Math.max(6, Math.floor(width / 90));
-
-      // Back flowing wave layer
-      ctx.beginPath();
-      ctx.moveTo(0, height);
-      for (let x = 0; x <= width + step; x += step) {
-        const nx = x / Math.max(1, width);
-        const y =
-          height * 0.7 +
-          Math.sin(nx * 2 * Math.PI + phase) * 14 * morphScale +
-          Math.cos(nx * 3 * Math.PI - phase * 0.6) * 6 * morphScale;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(width, height);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(0, 220, 130, 0.085)';
-      ctx.fill();
-
-      // Mid flowing wave layer
-      ctx.beginPath();
-      ctx.moveTo(0, height);
-      for (let x = 0; x <= width + step; x += step) {
-        const nx = x / Math.max(1, width);
-        const y =
-          height * 0.8 +
-          Math.sin(nx * 2 * Math.PI - phase * 1.15 + 1.4) * 12 * morphScale +
-          Math.sin(nx * 4 * Math.PI + phase * 0.5) * 4 * morphScale;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(width, height);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(20, 48, 40, 0.78)';
-      ctx.fill();
-
-      // Subtle foreground crest ribbon
-      ctx.beginPath();
-      for (let x = 0; x <= width + step; x += step) {
-        const nx = x / Math.max(1, width);
-        const y =
-          height * 0.88 +
-          Math.sin(nx * 2 * Math.PI + phase * 0.9 + 2.6) * 8 * morphScale;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = 'rgba(0, 220, 130, 0.22)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      if (!prefersReducedMotion) {
-        rafId = requestAnimationFrame(drawFrame);
-      }
-    };
-
-    resize();
-    drawFrame(performance.now());
-    window.addEventListener('resize', resize, { passive: true });
-
-    return () => {
-      window.removeEventListener('resize', resize);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden='true'
-      className='pointer-events-none absolute inset-0 h-full w-full'
-    />
-  );
-});
-
-WaveHeaderCanvas.displayName = 'WaveHeaderCanvas';
-
-/**
- * Animated SVG checkmark drawn when login succeeds.
- */
-const AnimatedCheckMark = () => (
-  <svg
-    viewBox='0 0 28 28'
-    className='h-6.5 w-6.5'
-    fill='none'
-    aria-hidden='true'
-  >
+const AnimatedCheck = () => (
+  <svg viewBox='0 0 24 24' className='h-5 w-5' fill='none' aria-hidden='true'>
     <motion.path
-      d='M5.5 14.5L11.5 20.5L22.5 8'
-      stroke='#0A1512'
-      strokeWidth='3'
+      d='M5 12.5L9.8 17.3L19.5 7.5'
+      stroke='#FFFFFF'
+      strokeWidth='2.7'
       strokeLinecap='round'
       strokeLinejoin='round'
       initial={{ pathLength: 0 }}
       animate={{ pathLength: 1 }}
-      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
     />
   </svg>
 );
 
 /**
- * Minimalist underline input with floating label and center-expanding focus bar.
- */
-const MinimalUnderlineField = memo(
-  ({
-    id,
-    type = 'text',
-    label,
-    value,
-    onChange,
-    icon: Icon,
-    autoComplete,
-    trailing,
-    hasError = false,
-  }) => {
-    const [focused, setFocused] = useState(false);
-    const floated = focused || value.length > 0;
-
-    return (
-      <div className='relative h-[58px] w-full'>
-        {/* Floating Label */}
-        <label
-          htmlFor={id}
-          className={`pointer-events-none absolute left-[34px] origin-left transition-all duration-200 ease-out ${
-            floated
-              ? 'top-[2px] text-[11.5px] font-semibold'
-              : 'top-[22px] text-[15px] font-normal'
-          } ${
-            hasError
-              ? 'text-rose-600'
-              : focused
-                ? 'text-[#0A1512]'
-                : 'text-[#8A8A8A]'
-          }`}
-        >
-          {label}
-        </label>
-
-        {/* Input Row */}
-        <div className='absolute inset-x-0 bottom-[4px] flex items-center'>
-          <Icon
-            className={`h-[19px] w-[19px] shrink-0 transition-colors duration-200 ${
-              hasError
-                ? 'text-rose-500'
-                : focused
-                  ? 'text-[#0A1512]'
-                  : 'text-[#8A8A8A]'
-            }`}
-            aria-hidden='true'
-          />
-          <input
-            id={id}
-            type={type}
-            value={value}
-            onChange={onChange}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            autoComplete={autoComplete}
-            required
-            className='wave-login-input flex-1 bg-transparent pl-[14px] pr-10 pt-[14px] pb-[8px] text-[15.5px] font-medium text-[#0A1512] outline-none'
-          />
-          {trailing && (
-            <div className='absolute right-0 flex items-center'>{trailing}</div>
-          )}
-        </div>
-
-        {/* Base Underline */}
-        <div
-          className={`absolute inset-x-0 bottom-0 h-px ${
-            hasError ? 'bg-rose-500' : 'bg-[#E0E0E0]'
-          }`}
-        />
-
-        {/* Center-Expanding Active Underline */}
-        <div
-          className={`absolute inset-x-0 bottom-0 h-[2px] origin-center transition-transform duration-300 ease-out ${
-            hasError ? 'bg-rose-500' : 'bg-[#00DC82]'
-          } ${focused || hasError ? 'scale-x-100' : 'scale-x-0'}`}
-        />
-      </div>
-    );
-  }
-);
-
-MinimalUnderlineField.displayName = 'MinimalUnderlineField';
-
-/**
  * Login Component
- * Full-screen animated dark-wave (#0A1512) header with curved white (#FFFFFF) form sheet.
- * Preserves full auth flows, validation, Remember Me, OTP fallback, and hidden
- * Super Admin entry via Ctrl + Shift + A or /super-admin/login.
+ * Minimal SaaS centered authentication screen in slate-navy, crisp white, and cobalt blue.
+ * Preserves full auth flows, validation, Remember Me, OTP redirect, and hidden
+ * Super Admin access (Ctrl + Shift + A or /super-admin/login).
  */
 const Login = memo(({ forceAdminMode = false }) => {
   const [email, setEmail] = useState(() => {
@@ -283,9 +54,8 @@ const Login = memo(({ forceAdminMode = false }) => {
       return false;
     }
   });
-  const [btnState, setBtnState] = useState('idle'); // 'idle' | 'loading' | 'success'
+  const [submitState, setSubmitState] = useState('idle'); // 'idle' | 'loading' | 'success'
   const [error, setError] = useState('');
-  const [keyboardCompact, setKeyboardCompact] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -298,7 +68,7 @@ const Login = memo(({ forceAdminMode = false }) => {
       location.search.includes('admin=true')
   );
 
-  // Secret keyboard shortcut Ctrl + Shift + A to reveal Super Admin login mode
+  // Secret shortcut Ctrl + Shift + A to toggle Super Admin portal mode
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (
@@ -308,13 +78,10 @@ const Login = memo(({ forceAdminMode = false }) => {
       ) {
         e.preventDefault();
         setIsAdminLoginMode((prev) => {
-          const nextState = !prev;
-          if (nextState) {
-            toast.success('Super Admin Login Entry Activated');
-          } else {
-            toast('Standard Portal Login View');
-          }
-          return nextState;
+          const next = !prev;
+          if (next) toast.success('Super Admin Login Entry Activated');
+          else toast('Standard Portal Login View');
+          return next;
         });
       }
     };
@@ -322,39 +89,25 @@ const Login = memo(({ forceAdminMode = false }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Slightly compress wave header when soft keyboard shrinks mobile visual viewport
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return undefined;
-    const baseHeight = window.innerHeight;
-    const onResize = () => {
-      setKeyboardCompact(baseHeight - vv.height > 120);
-    };
-    vv.addEventListener('resize', onResize);
-    return () => vv.removeEventListener('resize', onResize);
-  }, []);
-
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
-      if (btnState !== 'idle') return;
+      if (submitState !== 'idle') return;
       setError('');
 
       const trimmedEmail = email.trim();
       if (!trimmedEmail || !password) {
-        setError('Please fill in all fields');
+        setError('Please enter both your email and password.');
         toast.error('Please fill in all fields');
         return;
       }
-
       if (!VALIDATION_RULES.EMAIL.test(trimmedEmail)) {
-        setError('Please enter a valid email address');
+        setError('Please enter a valid email address.');
         toast.error('Please enter a valid email address');
         return;
       }
 
-      setBtnState('loading');
-
+      setSubmitState('loading');
       try {
         const result = await login(trimmedEmail, password);
         if (result.success) {
@@ -363,378 +116,378 @@ const Login = memo(({ forceAdminMode = false }) => {
           } else {
             localStorage.removeItem('sps_remembered_email');
           }
-          setBtnState('success');
+          setSubmitState('success');
           toast.success('Signed in successfully! Redirecting...');
-          setTimeout(() => navigate('/dashboard'), 680);
+          setTimeout(() => navigate('/dashboard'), 600);
         } else if (result.isUnverified) {
-          setBtnState('idle');
+          setSubmitState('idle');
           toast.error(result.message || 'Please verify your email OTP first.');
           navigate('/verify-otp', { state: { email: trimmedEmail } });
         } else {
-          setBtnState('idle');
-          setError(result.message || 'Login failed. Please try again.');
+          setSubmitState('idle');
+          setError(result.message || 'Invalid credentials. Please try again.');
           toast.error(result.message || 'Login failed. Please try again.');
         }
       } catch (err) {
         console.error('Login submit error:', err);
-        setBtnState('idle');
+        setSubmitState('idle');
         setError('An unexpected error occurred. Please try again.');
         toast.error('An unexpected error occurred. Please try again.');
       }
     },
-    [btnState, email, password, rememberMe, login, navigate]
+    [email, password, rememberMe, submitState, login, navigate]
   );
 
-  // Staggered item motion (100ms delay each)
-  const staggerTransition = (idx) => ({
-    duration: 0.42,
-    delay: 0.22 + idx * 0.1,
-    ease: [0.22, 1, 0.36, 1],
-  });
-
-  const isCompactBtn = btnState !== 'idle';
-
   return (
-    <div className='wave-login-root relative flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-[#0A1512]'>
-      {/* Scoped overrides so mobile.css global input/button rules cannot break underline inputs */}
+    <div className='sps-login-page relative flex min-h-[100dvh] w-full flex-col bg-[#F8FAFC] text-[#0F172A] overflow-x-clip'>
       <style>{`
-        .wave-login-root {
+        .sps-login-page {
           font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
         }
-        .wave-login-input {
-          background: transparent !important;
-          border: none !important;
-          border-radius: 0 !important;
-          box-shadow: none !important;
-          min-height: 40px !important;
-          padding-top: 14px !important;
-          padding-bottom: 8px !important;
-          padding-left: 14px !important;
-          padding-right: 40px !important;
-          font-size: 15.5px !important;
-          color: #0A1512 !important;
-          caret-color: #0A1512 !important;
-          width: 100% !important;
+        .sps-login-grid {
+          background-image:
+            linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+          background-size: 44px 44px;
         }
-        .wave-login-input:focus {
+        .sps-login-input {
+          width: 100% !important;
+          height: 48px !important;
+          min-height: 48px !important;
+          background: #F8FAFC !important;
+          border: 1px solid #E2E8F0 !important;
+          border-radius: 12px !important;
+          padding-top: 0 !important;
+          padding-bottom: 0 !important;
+          padding-left: 44px !important;
+          padding-right: 44px !important;
+          font-size: 14.5px !important;
+          font-weight: 500 !important;
+          color: #0F172A !important;
+          transition: all 0.2s ease !important;
           outline: none !important;
           box-shadow: none !important;
-          border: none !important;
-          background: transparent !important;
         }
-        .wave-login-input:-webkit-autofill,
-        .wave-login-input:-webkit-autofill:hover,
-        .wave-login-input:-webkit-autofill:focus {
-          -webkit-text-fill-color: #0A1512 !important;
+        .sps-login-input::placeholder {
+          color: #94A3B8 !important;
+          font-weight: 400 !important;
+        }
+        .sps-login-input:hover {
+          border-color: #CBD5E1 !important;
+          background: #FFFFFF !important;
+        }
+        .sps-login-input:focus {
+          background: #FFFFFF !important;
+          border-color: #2563EB !important;
+          box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.14) !important;
+        }
+        .sps-login-input:-webkit-autofill,
+        .sps-login-input:-webkit-autofill:hover,
+        .sps-login-input:-webkit-autofill:focus {
+          -webkit-text-fill-color: #0F172A !important;
           -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
           box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-          transition: background-color 5000s ease-in-out 0s !important;
         }
-        .wave-login-checkbox {
+        .sps-login-check {
           appearance: none;
           -webkit-appearance: none;
-          width: 20px !important;
-          height: 20px !important;
-          min-width: 20px !important;
-          min-height: 20px !important;
+          width: 18px !important;
+          height: 18px !important;
+          min-width: 18px !important;
+          min-height: 18px !important;
           padding: 0 !important;
-          border-radius: 6px !important;
-          border: 1.5px solid #8A8A8A !important;
+          border-radius: 5px !important;
+          border: 1.5px solid #CBD5E1 !important;
           background: #FFFFFF !important;
           cursor: pointer;
-          transition: all 0.18s ease;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
+          transition: all 0.16s ease;
         }
-        .wave-login-checkbox:checked {
-          background: #00DC82 !important;
-          border-color: #00DC82 !important;
+        .sps-login-check:checked {
+          background: #2563EB !important;
+          border-color: #2563EB !important;
         }
-        .wave-login-heading {
-          font-size: 2rem !important;
-          line-height: 1.15 !important;
+        .sps-login-title {
+          font-size: 1.65rem !important;
+          line-height: 1.2 !important;
           letter-spacing: -0.025em !important;
-        }
-        @media (max-width: 767px) {
-          .wave-login-heading {
-            font-size: ${keyboardCompact ? '1.625rem' : '2rem'} !important;
-          }
         }
       `}</style>
 
-      {/* Top Dark Wave Header */}
-      <div
-        className={`relative w-full shrink-0 overflow-hidden transition-[height] duration-300 ease-out md:min-h-[260px] ${
-          keyboardCompact
-            ? 'h-[190px]'
-            : 'h-[36dvh] min-h-[250px] max-h-[340px]'
-        }`}
-      >
-        <WaveHeaderCanvas />
+      {/* Subtle architectural grid & single cool blue glow */}
+      <div className='sps-login-grid pointer-events-none fixed inset-0' />
+      <div className='pointer-events-none fixed -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-blue-600/[0.07] blur-[110px]' />
 
-        <div
-          className='relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col px-6 md:max-w-[540px]'
-          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 18px)' }}
+      {/* Minimal Top Brand Bar */}
+      <header className='relative z-10 flex h-16 w-full items-center justify-between px-5 sm:px-8'>
+        <Link
+          to='/'
+          className='inline-flex items-center gap-2.5 text-[#0F172A] transition-opacity hover:opacity-80'
         >
-          {/* White App Logo Top-Left */}
+          <span
+            className={`flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm ${
+              isAdminLoginMode ? 'bg-[#1E293B]' : 'bg-[#0F172A]'
+            }`}
+          >
+            {isAdminLoginMode ? (
+              <Shield className='h-4.5 w-4.5 text-amber-400' />
+            ) : (
+              <GraduationCap className='h-4.5 w-4.5' />
+            )}
+          </span>
+          <span className='text-[15px] font-bold tracking-tight'>
+            Student Project System
+          </span>
+        </Link>
+
+        {!isAdminLoginMode && (
           <Link
-            to='/'
-            className='inline-flex w-fit items-center gap-2.5 transition-opacity hover:opacity-90 active:scale-[0.98]'
+            to='/register'
+            className='hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-[13px] font-semibold text-slate-700 shadow-xs transition-all hover:border-blue-300 hover:text-blue-600'
           >
-            <div
-              className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
-                isAdminLoginMode
-                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
-                  : 'border-white/25 bg-white/12 text-white'
-              }`}
-            >
-              {isAdminLoginMode ? (
-                <Shield className='h-5 w-5' />
-              ) : (
-                <GraduationCap className='h-5 w-5' />
-              )}
-            </div>
-            <span className='text-[16px] font-bold tracking-tight text-white'>
-              SPS Portal
-            </span>
+            Create account
+            <ArrowRight className='h-3.5 w-3.5' />
           </Link>
+        )}
+      </header>
 
-          <div className='flex-1' />
+      {/* Centered Minimal SaaS Card */}
+      <main className='relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:py-12'>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className='w-full max-w-[424px] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-20px_rgba(15,23,42,0.12)]'
+        >
+          {/* Thin top brand accent line */}
+          <div
+            className={`h-[3px] w-full ${
+              isAdminLoginMode
+                ? 'bg-gradient-to-r from-slate-800 via-amber-500 to-slate-800'
+                : 'bg-gradient-to-r from-[#0F172A] via-[#2563EB] to-[#4F46E5]'
+            }`}
+          />
 
-          {/* Heading & Subtitle INSIDE Dark Wave Header Above the Curve */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className={keyboardCompact ? 'pb-5' : 'pb-9'}
-          >
-            <h1 className='wave-login-heading font-bold text-white'>
-              {isAdminLoginMode ? 'Super Admin' : 'Welcome Back'}
-            </h1>
-            <p className='mt-1.5 text-[15px] font-normal text-white/60'>
-              {isAdminLoginMode
-                ? 'Authorized administrator authentication'
-                : 'Login to continue'}
-            </p>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Curved White Form Sheet (#FFFFFF, top radius 32px) sliding up with easeOutCubic */}
-      <motion.div
-        initial={{ opacity: 0, y: 56 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-        className='relative z-20 mx-auto flex w-full flex-1 flex-col rounded-t-[32px] bg-white px-6 pt-9 shadow-[0_-10px_40px_rgba(0,0,0,0.22)] md:mb-10 md:max-w-[460px] md:flex-initial md:rounded-[32px] md:px-9 md:pb-9 md:pt-10 md:shadow-2xl'
-        style={{
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
-        }}
-      >
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              key='login-error'
-              initial={{ opacity: 0, y: -8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.98 }}
-              transition={{ duration: 0.22 }}
-              role='alert'
-              className='mb-6 flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-600'
-            >
-              <AlertCircle className='h-4.5 w-4.5 shrink-0' />
-              <span>{error}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <form onSubmit={handleSubmit} noValidate className='flex flex-col'>
-          {/* Email Field */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={staggerTransition(0)}
-          >
-            <MinimalUnderlineField
-              id='login-email'
-              type='email'
-              label='Email'
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (error) setError('');
-              }}
-              icon={Mail}
-              autoComplete='email'
-              hasError={Boolean(error && !email.trim())}
-            />
-          </motion.div>
-
-          {/* Password Field */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={staggerTransition(1)}
-            className='mt-5'
-          >
-            <MinimalUnderlineField
-              id='login-password'
-              type={showPassword ? 'text' : 'password'}
-              label='Password'
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error) setError('');
-              }}
-              icon={Lock}
-              autoComplete='current-password'
-              hasError={Boolean(error && !password)}
-              trailing={
-                <button
-                  type='button'
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className='no-touch-target flex h-9 w-9 items-center justify-center rounded-full text-[#8A8A8A] transition-colors hover:text-[#0A1512]'
-                >
-                  {showPassword ? (
-                    <EyeOff className='h-[19px] w-[19px]' />
-                  ) : (
-                    <Eye className='h-[19px] w-[19px]' />
-                  )}
-                </button>
-              }
-            />
-          </motion.div>
-
-          {/* Remember me + Forgot Password */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={staggerTransition(2)}
-            className='mt-5 flex items-center justify-between gap-3'
-          >
-            <label
-              htmlFor='remember-me'
-              className='inline-flex cursor-pointer select-none items-center gap-2.5 text-[13.5px] font-medium text-[#0A1512]'
-            >
-              <span className='relative inline-flex h-5 w-5 items-center justify-center'>
-                <input
-                  id='remember-me'
-                  name='remember-me'
-                  type='checkbox'
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className='wave-login-checkbox'
+          <div className='px-6 pb-8 pt-8 sm:px-9 sm:pt-9'>
+            {/* Eyebrow & Minimal Creative Heading */}
+            <div className='mb-7'>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.1em] ${
+                  isAdminLoginMode
+                    ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
+                    : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isAdminLoginMode ? 'bg-amber-500' : 'bg-blue-600'
+                  }`}
                 />
-                {rememberMe && (
-                  <Check
-                    className='pointer-events-none absolute h-3.5 w-3.5 stroke-[3] text-[#0A1512]'
+                {isAdminLoginMode ? 'Restricted Console' : 'Academic Workspace'}
+              </span>
+
+              <h1 className='sps-login-title mt-3.5 font-bold text-[#0F172A]'>
+                {isAdminLoginMode ? 'Administrator sign in' : 'Sign in to SPS'}
+              </h1>
+              <p className='mt-1.5 text-[14px] text-slate-500 leading-relaxed'>
+                {isAdminLoginMode
+                  ? 'Authorized personnel credentials required.'
+                  : 'Access your projects, schedules, and faculty reviews.'}
+              </p>
+            </div>
+
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  key='login-error-banner'
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  role='alert'
+                  className='mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-700'
+                >
+                  <AlertCircle className='mt-0.5 h-4 w-4 shrink-0 text-rose-500' />
+                  <span>{error}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <form onSubmit={handleSubmit} noValidate className='space-y-4'>
+              {/* Email */}
+              <div className='space-y-1.5'>
+                <label
+                  htmlFor='login-email'
+                  className='block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-slate-600'
+                >
+                  Email address
+                </label>
+                <div className='relative flex items-center'>
+                  <Mail
+                    className='pointer-events-none absolute left-3.5 h-4.5 w-4.5 text-slate-400'
                     aria-hidden='true'
                   />
-                )}
-              </span>
-              <span>Remember me</span>
-            </label>
-
-            <Link
-              to='/forgot-password'
-              className='text-[13.5px] font-semibold text-[#0A1512] transition-opacity hover:opacity-70'
-            >
-              Forgot Password?
-            </Link>
-          </motion.div>
-
-          {/* Full-width Pill CTA -> Shrinks to Circle Spinner -> Success Check */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={staggerTransition(3)}
-            className='mt-8 flex justify-center'
-          >
-            <motion.button
-              type='submit'
-              disabled={btnState !== 'idle'}
-              whileTap={btnState === 'idle' ? { scale: 0.97 } : undefined}
-              animate={{
-                width: isCompactBtn ? 56 : '100%',
-              }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              aria-label='Log In'
-              className='no-touch-target relative flex h-[56px] items-center justify-center overflow-hidden rounded-full bg-[#00DC82] text-[16px] font-bold text-[#0A1512] shadow-[0_8px_24px_rgba(0,220,130,0.3)] transition-shadow hover:shadow-[0_10px_28px_rgba(0,220,130,0.42)] disabled:cursor-default'
-            >
-              <AnimatePresence mode='wait'>
-                {btnState === 'loading' ? (
-                  <motion.span
-                    key='spinner'
-                    initial={{ opacity: 0, scale: 0.7 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.7 }}
-                    transition={{ duration: 0.18 }}
-                    className='h-6 w-6 animate-spin rounded-full border-[2.6px] border-[#0A1512]/25 border-t-[#0A1512]'
-                    aria-label='Signing in'
+                  <input
+                    id='login-email'
+                    type='email'
+                    required
+                    autoComplete='email'
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder='you@university.edu'
+                    className='sps-login-input'
                   />
-                ) : btnState === 'success' ? (
-                  <motion.span
-                    key='check'
-                    initial={{ opacity: 0, scale: 0.7 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className='flex items-center justify-center'
-                  >
-                    <AnimatedCheckMark />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key='label'
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.16 }}
-                    className='whitespace-nowrap tracking-[0.01em]'
-                  >
-                    Log In
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          </motion.div>
-
-          {/* Subtle Project Footer Divider & Registration Link */}
-          {!isAdminLoginMode && (
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={staggerTransition(4)}
-              className='mt-8 space-y-5'
-            >
-              <div className='flex items-center gap-3.5'>
-                <div className='h-px flex-1 bg-[#E5E7EB]' />
-                <span className='text-[12.5px] font-medium text-[#8A8A8A]'>
-                  New to SPS?
-                </span>
-                <div className='h-px flex-1 bg-[#E5E7EB]' />
+                </div>
               </div>
 
-              <p className='text-center text-[13.5px] font-medium text-[#8A8A8A]'>
-                Don&apos;t have an account?{' '}
-                <Link
-                  to='/register'
-                  className='font-bold text-[#0A1512] underline decoration-[#00DC82] decoration-2 underline-offset-4 transition-opacity hover:opacity-75'
-                >
-                  Create Account
-                </Link>
-              </p>
-            </motion.div>
-          )}
-        </form>
-      </motion.div>
+              {/* Password */}
+              <div className='space-y-1.5'>
+                <div className='flex items-center justify-between'>
+                  <label
+                    htmlFor='login-password'
+                    className='block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-slate-600'
+                  >
+                    Password
+                  </label>
+                  <Link
+                    to='/forgot-password'
+                    className='text-[12.5px] font-semibold text-blue-600 transition-colors hover:text-blue-700 hover:underline'
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className='relative flex items-center'>
+                  <Lock
+                    className='pointer-events-none absolute left-3.5 h-4.5 w-4.5 text-slate-400'
+                    aria-hidden='true'
+                  />
+                  <input
+                    id='login-password'
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete='current-password'
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder='Enter your password'
+                    className='sps-login-input'
+                  />
+                  <button
+                    type='button'
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className='no-touch-target absolute right-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700'
+                  >
+                    {showPassword ? (
+                      <EyeOff className='h-4.5 w-4.5' />
+                    ) : (
+                      <Eye className='h-4.5 w-4.5' />
+                    )}
+                  </button>
+                </div>
+              </div>
 
-      {/* Subtle Copyright on Desktop */}
-      <p className='relative z-10 hidden pb-6 text-center text-[11.5px] font-medium text-white/40 md:block'>
-        &copy; {new Date().getFullYear()} Student Project System. All rights
-        reserved.
-      </p>
+              {/* Remember me */}
+              <div className='pt-1'>
+                <label
+                  htmlFor='remember-me'
+                  className='inline-flex cursor-pointer select-none items-center gap-2.5 text-[13px] font-medium text-slate-600'
+                >
+                  <span className='relative inline-flex h-[18px] w-[18px] items-center justify-center'>
+                    <input
+                      id='remember-me'
+                      name='remember-me'
+                      type='checkbox'
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className='sps-login-check'
+                    />
+                    {rememberMe && (
+                      <Check
+                        className='pointer-events-none absolute h-3 w-3 stroke-[3] text-white'
+                        aria-hidden='true'
+                      />
+                    )}
+                  </span>
+                  <span>Keep email remembered on this device</span>
+                </label>
+              </div>
+
+              {/* Primary CTA */}
+              <motion.button
+                type='submit'
+                disabled={submitState !== 'idle'}
+                whileTap={submitState === 'idle' ? { scale: 0.985 } : undefined}
+                className={`no-touch-target mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[14.5px] font-semibold text-white shadow-sm transition-all disabled:opacity-90 ${
+                  isAdminLoginMode
+                    ? 'bg-[#0F172A] hover:bg-[#1E293B]'
+                    : 'bg-[#0F172A] hover:bg-[#2563EB]'
+                }`}
+              >
+                <AnimatePresence mode='wait'>
+                  {submitState === 'loading' ? (
+                    <motion.span
+                      key='loading'
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className='inline-flex items-center gap-2.5'
+                    >
+                      <span className='h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white' />
+                      Signing in...
+                    </motion.span>
+                  ) : submitState === 'success' ? (
+                    <motion.span
+                      key='success'
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      className='inline-flex items-center gap-1.5'
+                    >
+                      <AnimatedCheck />
+                      Verified
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key='idle'
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className='inline-flex items-center gap-2'
+                    >
+                      Continue to portal
+                      <ArrowRight className='h-4 w-4' />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            </form>
+
+            {/* Footer Link */}
+            {!isAdminLoginMode && (
+              <div className='mt-7 border-t border-slate-100 pt-5 text-center'>
+                <p className='text-[13px] text-slate-500'>
+                  New to SPS?{' '}
+                  <Link
+                    to='/register'
+                    className='font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8] hover:underline'
+                  >
+                    Create a student account
+                  </Link>
+                </p>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </main>
+
+      <footer className='relative z-10 pb-6 text-center text-[12px] text-slate-400'>
+        &copy; {new Date().getFullYear()} Student Project System
+      </footer>
     </div>
   );
 });

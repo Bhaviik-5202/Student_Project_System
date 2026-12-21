@@ -228,9 +228,7 @@ const AppRoutes = () => {
         path='/register'
         element={
           <PublicRoute>
-            <AuthLayout>
-              <Register />
-            </AuthLayout>
+            <Register />
           </PublicRoute>
         }
       />

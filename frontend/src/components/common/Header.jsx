@@ -12,6 +12,7 @@ import NotificationMenu from './header/NotificationMenu';
 import UserMenu from './header/UserMenu';
 import QuickAddMenu from './header/QuickAddMenu';
 import {
+  ArrowLeft,
   Plus,
   FolderKanban,
   UserPlus,
@@ -21,6 +22,7 @@ import {
   UploadCloud,
   CalendarDays,
   FolderOpen,
+  LayoutGrid,
 } from 'lucide-react';
 /**
  * Header Component
@@ -36,7 +38,12 @@ const Header = memo(
   }) => {
     const { user, logout } = useAuth();
     const { isDarkMode, toggleTheme } = useTheme();
-    const { openProfileDrawer, isProfileDrawerOpen } = useMobileMenu();
+    const {
+      openProfileDrawer,
+      isProfileDrawerOpen,
+      openAllMenus,
+      isOpen: isAllMenusOpen,
+    } = useMobileMenu();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -72,6 +79,8 @@ const Header = memo(
       '/verify-otp',
     ];
     const isAuthPage = AUTH_PAGES.includes(location.pathname);
+    const isDashboardPage =
+      location.pathname === '/dashboard' || location.pathname === '/';
     const shouldShowNotifications = Boolean(user) && !isAuthPage;
 
     const closeAllDropdowns = useCallback(() => {
@@ -183,23 +192,93 @@ const Header = memo(
     }, [user?.avatar]);
 
     const getPageTitle = useCallback(() => {
-      const path = location.pathname.split('/').pop();
-      if (!path || path === 'dashboard') return 'Dashboard';
+      const cleanPath = location.pathname.replace(/\/+$/, '') || '/';
+      if (cleanPath === '/' || cleanPath === '/dashboard') return 'Dashboard';
 
-      const titles = {
-        projects: 'Projects',
-        students: 'Students',
-        meetings: 'Meetings',
-        reports: 'Reports',
-        profile: 'Profile',
-        settings: 'Settings',
+      const exactTitles = {
+        '/admin-dashboard': 'Admin Dashboard',
+        '/projects': 'Projects',
+        '/projects/dashboard': 'Project Stats',
+        '/projects/new': 'New Project',
+        '/project-types': 'Project Types',
+        '/project-types/new': 'New Project Type',
+        '/project-groups': 'Project Groups',
+        '/guide-allocation': 'Guide Allocation',
+        '/students': 'Students',
+        '/staff': 'Staff',
+        '/staff/new': 'Add Staff',
+        '/user-management': 'User Management',
+        '/user-management/new': 'Add User',
+        '/permissions': 'Permissions',
+        '/system-settings': 'System Settings',
+        '/backup': 'Backups',
+        '/audit-log': 'Audit Log',
+        '/batch-operations': 'Batch Operations',
+        '/meetings': 'Meetings',
+        '/meetings/calendar': 'Calendar',
+        '/meetings/new': 'Schedule Meeting',
+        '/resources': 'Library',
+        '/documents': 'Documents',
+        '/templates': 'Templates',
+        '/resources/tutorials': 'Tutorials',
+        '/resource-upload': 'Upload Resource',
+        '/analytics': 'Analytics',
+        '/analytics/performance': 'Performance',
+        '/analytics/progress': 'Progress',
+        '/analytics/usage': 'Usage Stats',
+        '/analytics/visualizations': 'Visualizations',
+        '/grade': 'Grades',
+        '/analytics/grades': 'Grades',
+        '/timeline': 'Timeline',
+        '/gantt': 'Gantt Chart',
+        '/milestones': 'Milestones',
+        '/roadmap': 'Roadmap',
+        '/sprint-planner': 'Sprint Planner',
+        '/timeline-editor': 'Timeline Editor',
+        '/reports': 'Reports',
+        '/export': 'Export Data',
+        '/notifications': 'Notifications',
+        '/profile': 'Profile',
+        '/profile-settings': 'Change Password',
+        '/settings': 'Settings',
+        '/teams': 'Teams',
+        '/help': 'Help Center',
+        '/faq': 'FAQ',
+        '/knowledge-base': 'Knowledge Base',
+        '/user-guide': 'User Guide',
+        '/about': 'About Us',
+        '/contact': 'Contact Us',
+        '/docs': 'Documentation',
+        '/status': 'System Status',
+        '/privacy': 'Privacy Policy',
+        '/terms': 'Terms',
+        '/feedback': 'Feedback',
       };
 
-      return (
-        titles[path] ||
-        path.replace('-', ' ').replace(/\b\w/g, (l) => l.toUpperCase())
-      );
+      if (exactTitles[cleanPath]) return exactTitles[cleanPath];
+      if (/^\/projects\/[^/]+\/edit$/.test(cleanPath)) return 'Edit Project';
+      if (/^\/projects\/[^/]+$/.test(cleanPath)) return 'Project Details';
+      if (/^\/meetings\/[^/]+\/edit$/.test(cleanPath)) return 'Edit Meeting';
+      if (/^\/meetings\/[^/]+$/.test(cleanPath)) return 'Meeting Details';
+      if (/^\/resources\/[^/]+$/.test(cleanPath)) return 'Resource Details';
+      if (/^\/students\/[^/]+\/edit$/.test(cleanPath)) return 'Edit Student';
+      if (/^\/staff\/[^/]+\/edit$/.test(cleanPath)) return 'Edit Staff';
+      if (/^\/user-management\/[^/]+\/edit$/.test(cleanPath)) return 'Edit User';
+      if (/^\/project-types\/[^/]+\/edit$/.test(cleanPath)) return 'Edit Type';
+      if (cleanPath.startsWith('/milestones/')) return 'Milestones';
+      if (cleanPath.startsWith('/timeline-editor/')) return 'Timeline Editor';
+
+      const last = cleanPath.split('/').pop() || 'Dashboard';
+      return last.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
     }, [location.pathname]);
+
+    const handleMobileBack = useCallback(() => {
+      if (window.history.length > 1) {
+        navigate(-1);
+      } else {
+        navigate('/dashboard');
+      }
+    }, [navigate]);
 
     const quickAddActions = useMemo(() => {
       if (user?.role === 'admin') {
@@ -309,15 +388,17 @@ const Header = memo(
     return (
       <>
         <header
-          className={`sticky md:relative top-0 z-[100] h-[68px] md:h-16 w-full transition-all duration-300 ${isScrolled
+          className={`sticky md:relative top-0 z-[100] ${
+            isDashboardPage ? 'h-[68px]' : 'h-12'
+          } md:h-16 w-full transition-all duration-300 ${isScrolled
               ? 'bg-white/95 backdrop-blur-md shadow-sm dark:bg-slate-900/95'
               : 'bg-white border-b border-gray-200/70 md:border-gray-200/80 dark:bg-slate-900 dark:border-slate-800'
             }`}
         >
-          <div className='h-full w-full px-3.5 sm:px-4 lg:px-6'>
-            <div className='flex h-full items-center justify-between gap-2.5 sm:gap-4'>
-              {/* Logo (Desktop) / Profile Identity (Mobile) */}
-              <div className='flex min-w-0 flex-1 items-center gap-3 md:flex-none'>
+          <div className='h-full w-full px-3 sm:px-4 lg:px-6'>
+            <div className='flex h-full items-center justify-between gap-2 sm:gap-4'>
+              {/* Logo (Desktop) / Full Profile Header (Mobile Dashboard) / Minimal Navbar (Other Mobile Pages) */}
+              <div className='flex min-w-0 flex-1 items-center gap-2 md:flex-none'>
                 {/* Desktop & Tablet Logo Link */}
                 <Link
                   to='/dashboard'
@@ -340,39 +421,90 @@ const Header = memo(
                   </div>
                 </Link>
 
-                {/* Mobile Clean App Header — Profile avatar opens slide-in drawer */}
-                <button
-                  type='button'
-                  onClick={openProfileDrawer}
-                  aria-label='Open profile navigation menu'
-                  aria-expanded={isProfileDrawerOpen}
-                  className='no-touch-target flex min-w-0 items-center gap-3 rounded-xl py-1 pr-2 text-left active:scale-[0.97] transition-transform md:hidden'
-                >
-                  {user?.avatar && !avatarFailed ? (
-                    <img
-                      src={user.avatar}
-                      alt={user?.name || 'User avatar'}
-                      onError={() => setAvatarFailed(true)}
-                      className='h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-blue-100 dark:ring-slate-700'
-                    />
-                  ) : (
-                    <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-sm ring-2 ring-blue-100 dark:ring-slate-700'>
-                      {getUserInitials()}
+                {isDashboardPage ? (
+                  /* Mobile Dashboard — Full App Header (Avatar opens slide-in drawer) */
+                  <button
+                    type='button'
+                    onClick={openProfileDrawer}
+                    aria-label='Open profile navigation menu'
+                    aria-expanded={isProfileDrawerOpen}
+                    className='no-touch-target flex min-w-0 items-center gap-3 rounded-xl py-1 pr-2 text-left active:scale-[0.97] transition-transform md:hidden'
+                  >
+                    {user?.avatar && !avatarFailed ? (
+                      <img
+                        src={user.avatar}
+                        alt={user?.name || 'User avatar'}
+                        onError={() => setAvatarFailed(true)}
+                        className='h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-blue-100 dark:ring-slate-700'
+                      />
+                    ) : (
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-sm ring-2 ring-blue-100 dark:ring-slate-700'>
+                        {getUserInitials()}
+                      </div>
+                    )}
+                    <div className='min-w-0'>
+                      <p className='truncate text-[14.5px] font-bold leading-tight text-slate-900 dark:text-white'>
+                        {user?.name || 'Student Project'}
+                      </p>
+                      <p className='mt-0.5 truncate text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400'>
+                        {mobileSubtitle}
+                      </p>
                     </div>
-                  )}
-                  <div className='min-w-0'>
-                    <p className='truncate text-[14.5px] font-bold leading-tight text-slate-900 dark:text-white'>
-                      {user?.name || 'Student Project'}
-                    </p>
-                    <p className='mt-0.5 truncate text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400'>
-                      {mobileSubtitle}
-                    </p>
+                  </button>
+                ) : (
+                  /* Other Mobile Pages — Ultra-compact Minimal Navbar */
+                  <div className='flex min-w-0 flex-1 items-center gap-2 md:hidden'>
+                    <button
+                      type='button'
+                      onClick={handleMobileBack}
+                      aria-label='Go back'
+                      className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 transition-transform active:scale-90 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                    >
+                      <ArrowLeft className='h-4.5 w-4.5 stroke-[2.25]' />
+                    </button>
+                    <span className='truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white'>
+                      {getPageTitle()}
+                    </span>
                   </div>
-                </button>
+                )}
               </div>
 
               {/* Action Buttons */}
               <div className='flex items-center gap-1.5 sm:gap-2.5'>
+                {/* Mobile Non-Dashboard Minimal Controls: All Menus + Compact Profile */}
+                {!isDashboardPage && (
+                  <div className='flex items-center gap-1.5 md:hidden'>
+                    <button
+                      type='button'
+                      onClick={() => openAllMenus()}
+                      aria-label='All Menus'
+                      aria-expanded={isAllMenusOpen}
+                      className='no-touch-target flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition-transform active:scale-90 dark:bg-blue-500/15 dark:text-blue-400'
+                    >
+                      <LayoutGrid className='h-4 w-4 stroke-[2.2]' />
+                    </button>
+                    <button
+                      type='button'
+                      onClick={openProfileDrawer}
+                      aria-label='Open profile menu'
+                      aria-expanded={isProfileDrawerOpen}
+                      className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 transition-transform active:scale-90 dark:ring-slate-700'
+                    >
+                      {user?.avatar && !avatarFailed ? (
+                        <img
+                          src={user.avatar}
+                          alt={user?.name || 'User avatar'}
+                          onError={() => setAvatarFailed(true)}
+                          className='h-full w-full object-cover'
+                        />
+                      ) : (
+                        <span className='flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-extrabold text-white'>
+                          {getUserInitials()}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )}
                 {user?.role === 'admin' && (
                   <div className='relative hidden md:block' ref={quickAddRef}>
                     <button
@@ -424,7 +556,9 @@ const Header = memo(
 
                 <button
                   onClick={toggleTheme}
-                  className='flex h-10 w-10 md:h-auto md:w-auto items-center justify-center rounded-full md:rounded-xl border border-slate-200/80 bg-slate-50 md:border-transparent md:bg-transparent p-2 md:p-2.5 text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/80 md:dark:bg-transparent dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 active:scale-95 transition-transform'
+                  className={`${
+                    isDashboardPage ? 'flex' : 'hidden md:flex'
+                  } h-10 w-10 md:h-auto md:w-auto items-center justify-center rounded-full md:rounded-xl border border-slate-200/80 bg-slate-50 md:border-transparent md:bg-transparent p-2 md:p-2.5 text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/80 md:dark:bg-transparent dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 active:scale-95 transition-transform`}
                   aria-label='Toggle theme'
                 >
                   <HeaderIcon
@@ -434,7 +568,12 @@ const Header = memo(
                 </button>
 
                 {shouldShowNotifications && (
-                  <div className='relative' ref={notificationsRef}>
+                  <div
+                    className={`relative ${
+                      isDashboardPage ? 'block' : 'hidden md:block'
+                    }`}
+                    ref={notificationsRef}
+                  >
                     <button
                       onClick={() => {
                         closeAllDropdowns();

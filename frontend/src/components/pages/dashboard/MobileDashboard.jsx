@@ -6,7 +6,7 @@ import ProgressVisualization from './ProgressVisualization';
 import SystemMetrics from './SystemMetrics';
 import { toast } from 'react-hot-toast';
 import { useNotificationsContext } from '../../../context/NotificationContext';
-import { getQuickAccessShortcuts, MENU_TONES } from '../../../config/mobileMenus';
+import { getQuickAccessShortcuts } from '../../../config/mobileMenus';
 import { AnimatedList, NotificationCard } from '../../ui/AnimatedList';
 import { timeAgo } from '../../../utils/helpers';
 import {
@@ -119,6 +119,41 @@ const MobileAlerts = ({ navigate }) => {
 MobileAlerts.propTypes = {
   navigate: PropTypes.func.isRequired,
 };
+
+const QUICK_CARD_THEMES = {
+  blue: {
+    card: 'bg-gradient-to-br from-blue-50 to-blue-100/55 border-blue-200/60 dark:from-blue-500/15 dark:to-blue-900/10 dark:border-blue-500/25',
+    icon: 'bg-white/85 text-blue-600 shadow-xs dark:bg-slate-900/60 dark:text-blue-400',
+    chevron: 'text-blue-400/80 dark:text-blue-400/60',
+  },
+  emerald: {
+    card: 'bg-gradient-to-br from-emerald-50 to-emerald-100/55 border-emerald-200/60 dark:from-emerald-500/15 dark:to-emerald-900/10 dark:border-emerald-500/25',
+    icon: 'bg-white/85 text-emerald-600 shadow-xs dark:bg-slate-900/60 dark:text-emerald-400',
+    chevron: 'text-emerald-400/80 dark:text-emerald-400/60',
+  },
+  amber: {
+    card: 'bg-gradient-to-br from-amber-50 to-amber-100/55 border-amber-200/60 dark:from-amber-500/15 dark:to-amber-900/10 dark:border-amber-500/25',
+    icon: 'bg-white/85 text-amber-600 shadow-xs dark:bg-slate-900/60 dark:text-amber-400',
+    chevron: 'text-amber-400/80 dark:text-amber-400/60',
+  },
+  rose: {
+    card: 'bg-gradient-to-br from-rose-50 to-rose-100/55 border-rose-200/60 dark:from-rose-500/15 dark:to-rose-900/10 dark:border-rose-500/25',
+    icon: 'bg-white/85 text-rose-600 shadow-xs dark:bg-slate-900/60 dark:text-rose-400',
+    chevron: 'text-rose-400/80 dark:text-rose-400/60',
+  },
+  purple: {
+    card: 'bg-gradient-to-br from-purple-50 to-purple-100/55 border-purple-200/60 dark:from-purple-500/15 dark:to-purple-900/10 dark:border-purple-500/25',
+    icon: 'bg-white/85 text-purple-600 shadow-xs dark:bg-slate-900/60 dark:text-purple-400',
+    chevron: 'text-purple-400/80 dark:text-purple-400/60',
+  },
+  indigo: {
+    card: 'bg-gradient-to-br from-indigo-50 to-indigo-100/55 border-indigo-200/60 dark:from-indigo-500/15 dark:to-indigo-900/10 dark:border-indigo-500/25',
+    icon: 'bg-white/85 text-indigo-600 shadow-xs dark:bg-slate-900/60 dark:text-indigo-400',
+    chevron: 'text-indigo-400/80 dark:text-indigo-400/60',
+  },
+};
+
+const FALLBACK_QUICK_ORDER = ['blue', 'emerald', 'amber', 'rose'];
 
 const MobileDashboard = ({
   user,
@@ -341,7 +376,9 @@ const MobileDashboard = ({
         <div className='grid grid-cols-2 gap-3'>
           {quickShortcuts.map((item, idx) => {
             const Icon = item.icon;
-            const tone = MENU_TONES[item.tone] || MENU_TONES.blue;
+            const theme =
+              QUICK_CARD_THEMES[item.tone] ||
+              QUICK_CARD_THEMES[FALLBACK_QUICK_ORDER[idx % 4]];
             return (
               <motion.button
                 key={item.path}
@@ -355,22 +392,22 @@ const MobileDashboard = ({
                 }}
                 whileTap={{ scale: 0.96 }}
                 onClick={() => navigate(item.path)}
-                className='no-touch-target flex flex-col items-start gap-3 rounded-2xl border border-slate-200/75 bg-white p-4 text-left shadow-[0_2px_12px_rgba(15,23,42,0.035)] transition-colors active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:active:bg-slate-800/70'
+                className={`no-touch-target flex flex-col items-start gap-3 rounded-2xl border p-4 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-all dark:shadow-none ${theme.card}`}
               >
                 <div className='flex w-full items-center justify-between'>
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone.tile}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl backdrop-blur-sm ${theme.icon}`}
                   >
                     <Icon className='h-5 w-5 stroke-[2]' />
                   </div>
-                  <ChevronRight className='h-4 w-4 text-slate-300 dark:text-slate-600' />
+                  <ChevronRight className={`h-4 w-4 ${theme.chevron}`} />
                 </div>
                 <div className='min-w-0 w-full'>
                   <p className='truncate text-[14px] font-bold leading-tight text-slate-900 dark:text-white'>
                     {item.label}
                   </p>
                   {item.subtitle && (
-                    <p className='mt-0.5 truncate text-[11.5px] font-medium text-slate-400 dark:text-slate-500'>
+                    <p className='mt-0.5 truncate text-[11.5px] font-medium text-slate-600/80 dark:text-slate-300/70'>
                       {item.subtitle}
                     </p>
                   )}

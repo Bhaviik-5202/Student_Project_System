@@ -31,7 +31,10 @@ const BottomNav = memo(() => {
     '/verify-otp',
   ];
 
-  if (!user || AUTH_PAGES.includes(location.pathname)) {
+  const isDashboardPage =
+    location.pathname === '/dashboard' || location.pathname === '/';
+
+  if (!user || AUTH_PAGES.includes(location.pathname) || !isDashboardPage) {
     return null;
   }
 
