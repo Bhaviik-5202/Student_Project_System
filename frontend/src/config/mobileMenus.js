@@ -571,27 +571,96 @@ export function getMobileMenuSections(role = 'student') {
 export function getQuickAccessShortcuts(role = 'student') {
   if (role === 'admin') {
     return [
-      { label: 'Projects', path: '/projects', icon: FolderKanban, tone: 'rose' },
-      { label: 'Students', path: '/students', icon: GraduationCap, tone: 'blue' },
-      { label: 'Users', path: '/user-management', icon: UserCog, tone: 'amber' },
-      { label: 'Analytics', path: '/analytics', icon: BarChart3, tone: 'emerald' },
-      { label: 'Audit Log', path: '/audit-log', icon: ShieldCheck, tone: 'purple' },
+      {
+        label: 'Projects',
+        subtitle: 'Manage all proposals',
+        path: '/projects',
+        icon: FolderKanban,
+        tone: 'blue',
+      },
+      {
+        label: 'Students',
+        subtitle: 'Directory & cohorts',
+        path: '/students',
+        icon: GraduationCap,
+        tone: 'emerald',
+      },
+      {
+        label: 'Users',
+        subtitle: 'Roles & accounts',
+        path: '/user-management',
+        icon: UserCog,
+        tone: 'indigo',
+      },
+      {
+        label: 'Analytics',
+        subtitle: 'Metrics & reports',
+        path: '/analytics',
+        icon: BarChart3,
+        tone: 'amber',
+      },
     ];
   }
   if (role === 'faculty') {
     return [
-      { label: 'Projects', path: '/projects', icon: FolderKanban, tone: 'rose' },
-      { label: 'Students', path: '/students', icon: GraduationCap, tone: 'blue' },
-      { label: 'Meetings', path: '/meetings', icon: CalendarDays, tone: 'amber' },
-      { label: 'Reports', path: '/reports', icon: FileBarChart, tone: 'emerald' },
-      { label: 'Library', path: '/resources', icon: Library, tone: 'purple' },
+      {
+        label: 'Projects',
+        subtitle: 'Guided submissions',
+        path: '/projects',
+        icon: FolderKanban,
+        tone: 'blue',
+      },
+      {
+        label: 'Students',
+        subtitle: 'Assigned members',
+        path: '/students',
+        icon: GraduationCap,
+        tone: 'emerald',
+      },
+      {
+        label: 'Meetings',
+        subtitle: 'Review sessions',
+        path: '/meetings',
+        icon: CalendarDays,
+        tone: 'rose',
+      },
+      {
+        label: 'Library',
+        subtitle: 'Guides & templates',
+        path: '/resources',
+        icon: Library,
+        tone: 'purple',
+      },
     ];
   }
   return [
-    { label: 'Projects', path: '/projects', icon: FolderKanban, tone: 'rose' },
-    { label: 'Calendar', path: '/meetings/calendar', icon: CalendarDays, tone: 'blue' },
-    { label: 'Milestones', path: '/milestones', icon: Flag, tone: 'amber' },
-    { label: 'Library', path: '/resources', icon: Library, tone: 'emerald' },
-    { label: 'Timeline', path: '/timeline', icon: GanttChart, tone: 'purple' },
+    {
+      label: 'Projects',
+      subtitle: 'Track your work',
+      path: '/projects',
+      icon: FolderKanban,
+      tone: 'blue',
+    },
+    {
+      label: 'Milestones',
+      subtitle: 'Goals & deadlines',
+      path: '/milestones',
+      icon: Flag,
+      tone: 'amber',
+    },
+    {
+      label: 'Meetings',
+      subtitle: 'Schedule & notes',
+      path: '/meetings',
+      icon: CalendarDays,
+      tone: 'rose',
+    },
+    {
+      label: 'Library',
+      subtitle: 'Docs & templates',
+      path: '/resources',
+      icon: Library,
+      tone: 'emerald',
+    },
   ];
 }

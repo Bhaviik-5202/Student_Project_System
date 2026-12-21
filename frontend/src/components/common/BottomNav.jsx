@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { useAuth } from '../../hooks/useAuth';
 import { useMobileMenu } from '../../context/MobileMenuContext';
 import {
@@ -14,8 +15,7 @@ import {
  * BottomNav Component
  *
  * Floating bottom navigation dock for mobile view (< 768px).
- * Provides 1-tap access to core sections plus the pop-animated "All Menus" launcher
- * that opens the full categorized menu for the current user's role.
+ * Provides 1-tap access to core sections plus the animated "All Menus" launcher.
  */
 const BottomNav = memo(() => {
   const { user } = useAuth();
@@ -71,23 +71,26 @@ const BottomNav = memo(() => {
                 key={item.title}
                 to={item.path}
                 aria-label={item.title}
-                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out active:scale-95 ${isActive
-                  ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
-                  : 'px-3 py-2.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
+                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out active:scale-95 ${
+                  isActive
+                    ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
+                    : 'px-3 py-2.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
               >
                 <Icon
-                  className={`shrink-0 transition-all duration-300 ${isActive
-                    ? 'h-5 w-5 stroke-[2.3]'
-                    : 'h-[21px] w-[21px] stroke-[1.8]'
-                    }`}
+                  className={`shrink-0 transition-all duration-300 ${
+                    isActive
+                      ? 'h-5 w-5 stroke-[2.3]'
+                      : 'h-[21px] w-[21px] stroke-[1.8]'
+                  }`}
                   aria-hidden='true'
                 />
                 <div
-                  className={`overflow-hidden transition-all duration-300 ease-out ${isActive
-                    ? 'ml-1.5 max-w-[74px] opacity-100'
-                    : 'max-w-0 opacity-0'
-                    }`}
+                  className={`overflow-hidden transition-all duration-300 ease-out ${
+                    isActive
+                      ? 'ml-1.5 max-w-[74px] opacity-100'
+                      : 'max-w-0 opacity-0'
+                  }`}
                 >
                   <span className='whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
                     {item.title}
@@ -97,24 +100,32 @@ const BottomNav = memo(() => {
             );
           })}
 
-          {/* Pinned All Menus Pop Launcher */}
-          <button
+          {/* Animated All Menus Launcher */}
+          <motion.button
             type='button'
-            onClick={() => openAllMenus('')}
+            whileTap={{ scale: 0.86 }}
+            onClick={() => openAllMenus()}
             aria-label='All Menus'
             aria-expanded={isAllMenusOpen}
-            className={`relative flex items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${isAllMenusOpen
-              ? 'bg-amber-500 px-3.5 py-2.5 text-white shadow-md shadow-amber-500/30'
-              : 'bg-amber-50 px-3 py-2.5 text-amber-600 ring-1 ring-inset ring-amber-200/80 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-500/30'
-              }`}
+            className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out ${
+              isAllMenusOpen
+                ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
+                : 'bg-blue-50 px-3 py-2.5 text-blue-600 ring-1 ring-inset ring-blue-200/80 hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-500/30'
+            }`}
           >
-            <LayoutGrid className='h-5 w-5 shrink-0 stroke-[2.2]' />
+            <motion.span
+              animate={{ rotate: isAllMenusOpen ? 90 : 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className='flex items-center justify-center'
+            >
+              <LayoutGrid className='h-5 w-5 shrink-0 stroke-[2.15]' />
+            </motion.span>
             {isAllMenusOpen && (
               <span className='ml-1.5 whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
                 Menus
               </span>
             )}
-          </button>
+          </motion.button>
         </nav>
       </div>
     </div>

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 import { useNotificationsContext } from '../../context/NotificationContext';
+import { useMobileMenu } from '../../context/MobileMenuContext';
 import Calendar from '../ui/Calendar';
 import HeaderIcon from './header/HeaderIcon';
 import SearchBar from './header/SearchBar';
@@ -35,6 +36,7 @@ const Header = memo(
   }) => {
     const { user, logout } = useAuth();
     const { isDarkMode, toggleTheme } = useTheme();
+    const { openProfileDrawer, isProfileDrawerOpen } = useMobileMenu();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -338,11 +340,13 @@ const Header = memo(
                   </div>
                 </Link>
 
-                {/* Mobile Clean App Header — Avatar + Name + Subtitle (no upper nav menu) */}
-                <Link
-                  to='/profile'
-                  className='flex min-w-0 items-center gap-3 active:scale-[0.98] transition-transform md:hidden'
-                  aria-label='Open Profile'
+                {/* Mobile Clean App Header — Profile avatar opens slide-in drawer */}
+                <button
+                  type='button'
+                  onClick={openProfileDrawer}
+                  aria-label='Open profile navigation menu'
+                  aria-expanded={isProfileDrawerOpen}
+                  className='no-touch-target flex min-w-0 items-center gap-3 rounded-xl py-1 pr-2 text-left active:scale-[0.97] transition-transform md:hidden'
                 >
                   {user?.avatar && !avatarFailed ? (
                     <img
@@ -357,14 +361,14 @@ const Header = memo(
                     </div>
                   )}
                   <div className='min-w-0'>
-                    <p className='truncate text-[15px] font-extrabold leading-tight text-slate-900 dark:text-white'>
+                    <p className='truncate text-[14.5px] font-bold leading-tight text-slate-900 dark:text-white'>
                       {user?.name || 'Student Project'}
                     </p>
-                    <p className='mt-0.5 truncate text-[11.5px] font-medium leading-tight text-slate-500 dark:text-slate-400'>
+                    <p className='mt-0.5 truncate text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400'>
                       {mobileSubtitle}
                     </p>
                   </div>
-                </Link>
+                </button>
               </div>
 
               {/* Action Buttons */}

@@ -4,6 +4,7 @@ import Header from '../common/Header';
 import TopNav from '../common/TopNav';
 import BottomNav from '../common/BottomNav';
 import AllMenusModal from '../common/AllMenusModal';
+import MobileProfileDrawer from '../common/MobileProfileDrawer';
 import Footer from '../common/Footer';
 import BackToTop from '../common/BackToTop';
 import PageTransition from '../common/PageTransition';
@@ -87,6 +88,7 @@ const MainLayout = () => {
 
         <BottomNav />
         <AllMenusModal />
+        <MobileProfileDrawer />
       </div>
     </MobileMenuProvider>
   );

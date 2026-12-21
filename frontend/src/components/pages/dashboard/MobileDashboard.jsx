@@ -6,7 +6,6 @@ import ProgressVisualization from './ProgressVisualization';
 import SystemMetrics from './SystemMetrics';
 import { toast } from 'react-hot-toast';
 import { useNotificationsContext } from '../../../context/NotificationContext';
-import { useMobileMenu } from '../../../context/MobileMenuContext';
 import { getQuickAccessShortcuts, MENU_TONES } from '../../../config/mobileMenus';
 import {
   Bell as BellIcon,
@@ -17,17 +16,15 @@ import {
   ChevronRight,
   ChevronUp,
   FolderKanban,
-  LayoutGrid,
   MapPin,
   RefreshCw,
-  Search,
   ShieldCheck,
   Tag,
   Users,
 } from 'lucide-react';
 
 /**
- * MobileAlerts - Clean compact action center using live NotificationContext
+ * MobileAlerts - Clean compact notification feed backed by NotificationContext
  */
 const MobileAlerts = ({ navigate }) => {
   const { notifications, unreadCount, markAsRead, markAllAsRead } =
@@ -47,9 +44,9 @@ const MobileAlerts = ({ navigate }) => {
 
   return (
     <section className='space-y-2.5'>
-      <div className='flex items-center justify-between px-1'>
+      <div className='flex items-center justify-between px-0.5'>
         <div className='flex items-center gap-2'>
-          <h2 className='text-[12px] font-extrabold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400'>
+          <h2 className='text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400'>
             Updates & Alerts
           </h2>
           {unreadCount > 0 && (
@@ -62,7 +59,7 @@ const MobileAlerts = ({ navigate }) => {
           <button
             type='button'
             onClick={handleMarkAllRead}
-            className='no-touch-target inline-flex items-center gap-1 text-[12px] font-bold text-blue-600 dark:text-blue-400'
+            className='no-touch-target inline-flex items-center gap-1 text-[12px] font-semibold text-blue-600 dark:text-blue-400'
           >
             <CheckIcon className='h-3.5 w-3.5' />
             Mark read
@@ -71,14 +68,14 @@ const MobileAlerts = ({ navigate }) => {
           <button
             type='button'
             onClick={() => navigate('/notifications')}
-            className='no-touch-target text-[12px] font-bold text-amber-600 dark:text-amber-400'
+            className='no-touch-target text-[12px] font-semibold text-blue-600 dark:text-blue-400'
           >
             View all
           </button>
         )}
       </div>
 
-      <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
+      <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
         {visible.map((notif, idx) => {
           const isUnread = !notif.read;
           return (
@@ -86,25 +83,28 @@ const MobileAlerts = ({ navigate }) => {
               key={notif._id || notif.id || idx}
               type='button'
               onClick={() => markAsRead(notif._id || notif.id)}
-              className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors active:bg-slate-50 dark:active:bg-slate-800/70 ${idx !== visible.length - 1
+              className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors active:bg-slate-50 dark:active:bg-slate-800/70 ${
+                idx !== visible.length - 1
                   ? 'border-b border-slate-100 dark:border-slate-800/80'
                   : ''
-                }`}
+              }`}
             >
               <div
-                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isUnread
+                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  isUnread
                     ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
                     : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
-                  }`}
+                }`}
               >
                 <BellIcon className='h-4 w-4' />
               </div>
               <div className='min-w-0 flex-1'>
                 <p
-                  className={`truncate text-[13.5px] leading-tight ${isUnread
-                      ? 'font-bold text-slate-900 dark:text-white'
+                  className={`truncate text-[13.5px] leading-tight ${
+                    isUnread
+                      ? 'font-semibold text-slate-900 dark:text-white'
                       : 'font-medium text-slate-600 dark:text-slate-400'
-                    }`}
+                  }`}
                 >
                   {notif.title || notif.message || 'Notification'}
                 </p>
@@ -131,6 +131,7 @@ MobileAlerts.propTypes = {
 
 const MobileDashboard = ({
   user,
+  timeOfDay,
   isLoading,
   handleRefresh,
   dashboardData,
@@ -141,27 +142,36 @@ const MobileDashboard = ({
   recentActivities = [],
   navigate,
 }) => {
-  const { openAllMenus } = useMobileMenu();
   const [showAllAgenda, setShowAllAgenda] = useState(false);
 
   const userRole = user?.role || 'student';
+  const firstName = user?.name?.trim()?.split(/\s+/)[0] || 'User';
 
   const quickShortcuts = useMemo(
-    () => getQuickAccessShortcuts(userRole),
+    () => getQuickAccessShortcuts(userRole).slice(0, 4),
     [userRole]
   );
 
-  // Format today header cleanly: e.g. "21 Dec 2026 • Mon"
-  const formattedToday = useMemo(() => {
+  // Format concise date line: e.g. "Mon, 21 Dec 2026"
+  const formattedDateLine = useMemo(() => {
     const now = new Date();
+    const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
     const day = now.getDate();
     const month = now.toLocaleDateString('en-US', { month: 'short' });
     const year = now.getFullYear();
-    const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
-    return `${day} ${month} ${year} • ${weekday}`;
+    return `${weekday}, ${day} ${month} ${year}`;
   }, []);
 
-  // Build unified schedule list (prefer today's meetings, fall back to upcoming deadlines)
+  const roleBadge =
+    userRole === 'admin'
+      ? 'Admin'
+      : userRole === 'faculty'
+        ? 'Faculty'
+        : 'Student';
+
+  const greetingLabel = timeOfDay || 'Welcome back';
+
+  // Unified agenda list (today's meetings first, otherwise upcoming deadlines)
   const agendaItems = useMemo(() => {
     if (todayMeetings.length > 0) {
       return todayMeetings.map((m, idx) => ({
@@ -216,22 +226,24 @@ const MobileDashboard = ({
     return agendaItems.length > 0 ? `${agendaItems.length} due` : 'Clear';
   }, [projectProgressData, statsData.completionRate, agendaItems.length]);
 
-  // Role spotlight card data (compact summary + 3-column metrics row)
+  // Role spotlight card with 3-column metrics strip
   const spotlight = useMemo(() => {
-    const stats = dashboardData?.stats || [];
+    const stats = dashboardData.stats || [];
     const pick = (i, fallbackLabel, fallbackVal) => ({
-      label: stats[i]?.title?.replace(/^(Total|My|Active)\s+/i, '') || fallbackLabel,
+      label:
+        stats[i]?.title?.replace(/^(Total|My|Active)\s+/i, '') || fallbackLabel,
       value: stats[i]?.value ?? fallbackVal,
       onClick: stats[i]?.onClick,
     });
 
     if (userRole === 'admin') {
       return {
-        sectionTitle: 'System Overview',
+        sectionTitle: 'Overview',
         title: 'Administrator Console',
         subtitle: `${statsData.pendingApprovals ?? 0} pending approvals • Live oversight`,
         icon: ShieldCheck,
-        iconBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+        iconBg:
+          'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
         path: '/admin-dashboard',
         metrics: [
           pick(0, 'Projects', 0),
@@ -243,11 +255,12 @@ const MobileDashboard = ({
 
     if (userRole === 'faculty') {
       return {
-        sectionTitle: 'Mentorship',
+        sectionTitle: 'Overview',
         title: 'Guided Projects Workspace',
         subtitle: `${statsData.pendingReviews ?? 0} reviews pending • Active guidance`,
         icon: Users,
-        iconBg: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
+        iconBg:
+          'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
         path: '/projects',
         metrics: [
           pick(0, 'Projects', 0),
@@ -259,12 +272,12 @@ const MobileDashboard = ({
 
     const formattedStatus = statsData.projectStatus
       ? String(statsData.projectStatus)
-        .replace(/_/g, ' ')
-        .replace(/\b\w/g, (l) => l.toUpperCase())
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, (l) => l.toUpperCase())
       : 'Pending Allocation';
 
     return {
-      sectionTitle: 'Project Overview',
+      sectionTitle: 'Overview',
       title: projectProgressData[0]?.name || 'My Academic Project',
       subtitle: `${user?.department || 'Department'} • ${formattedStatus}`,
       icon: FolderKanban,
@@ -277,7 +290,7 @@ const MobileDashboard = ({
       ],
     };
   }, [
-    dashboardData?.stats,
+    dashboardData.stats,
     projectProgressData,
     statsData,
     todayMeetings.length,
@@ -289,74 +302,149 @@ const MobileDashboard = ({
 
   return (
     <div className='flex w-full max-w-full flex-col space-y-5 overflow-x-hidden pb-6 pt-1'>
-      {/* 1. Search Menu Launcher Pill */}
-      <button
-        type='button'
-        onClick={() => openAllMenus('')}
-        aria-label='Search Menu'
-        className='flex w-full items-center gap-3 rounded-2xl border border-slate-200/85 bg-white px-4 py-3 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-transform active:scale-[0.985] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'
+      {/* 1. Compact, Minimal & Modern Mobile Dashboard Heading */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className='flex items-center justify-between gap-3 px-0.5 pt-1'
       >
-        <Search className='h-4.5 w-4.5 shrink-0 text-amber-500 dark:text-amber-400' />
-        <span className='flex-1 text-[15px] font-medium text-slate-400 dark:text-slate-500'>
-          Search Menu
-        </span>
-        <span className='rounded-lg bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400'>
-          All
-        </span>
-      </button>
+        <div className='min-w-0'>
+          <div className='flex items-center gap-2'>
+            <span className='inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400'>
+              <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+              {roleBadge}
+            </span>
+            <span className='text-slate-300 dark:text-slate-700'>•</span>
+            <span className='text-[11px] font-medium text-slate-400 dark:text-slate-500'>
+              {formattedDateLine}
+            </span>
+          </div>
+          <h1 className='mobile-dash-heading mt-0.5 truncate font-bold text-slate-900 dark:text-white'>
+            {greetingLabel},{' '}
+            <span className='text-blue-600 dark:text-blue-400'>
+              {firstName}
+            </span>
+          </h1>
+        </div>
 
-      {/* 2. Quick Access Circular Icon Strip + Pinned "All Menus" Pop Button */}
-      <div className='flex items-start gap-2'>
-        {/* Scrollable Quick Shortcuts */}
-        <div className='no-scrollbar flex flex-1 items-start gap-3 overflow-x-auto py-1 pr-1'>
-          {quickShortcuts.map((item) => {
+        <motion.button
+          type='button'
+          whileTap={{ scale: 0.88 }}
+          onClick={handleRefresh}
+          disabled={isLoading}
+          aria-label='Refresh Dashboard'
+          className='no-touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/85 bg-white text-slate-600 shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-colors active:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
+          />
+        </motion.button>
+      </motion.div>
+
+      {/* 2. Quick Access — Clean 2×2 Grid (4 Boxes, No Scrollbar, No Extra All Menus) */}
+      <section className='space-y-2.5'>
+        <h2 className='px-0.5 text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400'>
+          Quick Access
+        </h2>
+        <div className='grid grid-cols-2 gap-3'>
+          {quickShortcuts.map((item, idx) => {
             const Icon = item.icon;
             const tone = MENU_TONES[item.tone] || MENU_TONES.blue;
             return (
               <motion.button
                 key={item.path}
                 type='button'
-                whileTap={{ scale: 0.9 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.24,
+                  delay: idx * 0.04,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => navigate(item.path)}
-                className='no-touch-target flex w-[62px] shrink-0 flex-col items-center gap-1.5 text-center'
+                className='no-touch-target flex flex-col items-start gap-3 rounded-2xl border border-slate-200/75 bg-white p-4 text-left shadow-[0_2px_12px_rgba(15,23,42,0.035)] transition-colors active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:active:bg-slate-800/70'
               >
-                <div
-                  className={`flex h-14 w-14 items-center justify-center rounded-full ring-1 ring-inset ${tone.tile} ${tone.ring}`}
-                >
-                  <Icon className='h-5.5 w-5.5 stroke-[1.9]' />
+                <div className='flex w-full items-center justify-between'>
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone.tile}`}
+                  >
+                    <Icon className='h-5 w-5 stroke-[2]' />
+                  </div>
+                  <ChevronRight className='h-4 w-4 text-slate-300 dark:text-slate-600' />
                 </div>
-                <span className='line-clamp-2 text-[11px] font-bold leading-tight text-slate-700 dark:text-slate-200'>
-                  {item.label}
-                </span>
+                <div className='min-w-0 w-full'>
+                  <p className='truncate text-[14px] font-bold leading-tight text-slate-900 dark:text-white'>
+                    {item.label}
+                  </p>
+                  {item.subtitle && (
+                    <p className='mt-0.5 truncate text-[11.5px] font-medium text-slate-400 dark:text-slate-500'>
+                      {item.subtitle}
+                    </p>
+                  )}
+                </div>
               </motion.button>
             );
           })}
         </div>
+      </section>
 
-        {/* Hairline Divider + Pinned All Menus Button */}
-        <div className='flex shrink-0 items-start gap-2.5 pl-1 py-1'>
-          <div className='mt-2 h-10 w-px bg-slate-200/90 dark:bg-slate-800' />
-          <motion.button
-            type='button'
-            whileTap={{ scale: 0.86 }}
-            onClick={() => openAllMenus('')}
-            aria-label='Open All Menus'
-            className='no-touch-target flex w-[62px] flex-col items-center gap-1.5 text-center'
-          >
-            <div className='flex h-14 w-14 items-center justify-center rounded-full bg-white text-amber-500 shadow-[0_4px_14px_rgba(245,158,11,0.18)] ring-1 ring-amber-200/80 dark:bg-slate-900 dark:text-amber-400 dark:ring-amber-500/35'>
-              <LayoutGrid className='h-6 w-6 stroke-[2.1]' />
-            </div>
-            <span className='text-[11px] font-extrabold leading-tight text-slate-800 dark:text-slate-100'>
-              All Menus
-            </span>
-          </motion.button>
-        </div>
-      </div>
-
-      {/* 3. Today's Schedule / Connected Vertical Timeline Card */}
+      {/* 3. Role Spotlight Card with 3-Column Metrics Strip */}
       <section className='space-y-2.5'>
-        <div className='flex items-center justify-between px-1'>
-          <h2 className='text-[12px] font-extrabold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400'>
+        <div className='flex items-center gap-3 px-0.5'>
+          <h2 className='text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400'>
+            {spotlight.sectionTitle}
+          </h2>
+          <div className='h-px flex-1 bg-slate-200/80 dark:bg-slate-800' />
+        </div>
+
+        <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.035)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
+          <button
+            type='button'
+            onClick={() => navigate(spotlight.path)}
+            className='flex w-full items-center gap-3.5 p-4 text-left transition-colors active:bg-slate-50 dark:active:bg-slate-800/60'
+          >
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${spotlight.iconBg}`}
+            >
+              <SpotlightIcon className='h-5.5 w-5.5' />
+            </div>
+            <div className='min-w-0 flex-1'>
+              <p className='truncate text-[14px] font-bold text-slate-900 dark:text-white'>
+                {spotlight.title}
+              </p>
+              <p className='mt-0.5 truncate text-[12px] font-medium text-slate-500 dark:text-slate-400'>
+                {spotlight.subtitle}
+              </p>
+            </div>
+            <ChevronRight className='h-4.5 w-4.5 shrink-0 text-slate-300 dark:text-slate-600' />
+          </button>
+
+          <div className='grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 py-3 dark:divide-slate-800 dark:border-slate-800'>
+            {spotlight.metrics.map((m, idx) => (
+              <button
+                key={idx}
+                type='button'
+                onClick={m.onClick || (() => navigate(spotlight.path))}
+                className='no-touch-target flex flex-col items-center justify-center px-2 py-0.5 text-center'
+              >
+                <span className='truncate text-[16px] font-extrabold text-slate-900 dark:text-white'>
+                  {m.value}
+                </span>
+                <span className='mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400'>
+                  {m.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Today's Schedule / Connected Vertical Timeline Card */}
+      <section className='space-y-2.5'>
+        <div className='flex items-center justify-between px-0.5'>
+          <h2 className='text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400'>
             Today&apos;s Schedule
           </h2>
           <button
@@ -364,48 +452,40 @@ const MobileDashboard = ({
             onClick={() =>
               navigate(todayMeetings.length > 0 ? '/meetings' : '/timeline')
             }
-            className='no-touch-target text-[12.5px] font-bold text-amber-600 dark:text-amber-400'
+            className='no-touch-target text-[12px] font-semibold text-blue-600 dark:text-blue-400'
           >
             View all
           </button>
         </div>
 
-        <div className='rounded-3xl border border-slate-200/75 bg-white p-4 shadow-[0_2px_14px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
-          {/* Date Header Row */}
-          <div className='mb-4 flex items-center justify-between gap-2'>
+        <div className='rounded-3xl border border-slate-200/75 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.035)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
+          <div className='mb-3.5 flex items-center justify-between gap-2'>
             <button
               type='button'
               onClick={() => navigate('/meetings/calendar')}
               className='no-touch-target flex min-w-0 items-center gap-2 text-left'
             >
-              <CalendarDays className='h-4.5 w-4.5 shrink-0 text-amber-500' />
-              <span className='truncate text-[13.5px] font-extrabold text-slate-900 dark:text-white'>
-                {formattedToday}
+              <CalendarDays className='h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400' />
+              <span className='truncate text-[13px] font-bold text-slate-900 dark:text-white'>
+                {formattedDateLine}
               </span>
-              <ChevronRight className='h-4 w-4 shrink-0 text-slate-400' />
+              <ChevronRight className='h-3.5 w-3.5 shrink-0 text-slate-400' />
             </button>
 
-            <div className='flex shrink-0 items-center gap-2'>
-              {user?.semester && userRole === 'student' && (
-                <span className='hidden min-[390px]:inline text-[11.5px] font-semibold text-slate-500 dark:text-slate-400'>
-                  {user.semester}
-                </span>
-              )}
-              <span className='rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'>
-                {avgProgress}
-              </span>
-            </div>
+            <span className='shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'>
+              {avgProgress}
+            </span>
           </div>
 
           {agendaItems.length === 0 ? (
-            <div className='flex flex-col items-center justify-center gap-2 py-6 text-center'>
-              <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'>
-                <CheckCircleIcon className='h-5.5 w-5.5' />
+            <div className='flex flex-col items-center justify-center gap-1.5 py-5 text-center'>
+              <div className='flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'>
+                <CheckCircleIcon className='h-5 w-5' />
               </div>
-              <p className='text-[13.5px] font-bold text-slate-800 dark:text-slate-200'>
-                Your schedule is clear today
+              <p className='text-[13.5px] font-semibold text-slate-800 dark:text-slate-200'>
+                Clear schedule today
               </p>
-              <p className='text-[12px] text-slate-500 dark:text-slate-400'>
+              <p className='text-[12px] text-slate-400 dark:text-slate-500'>
                 No meetings or urgent milestones due.
               </p>
             </div>
@@ -415,9 +495,8 @@ const MobileDashboard = ({
                 const isLast = idx === visibleAgenda.length - 1;
                 return (
                   <div key={item.id} className='flex items-stretch gap-2.5'>
-                    {/* Left Time Column */}
                     <div className='w-[64px] shrink-0 pt-2.5 text-right'>
-                      <p className='text-[12px] font-extrabold leading-tight text-slate-800 dark:text-slate-100'>
+                      <p className='text-[12px] font-bold leading-tight text-slate-800 dark:text-slate-100'>
                         {item.timePrimary}
                       </p>
                       <p className='mt-0.5 truncate text-[10.5px] font-medium capitalize text-slate-400 dark:text-slate-500'>
@@ -425,26 +504,24 @@ const MobileDashboard = ({
                       </p>
                     </div>
 
-                    {/* Vertical Timeline Rail */}
                     <div className='flex flex-col items-center pt-3'>
-                      <span className='h-3 w-3 shrink-0 rounded-full border-2 border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900' />
+                      <span className='h-2.5 w-2.5 shrink-0 rounded-full border-2 border-blue-400 bg-white dark:border-blue-500 dark:bg-slate-900' />
                       {!isLast && (
                         <span className='mt-1 w-[2px] flex-1 bg-slate-200 dark:bg-slate-800' />
                       )}
                     </div>
 
-                    {/* Right Event Card */}
                     <button
                       type='button'
                       onClick={() => navigate(item.path)}
-                      className='flex-1 min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50/40 px-3.5 py-2.5 text-left transition-transform active:scale-[0.985] dark:border-slate-800 dark:bg-slate-800/40'
+                      className='flex-1 min-w-0 rounded-2xl border border-slate-200/75 bg-slate-50/50 px-3.5 py-2.5 text-left transition-transform active:scale-[0.985] dark:border-slate-800 dark:bg-slate-800/40'
                     >
                       <div className='flex items-start justify-between gap-2'>
-                        <p className='truncate text-[13.5px] font-extrabold text-slate-900 dark:text-white'>
+                        <p className='truncate text-[13.5px] font-bold text-slate-900 dark:text-white'>
                           {item.title}
                         </p>
                         <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10.5px] font-black ${item.badgeTone}`}
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10.5px] font-bold ${item.badgeTone}`}
                         >
                           {item.badge}
                         </span>
@@ -468,7 +545,7 @@ const MobileDashboard = ({
                 <button
                   type='button'
                   onClick={() => setShowAllAgenda((prev) => !prev)}
-                  className='no-touch-target mt-1 flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[12.5px] font-bold text-amber-600 transition-colors active:bg-amber-50 dark:text-amber-400 dark:active:bg-amber-500/10'
+                  className='no-touch-target mt-1 flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[12.5px] font-semibold text-blue-600 transition-colors active:bg-blue-50 dark:text-blue-400 dark:active:bg-blue-500/10'
                 >
                   {showAllAgenda ? (
                     <>
@@ -488,75 +565,24 @@ const MobileDashboard = ({
         </div>
       </section>
 
-      {/* 4. Spotlight Card with 3-Column Metrics Bar */}
-      <section className='space-y-2.5'>
-        <div className='flex items-center gap-3 px-1'>
-          <h2 className='text-[12px] font-extrabold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400'>
-            {spotlight.sectionTitle}
-          </h2>
-          <div className='h-px flex-1 bg-slate-200/80 dark:bg-slate-800' />
-        </div>
-
-        <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
-          <button
-            type='button'
-            onClick={() => navigate(spotlight.path)}
-            className='flex w-full items-center gap-3.5 p-4 text-left transition-colors active:bg-slate-50 dark:active:bg-slate-800/60'
-          >
-            <div
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${spotlight.iconBg}`}
-            >
-              <SpotlightIcon className='h-6 w-6' />
-            </div>
-            <div className='min-w-0 flex-1'>
-              <p className='truncate text-[14.5px] font-extrabold text-slate-900 dark:text-white'>
-                {spotlight.title}
-              </p>
-              <p className='mt-0.5 truncate text-[12px] font-medium text-slate-500 dark:text-slate-400'>
-                {spotlight.subtitle}
-              </p>
-            </div>
-            <ChevronRight className='h-4.5 w-4.5 shrink-0 text-slate-400' />
-          </button>
-
-          <div className='grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 py-3 dark:divide-slate-800 dark:border-slate-800'>
-            {spotlight.metrics.map((m, idx) => (
-              <button
-                key={idx}
-                type='button'
-                onClick={m.onClick || (() => navigate(spotlight.path))}
-                className='no-touch-target flex flex-col items-center justify-center px-2 py-0.5 text-center'
-              >
-                <span className='truncate text-[16px] font-black text-slate-900 dark:text-white'>
-                  {m.value}
-                </span>
-                <span className='mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400'>
-                  {m.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* 5. Compact Updates & Alerts */}
       <MobileAlerts navigate={navigate} />
 
       {/* 6. Project Progress */}
       <section className='space-y-2.5'>
-        <div className='flex items-center justify-between px-1'>
-          <h2 className='text-[12px] font-extrabold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400'>
+        <div className='flex items-center justify-between px-0.5'>
+          <h2 className='text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400'>
             Project Progress
           </h2>
           <button
             type='button'
             onClick={() => navigate('/projects')}
-            className='no-touch-target text-[12.5px] font-bold text-amber-600 dark:text-amber-400'
+            className='no-touch-target text-[12px] font-semibold text-blue-600 dark:text-blue-400'
           >
             View all
           </button>
         </div>
-        <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white p-4 shadow-[0_2px_14px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
+        <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.035)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
           <ProgressVisualization
             projects={projectProgressData}
             userRole={userRole}
@@ -564,7 +590,7 @@ const MobileDashboard = ({
         </div>
       </section>
 
-      {/* 7. System Telemetry (Admin only renders meaningful metrics) */}
+      {/* 7. System Telemetry (Admin only) */}
       {userRole === 'admin' && (
         <div className='w-full overflow-hidden'>
           <SystemMetrics stats={statsData} />
@@ -572,25 +598,14 @@ const MobileDashboard = ({
       )}
 
       {/* 8. Recent Activity */}
-      <div className='w-full overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
+      <div className='w-full overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.035)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
         <RecentActivity activities={recentActivities} userRole={userRole} />
       </div>
 
-      {/* Refresh Pill + Subtle Footer Caption */}
-      <div className='flex flex-col items-center gap-2 pt-1'>
-        <button
-          type='button'
-          onClick={handleRefresh}
-          disabled={isLoading}
-          className='no-touch-target inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-600 shadow-xs transition-transform active:scale-95 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          {isLoading ? 'Syncing...' : 'Refresh Dashboard'}
-        </button>
-        <p className='text-[11px] font-semibold text-slate-400 dark:text-slate-500'>
-          Student Project System • Mobile View
-        </p>
-      </div>
+      {/* Subtle Footer Caption */}
+      <p className='pt-1 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500'>
+        Student Project System • Mobile View
+      </p>
     </div>
   );
 };
