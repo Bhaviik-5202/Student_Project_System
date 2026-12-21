@@ -102,8 +102,14 @@ export const CustomToaster = () => {
   });
   const location = useLocation();
 
-  const isDashboardPage =
-    location.pathname === '/dashboard' || location.pathname === '/';
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+  const hasBottomNav = [
+    '/',
+    '/dashboard',
+    '/projects',
+    '/meetings',
+    '/resources',
+  ].includes(normalizedPath);
 
   const visibleToasts = toasts.filter((t) => t.visible);
 
@@ -111,7 +117,7 @@ export const CustomToaster = () => {
     <div
       aria-live='polite'
       className={`sps-toast-viewport pointer-events-none fixed inset-x-3 z-[9999] flex flex-col gap-2.5 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-full sm:max-w-[390px] ${
-        isDashboardPage
+        hasBottomNav
           ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]'
           : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]'
       }`}

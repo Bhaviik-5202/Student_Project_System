@@ -361,41 +361,11 @@ const MobileDashboard = ({
 
   return (
     <div className='relative flex w-full max-w-full flex-col space-y-5 overflow-x-clip pb-6 pt-1'>
-      {/* Animated Liquid Aurora Silk Background (60fps GPU keyframes, zero grid lines) */}
-      <style>{`
-        @keyframes sps-aurora-a {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-          50% { transform: translate3d(28px, 18px, 0) scale(1.14); }
-        }
-        @keyframes sps-aurora-b {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1.06); }
-          50% { transform: translate3d(-24px, -20px, 0) scale(0.95); }
-        }
-        @keyframes sps-aurora-c {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(0.98); }
-          50% { transform: translate3d(18px, -26px, 0) scale(1.12); }
-        }
-        .sps-bg-orb-a { animation: sps-aurora-a 12s ease-in-out infinite; will-change: transform; }
-        .sps-bg-orb-b { animation: sps-aurora-b 15s ease-in-out infinite; will-change: transform; }
-        .sps-bg-orb-c { animation: sps-aurora-c 18s ease-in-out infinite; will-change: transform; }
-        @media (prefers-reduced-motion: reduce) {
-          .sps-bg-orb-a, .sps-bg-orb-b, .sps-bg-orb-c { animation: none; }
-        }
-      `}</style>
-
+      {/* Clean Minimal Neutral Surface Background (mobile only — zero blobs, zero grid lines) */}
       <div
         aria-hidden='true'
-        className='pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#F3F5FB] dark:bg-[#070B14] md:hidden'
-      >
-        {/* Top satin aurora sweep */}
-        <div className='sps-bg-orb-a absolute -left-24 -top-24 h-80 w-80 rounded-full bg-gradient-to-br from-blue-400/35 to-cyan-300/25 blur-[90px] dark:from-blue-600/28 dark:to-cyan-500/18' />
-        {/* Right indigo-violet velvet glow */}
-        <div className='sps-bg-orb-b absolute -right-28 top-24 h-96 w-96 rounded-full bg-gradient-to-bl from-indigo-400/30 to-violet-400/25 blur-[100px] dark:from-indigo-600/28 dark:to-violet-600/22' />
-        {/* Lower cool sky cushion */}
-        <div className='sps-bg-orb-c absolute -bottom-24 left-8 h-80 w-80 rounded-full bg-gradient-to-tr from-sky-300/30 to-emerald-200/20 blur-[95px] dark:from-sky-600/18 dark:to-emerald-500/12' />
-        {/* Subtle silk highlight veil */}
-        <div className='absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(255,255,255,0.65),transparent_70%)] dark:bg-[radial-gradient(ellipse_90%_50%_at_50%_0%,rgba(99,102,241,0.16),transparent_68%)]' />
-      </div>
+        className='pointer-events-none fixed inset-0 z-0 bg-[#F5F6FA] dark:bg-[#0B0F17] md:hidden'
+      />
 
       {/* 1. Signature Deep-Sapphire Command Hero Card (Greeting + Role + Embedded 3-KPI Strip) */}
       <div className='relative z-10 pt-0.5' style={{ perspective: '1000px' }}>

@@ -23,7 +23,6 @@ const BottomNav = memo(() => {
   const location = useLocation();
 
   const AUTH_PAGES = [
-    '/',
     '/login',
     '/register',
     '/forgot-password',
@@ -31,10 +30,18 @@ const BottomNav = memo(() => {
     '/verify-otp',
   ];
 
-  const isDashboardPage =
-    location.pathname === '/dashboard' || location.pathname === '/';
+  const BOTTOM_NAV_PAGES = [
+    '/',
+    '/dashboard',
+    '/projects',
+    '/meetings',
+    '/resources',
+  ];
 
-  if (!user || AUTH_PAGES.includes(location.pathname) || !isDashboardPage) {
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+  const shouldShowBottomNav = BOTTOM_NAV_PAGES.includes(normalizedPath);
+
+  if (!user || AUTH_PAGES.includes(normalizedPath) || !shouldShowBottomNav) {
     return null;
   }
 

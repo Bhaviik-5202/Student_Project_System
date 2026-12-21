@@ -731,6 +731,11 @@
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 
+  /* Keep BottomNav clearance on Projects, Meetings, and Resource Library */
+  [data-bottom-nav='visible'] #main-content {
+    padding-bottom: var(--mobile-nav-height) !important;
+  }
+
   [data-mobile-nav='minimal'] footer[class*='block'][class*='md:hidden'] {
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
