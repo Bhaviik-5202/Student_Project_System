@@ -10,7 +10,6 @@ import SearchBar from './header/SearchBar';
 import NotificationMenu from './header/NotificationMenu';
 import UserMenu from './header/UserMenu';
 import QuickAddMenu from './header/QuickAddMenu';
-import MobileSidebar from './header/MobileSidebar';
 import {
   Plus,
   FolderKanban,
@@ -21,7 +20,6 @@ import {
   UploadCloud,
   CalendarDays,
   FolderOpen,
-  Menu,
 } from 'lucide-react';
 /**
  * Header Component
@@ -33,10 +31,7 @@ import {
 const Header = memo(
   ({
     isScrolled = false,
-    clearNotifications = () => {},
-    onMobileMenuToggle,
-    onCloseMobileMenu,
-    isMobileMenuOpen = false,
+    clearNotifications = () => { },
   }) => {
     const { user, logout } = useAuth();
     const { isDarkMode, toggleTheme } = useTheme();
@@ -49,6 +44,7 @@ const Header = memo(
     const [showQuickAdd, setShowQuickAdd] = useState(false);
     const [showCalendar, setShowCalendar] = useState(false);
     const [showSearch, setShowSearch] = useState(false);
+    const [avatarFailed, setAvatarFailed] = useState(false);
 
     // Refs for outside click handling
     const userMenuRef = useRef(null);
@@ -151,11 +147,38 @@ const Header = memo(
 
     const getUserInitials = useCallback(() => {
       if (!user?.name) return 'U';
-      const parts = user.name.split(' ');
+      const parts = user.name.trim().split(/\s+/);
       return (parts[0][0] + (parts[1] ? parts[1][0] : ''))
         .toUpperCase()
         .slice(0, 2);
     }, [user?.name]);
+
+    const mobileSubtitle = useMemo(() => {
+      if (!user) return '';
+      if (user.role === 'student') {
+        const parts = [
+          user.rollNumber || user.enrollmentNumber,
+          user.department,
+          user.semester,
+        ].filter(Boolean);
+        return parts.length > 0 ? parts.join(' • ') : 'Student Account';
+      }
+      if (user.role === 'faculty') {
+        const parts = [
+          user.facultyId,
+          user.designation || 'Faculty Guide',
+          user.department,
+        ].filter(Boolean);
+        return parts.join(' • ');
+      }
+      return user.department
+        ? `Administrator • ${user.department}`
+        : 'Administrator • System Console';
+    }, [user]);
+
+    useEffect(() => {
+      setAvatarFailed(false);
+    }, [user?.avatar]);
 
     const getPageTitle = useCallback(() => {
       const path = location.pathname.split('/').pop();
@@ -284,16 +307,15 @@ const Header = memo(
     return (
       <>
         <header
-          className={`relative z-[100] h-16 w-full transition-all duration-300 ${
-            isScrolled
+          className={`sticky md:relative top-0 z-[100] h-[68px] md:h-16 w-full transition-all duration-300 ${isScrolled
               ? 'bg-white/95 backdrop-blur-md shadow-sm dark:bg-slate-900/95'
-              : 'bg-white border-b border-gray-200/80 dark:bg-slate-900 dark:border-gray-700/80'
-          }`}
+              : 'bg-white border-b border-gray-200/70 md:border-gray-200/80 dark:bg-slate-900 dark:border-slate-800'
+            }`}
         >
-          <div className='h-full w-full px-3 sm:px-4 lg:px-6'>
-            <div className='flex h-full items-center justify-between gap-2 sm:gap-4'>
-              {/* Logo Section */}
-              <div className='flex items-center gap-3'>
+          <div className='h-full w-full px-3.5 sm:px-4 lg:px-6'>
+            <div className='flex h-full items-center justify-between gap-2.5 sm:gap-4'>
+              {/* Logo (Desktop) / Profile Identity (Mobile) */}
+              <div className='flex min-w-0 flex-1 items-center gap-3 md:flex-none'>
                 {/* Desktop & Tablet Logo Link */}
                 <Link
                   to='/dashboard'
@@ -316,28 +338,33 @@ const Header = memo(
                   </div>
                 </Link>
 
-                {/* Mobile Navigation Controls */}
-                <div className='flex md:hidden items-center gap-2'>
-                  <button
-                    type='button'
-                    onClick={onMobileMenuToggle}
-                    className='flex h-10 w-10 items-center justify-center rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 transition-transform'
-                    aria-label='Open Navigation Menu'
-                  >
-                    <Menu className='h-5 w-5' />
-                  </button>
-                  <Link
-                    to='/dashboard'
-                    className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-md shadow-blue-500/20 active:scale-95 transition-transform'
-                    aria-label='Go to Dashboard'
-                  >
-                    <HeaderIcon
-                      name='graduation-cap'
-                      className='text-white'
-                      size='w-5 h-5'
+                {/* Mobile Clean App Header — Avatar + Name + Subtitle (no upper nav menu) */}
+                <Link
+                  to='/profile'
+                  className='flex min-w-0 items-center gap-3 active:scale-[0.98] transition-transform md:hidden'
+                  aria-label='Open Profile'
+                >
+                  {user?.avatar && !avatarFailed ? (
+                    <img
+                      src={user.avatar}
+                      alt={user?.name || 'User avatar'}
+                      onError={() => setAvatarFailed(true)}
+                      className='h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-blue-100 dark:ring-slate-700'
                     />
-                  </Link>
-                </div>
+                  ) : (
+                    <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-sm ring-2 ring-blue-100 dark:ring-slate-700'>
+                      {getUserInitials()}
+                    </div>
+                  )}
+                  <div className='min-w-0'>
+                    <p className='truncate text-[15px] font-extrabold leading-tight text-slate-900 dark:text-white'>
+                      {user?.name || 'Student Project'}
+                    </p>
+                    <p className='mt-0.5 truncate text-[11.5px] font-medium leading-tight text-slate-500 dark:text-slate-400'>
+                      {mobileSubtitle}
+                    </p>
+                  </div>
+                </Link>
               </div>
 
               {/* Action Buttons */}
@@ -393,12 +420,12 @@ const Header = memo(
 
                 <button
                   onClick={toggleTheme}
-                  className='flex rounded-xl p-2 sm:p-2.5 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:bg-gray-800 dark:hover:bg-gray-800 active:scale-95 transition-transform'
+                  className='flex h-10 w-10 md:h-auto md:w-auto items-center justify-center rounded-full md:rounded-xl border border-slate-200/80 bg-slate-50 md:border-transparent md:bg-transparent p-2 md:p-2.5 text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/80 md:dark:bg-transparent dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 active:scale-95 transition-transform'
                   aria-label='Toggle theme'
                 >
                   <HeaderIcon
                     name={isDarkMode ? 'sun' : 'moon'}
-                    size='w-5 h-5'
+                    size='w-4.5 h-4.5 md:w-5 md:h-5'
                   />
                 </button>
 
@@ -409,13 +436,13 @@ const Header = memo(
                         closeAllDropdowns();
                         setShowNotifications(!showNotifications);
                       }}
-                      className={`relative rounded-xl p-2 sm:p-2.5 transition-all active:scale-95 ${showNotifications ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:bg-gray-800 dark:hover:bg-gray-800'}`}
+                      className={`relative flex h-10 w-10 md:h-auto md:w-auto items-center justify-center rounded-full md:rounded-xl border md:border-transparent p-2 md:p-2.5 transition-all active:scale-95 ${showNotifications ? 'border-blue-200 bg-blue-100 text-blue-600 dark:border-blue-800 dark:bg-blue-900/40' : 'border-slate-200/80 bg-slate-50 md:bg-transparent text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/80 md:dark:bg-transparent dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
                       aria-label='Notifications'
                     >
-                      <HeaderIcon name='bell' size='w-5 h-5' />
+                      <HeaderIcon name='bell' size='w-4.5 h-4.5 md:w-5 md:h-5' />
                       {unreadCount > 0 && (
-                        <span className='absolute -right-0.5 -top-0.5 flex h-5 w-5'>
-                          <span className='relative inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm'>
+                        <span className='absolute -right-0.5 -top-0.5 flex h-4.5 w-4.5 md:h-5 md:w-5'>
+                          <span className='relative inline-flex h-4.5 w-4.5 md:h-5 md:w-5 items-center justify-center rounded-full bg-red-500 text-[9.5px] md:text-[10px] font-bold text-white shadow-sm'>
                             {unreadCount > 9 ? '9+' : unreadCount}
                           </span>
                         </span>
@@ -423,7 +450,7 @@ const Header = memo(
                     </button>
                     <Dropdown
                       isOpen={showNotifications}
-                      className='fixed left-4 right-4 top-[68px] sm:absolute sm:left-auto sm:top-full sm:mt-2 sm:right-0 sm:w-[380px] md:w-96 origin-top-right max-h-[85vh] overflow-y-auto'
+                      className='fixed left-4 right-4 top-[72px] sm:absolute sm:left-auto sm:top-full sm:mt-2 sm:right-0 sm:w-[380px] md:w-96 origin-top-right max-h-[85vh] overflow-y-auto'
                     >
                       <NotificationMenu
                         notifications={notifications}
@@ -439,13 +466,13 @@ const Header = memo(
                   </div>
                 )}
 
-                <div className='relative' ref={userMenuRef}>
+                <div className='relative hidden md:block' ref={userMenuRef}>
                   <button
                     onClick={() => {
                       closeAllDropdowns();
                       setShowUserMenu(!showUserMenu);
                     }}
-                    className='flex items-center gap-2 sm:gap-3 rounded-xl p-1 hover:bg-gray-100 dark:hover:bg-gray-700 dark:bg-gray-800 focus:ring-2 focus:ring-blue-500/50 active:scale-95 transition-transform'
+                    className='flex items-center gap-2 sm:gap-3 rounded-xl p-1 hover:bg-gray-100 dark:hover:bg-gray-700 focus:ring-2 focus:ring-blue-500/50 active:scale-95 transition-transform'
                   >
                     <div className='flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md sm:shadow-lg sm:h-10 sm:w-10 shrink-0'>
                       <span className='text-sm font-bold text-white'>
@@ -477,12 +504,6 @@ const Header = memo(
             </div>
           </div>
         </header>
-
-        {/* Mobile Navigation Sidebar Drawer */}
-        <MobileSidebar
-          isOpen={isMobileMenuOpen}
-          onClose={onCloseMobileMenu || onMobileMenuToggle}
-        />
 
         {showSearch && (
           <div
@@ -526,10 +547,7 @@ Header.displayName = 'Header';
 
 Header.propTypes = {
   isScrolled: PropTypes.bool,
-  notificationCount: PropTypes.number,
   clearNotifications: PropTypes.func,
-  onMobileMenuToggle: PropTypes.func,
-  isMobileMenuOpen: PropTypes.bool,
 };
 
 export default Header;

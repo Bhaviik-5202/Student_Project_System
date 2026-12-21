@@ -10,6 +10,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* iOS/Android safe area awareness */
   :root {
     --safe-area-top: env(safe-area-inset-top, 0px);
@@ -30,18 +31,19 @@
 
   /* GLOBAL FIX: Ensure all search inputs have enough left padding to clear icons */
   input[type='text'][placeholder*='Search'],
-  input[type='search'],
+  input[type='search']:not(.all-menus-search),
   input[placeholder*='search' i],
-  .relative > input.pl-8,
-  .relative > input.pl-9,
-  .relative > input.pl-10 {
-    padding-left: 2.75rem !important; /* 44px */
+  .relative>input.pl-8,
+  .relative>input.pl-9,
+  .relative>input.pl-10 {
+    padding-left: 2.75rem !important;
+    /* 44px */
   }
 
   /* GLOBAL FIX: Touch targets for inputs */
   input,
   select,
-  button {
+  button:not(.no-touch-target) {
     min-height: 44px;
   }
 
@@ -62,32 +64,38 @@
 
 @media (max-width: 767px) {
   h1 {
-    font-size: 1.5rem !important; /* 24px */
+    font-size: 1.5rem !important;
+    /* 24px */
     line-height: 1.25 !important;
   }
 
   h2 {
-    font-size: 1.25rem !important; /* 20px */
+    font-size: 1.25rem !important;
+    /* 20px */
     line-height: 1.3 !important;
   }
 
   h3 {
-    font-size: 1.125rem !important; /* 18px */
+    font-size: 1.125rem !important;
+    /* 18px */
     line-height: 1.35 !important;
   }
 
   h4 {
-    font-size: 1rem !important; /* 16px */
+    font-size: 1rem !important;
+    /* 16px */
     line-height: 1.4 !important;
   }
 
   h5 {
-    font-size: 0.9375rem !important; /* 15px */
+    font-size: 0.9375rem !important;
+    /* 15px */
     line-height: 1.4 !important;
   }
 
   h6 {
-    font-size: 0.875rem !important; /* 14px */
+    font-size: 0.875rem !important;
+    /* 14px */
     line-height: 1.45 !important;
   }
 
@@ -108,6 +116,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Main content: tighter padding, account for BottomNav */
   #main-content {
     padding-left: 0.75rem !important;
@@ -126,6 +135,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Base card overrides */
   .card,
   .theme-card,
@@ -160,6 +170,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* All interactive buttons get at least 44px touch target */
   .btn,
   .theme-btn,
@@ -188,7 +199,7 @@
 
   /* Icon-only buttons: ensure square touch target */
   .btn-icon,
-  button[aria-label] {
+  button[aria-label]:not(.no-touch-target) {
     min-width: 44px;
     min-height: 44px;
     display: inline-flex;
@@ -209,6 +220,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* All form inputs go full width */
   .form-group,
   .input,
@@ -227,7 +239,7 @@
   input[type='text'],
   input[type='email'],
   input[type='password'],
-  input[type='search'],
+  input[type='search']:not(.all-menus-search),
   input[type='tel'],
   input[type='url'],
   input[type='number'],
@@ -236,7 +248,8 @@
   select,
   textarea {
     min-height: 44px;
-    font-size: 1rem !important; /* Prevents iOS auto-zoom on focus */
+    font-size: 1rem !important;
+    /* Prevents iOS auto-zoom on focus */
     padding: 0.75rem 1rem !important;
     border-radius: 0.875rem !important;
   }
@@ -302,6 +315,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Modal overlay */
   .modal-overlay,
   .theme-modal-overlay {
@@ -373,6 +387,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Table container: allow horizontal scroll */
   .table-responsive,
   .theme-table-container {
@@ -383,17 +398,12 @@
     background:
       linear-gradient(to right, white 30%, rgba(255, 255, 255, 0)),
       linear-gradient(to right, rgba(255, 255, 255, 0), white 70%) 0 100%,
-      radial-gradient(
-        farthest-side at 0 50%,
+      radial-gradient(farthest-side at 0 50%,
         rgba(0, 0, 0, 0.08),
-        rgba(0, 0, 0, 0)
-      ),
-      radial-gradient(
-          farthest-side at 100% 50%,
-          rgba(0, 0, 0, 0.08),
-          rgba(0, 0, 0, 0)
-        )
-        0 100%;
+        rgba(0, 0, 0, 0)),
+      radial-gradient(farthest-side at 100% 50%,
+        rgba(0, 0, 0, 0.08),
+        rgba(0, 0, 0, 0)) 0 100%;
     background-repeat: no-repeat;
     background-color: white;
     background-size:
@@ -443,6 +453,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Ensure bottom nav doesn't cover content — already handled by pb-24 in layout
      but we reinforce with safe area */
   .bottom-nav-container {
@@ -457,10 +468,12 @@
 
   /* Active nav item pulse */
   @keyframes mobile-nav-bounce {
+
     0%,
     100% {
       transform: translateY(0) scale(1);
     }
+
     50% {
       transform: translateY(-2px) scale(1.08);
     }
@@ -472,6 +485,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   .badge,
   .theme-badge,
   .theme-badge-success,
@@ -529,6 +543,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Recharts / chart containers: full width */
   .recharts-wrapper,
   .recharts-responsive-container,
@@ -551,6 +566,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   .empty-state,
   [class*='empty-state'] {
     padding: 2rem 1.5rem !important;
@@ -590,6 +606,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   [class*='error-state'],
   [class*='ErrorState'] {
     padding: 1.5rem 1rem !important;
@@ -602,6 +619,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* No unwanted horizontal scrolling */
   main,
   section,
@@ -627,6 +645,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Header safe area at top (for notch devices) */
   header {
     padding-top: env(safe-area-inset-top, 0px);
@@ -648,6 +667,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Stats grid — 2 columns on phone */
   .stats-grid,
   [class*='stats-grid'] {
@@ -684,6 +704,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Mobile footer: respect bottom nav height */
   footer[class*='block'][class*='md:hidden'] {
     padding-bottom: calc(var(--mobile-nav-height, 5rem) + 0.5rem) !important;
@@ -695,6 +716,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Larger focus ring for touch */
   :focus-visible {
     outline-offset: 3px !important;
@@ -711,8 +733,8 @@
   a,
   button,
   [role='button'],
-  input[type='checkbox'] + label,
-  input[type='radio'] + label,
+  input[type='checkbox']+label,
+  input[type='radio']+label,
   select {
     touch-action: manipulation;
   }
@@ -723,6 +745,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Page header: tighter on mobile */
   .page-header,
   [class*='PageHeader'] {
@@ -743,6 +766,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Search & filter bars stack vertically on mobile */
   .filter-bar,
   [class*='filter-bar'],
@@ -770,6 +794,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Gantt charts, Sprint planners, Roadmaps horizontal touch scroll */
   [class*='gantt'],
   [class*='Gantt'],
@@ -790,6 +815,7 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 767px) {
+
   /* Action button groups stack vertically on mobile */
   .action-buttons,
   [class*='action-buttons'],

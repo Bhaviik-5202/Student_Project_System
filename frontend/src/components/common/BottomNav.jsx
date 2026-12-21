@@ -1,23 +1,25 @@
 import { memo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useMobileMenu } from '../../context/MobileMenuContext';
 import {
-  LayoutGrid,
+  Home,
   FolderKanban,
   CalendarDays,
   BookOpen,
-  User,
+  LayoutGrid,
 } from 'lucide-react';
 
 /**
  * BottomNav Component
  *
- * Ultra-Premium Floating Bottom Navigation Bar for Mobile View (< 768px).
- * Features an expanding pill for the active tab (shows text) and icon-only
- * for inactive tabs. This perfectly resolves text overlap and feels like a native app.
+ * Floating bottom navigation dock for mobile view (< 768px).
+ * Provides 1-tap access to core sections plus the pop-animated "All Menus" launcher
+ * that opens the full categorized menu for the current user's role.
  */
 const BottomNav = memo(() => {
   const { user } = useAuth();
+  const { isOpen: isAllMenusOpen, openAllMenus } = useMobileMenu();
   const location = useLocation();
 
   const AUTH_PAGES = [
@@ -29,42 +31,19 @@ const BottomNav = memo(() => {
     '/verify-otp',
   ];
 
-  const isAuthPage = AUTH_PAGES.includes(location.pathname);
-
-  // Hide Bottom Navigation if user is not authenticated or on auth pages
-  if (!user || isAuthPage) {
+  if (!user || AUTH_PAGES.includes(location.pathname)) {
     return null;
   }
 
   const navItems = [
-    {
-      title: 'Home',
-      path: '/dashboard',
-      icon: LayoutGrid,
-    },
-    {
-      title: 'Projects',
-      path: '/projects',
-      icon: FolderKanban,
-    },
-    {
-      title: 'Meetings',
-      path: '/meetings',
-      icon: CalendarDays,
-    },
-    {
-      title: 'Resources',
-      path: '/resources',
-      icon: BookOpen,
-    },
-    {
-      title: 'Profile',
-      path: '/profile',
-      icon: User,
-    },
+    { title: 'Home', path: '/dashboard', icon: Home },
+    { title: 'Projects', path: '/projects', icon: FolderKanban },
+    { title: 'Meetings', path: '/meetings', icon: CalendarDays },
+    { title: 'Library', path: '/resources', icon: BookOpen },
   ];
 
   const checkIsActive = (itemPath) => {
+    if (isAllMenusOpen) return false;
     if (itemPath === '/dashboard') {
       return location.pathname === '/dashboard' || location.pathname === '/';
     }
@@ -75,13 +54,13 @@ const BottomNav = memo(() => {
     <div
       className='block md:hidden fixed bottom-0 left-0 right-0 z-[100] pointer-events-none'
       style={{
-        paddingBottom: 'env(safe-area-inset-bottom, 16px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 14px)',
       }}
     >
-      <div className='mx-4 mb-4 pointer-events-auto flex justify-center'>
+      <div className='mx-3.5 mb-3 pointer-events-auto flex justify-center'>
         <nav
-          aria-label='Mobile Floating Navigation Dock'
-          className='flex w-full max-w-[360px] items-center justify-between rounded-full border border-white/40 bg-white/80 p-2 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:border-slate-700/50 dark:bg-slate-900/80 dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]'
+          aria-label='Mobile Navigation Dock'
+          className='flex w-full max-w-[390px] items-center justify-between rounded-full border border-slate-200/80 bg-white/92 p-1.5 backdrop-blur-xl shadow-[0_10px_32px_rgba(15,23,42,0.12)] dark:border-slate-700/60 dark:bg-slate-900/92 dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)]'
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -92,36 +71,50 @@ const BottomNav = memo(() => {
                 key={item.title}
                 to={item.path}
                 aria-label={item.title}
-                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out active:scale-95 ${
-                  isActive
-                    ? 'bg-blue-600 px-4 py-2.5 text-white shadow-md shadow-blue-500/30'
-                    : 'p-2.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
+                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out active:scale-95 ${isActive
+                  ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
+                  : 'px-3 py-2.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
               >
                 <Icon
-                  className={`shrink-0 transition-all duration-300 ${
-                    isActive
-                      ? 'h-5 w-5 stroke-[2.5]'
-                      : 'h-[22px] w-[22px] stroke-[1.75]'
-                  }`}
+                  className={`shrink-0 transition-all duration-300 ${isActive
+                    ? 'h-5 w-5 stroke-[2.3]'
+                    : 'h-[21px] w-[21px] stroke-[1.8]'
+                    }`}
                   aria-hidden='true'
                 />
-
-                {/* Expanding text for active state */}
                 <div
-                  className={`overflow-hidden transition-all duration-300 ease-out ${
-                    isActive
-                      ? 'ml-2 max-w-[80px] opacity-100'
-                      : 'max-w-0 opacity-0'
-                  }`}
+                  className={`overflow-hidden transition-all duration-300 ease-out ${isActive
+                    ? 'ml-1.5 max-w-[74px] opacity-100'
+                    : 'max-w-0 opacity-0'
+                    }`}
                 >
-                  <span className='whitespace-nowrap text-[13px] font-bold tracking-wide'>
+                  <span className='whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
                     {item.title}
                   </span>
                 </div>
               </NavLink>
             );
           })}
+
+          {/* Pinned All Menus Pop Launcher */}
+          <button
+            type='button'
+            onClick={() => openAllMenus('')}
+            aria-label='All Menus'
+            aria-expanded={isAllMenusOpen}
+            className={`relative flex items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${isAllMenusOpen
+              ? 'bg-amber-500 px-3.5 py-2.5 text-white shadow-md shadow-amber-500/30'
+              : 'bg-amber-50 px-3 py-2.5 text-amber-600 ring-1 ring-inset ring-amber-200/80 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-500/30'
+              }`}
+          >
+            <LayoutGrid className='h-5 w-5 shrink-0 stroke-[2.2]' />
+            {isAllMenusOpen && (
+              <span className='ml-1.5 whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
+                Menus
+              </span>
+            )}
+          </button>
         </nav>
       </div>
     </div>
