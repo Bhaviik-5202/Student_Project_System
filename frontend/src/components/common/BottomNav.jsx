@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useAuth } from '../../hooks/useAuth';
 import { useMobileMenu } from '../../context/MobileMenuContext';
 import {
-  LayoutDashboard,
+  Home,
   FolderKanban,
   CalendarDays,
   BookOpen,
@@ -14,10 +14,8 @@ import {
 /**
  * BottomNav Component
  *
- * Floating frosted-glass bottom navigation dock for mobile view (< 768px)
- * shown on the authenticated Dashboard page only. Displays all four main
- * sections (Dashboard, Project Management Catalog, Meeting Management,
- * Resource Library) with icons and visible labels alongside the All Menus launcher.
+ * Floating bottom navigation dock for mobile view (< 768px).
+ * Provides 1-tap access to core sections plus the animated "All Menus" launcher.
  */
 const BottomNav = memo(() => {
   const { user } = useAuth();
@@ -25,6 +23,7 @@ const BottomNav = memo(() => {
   const location = useLocation();
 
   const AUTH_PAGES = [
+    '/',
     '/login',
     '/register',
     '/forgot-password',
@@ -32,60 +31,39 @@ const BottomNav = memo(() => {
     '/verify-otp',
   ];
 
-  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
   const isDashboardPage =
-    normalizedPath === '/dashboard' || normalizedPath === '/';
+    location.pathname === '/dashboard' || location.pathname === '/';
 
-  if (!user || AUTH_PAGES.includes(normalizedPath) || !isDashboardPage) {
+  if (!user || AUTH_PAGES.includes(location.pathname) || !isDashboardPage) {
     return null;
   }
 
   const navItems = [
-    {
-      label: 'Dashboard',
-      fullTitle: 'Dashboard',
-      path: '/dashboard',
-      icon: LayoutDashboard,
-    },
-    {
-      label: 'Projects',
-      fullTitle: 'Project Management Catalog',
-      path: '/projects',
-      icon: FolderKanban,
-    },
-    {
-      label: 'Meetings',
-      fullTitle: 'Meeting Management',
-      path: '/meetings',
-      icon: CalendarDays,
-    },
-    {
-      label: 'Library',
-      fullTitle: 'Resource Library',
-      path: '/resources',
-      icon: BookOpen,
-    },
+    { title: 'Home', path: '/dashboard', icon: Home },
+    { title: 'Projects', path: '/projects', icon: FolderKanban },
+    { title: 'Meetings', path: '/meetings', icon: CalendarDays },
+    { title: 'Library', path: '/resources', icon: BookOpen },
   ];
 
   const checkIsActive = (itemPath) => {
     if (isAllMenusOpen) return false;
     if (itemPath === '/dashboard') {
-      return normalizedPath === '/dashboard' || normalizedPath === '/';
+      return location.pathname === '/dashboard' || location.pathname === '/';
     }
-    return normalizedPath.startsWith(itemPath);
+    return location.pathname.startsWith(itemPath);
   };
 
   return (
     <div
       className='block md:hidden fixed bottom-0 left-0 right-0 z-[100] pointer-events-none'
       style={{
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 14px)',
       }}
     >
-      <div className='mx-2.5 pointer-events-auto flex justify-center'>
+      <div className='mx-3.5 mb-3 pointer-events-auto flex justify-center'>
         <nav
-          aria-label='Mobile Bottom Navigation'
-          className='grid w-full max-w-[440px] grid-cols-5 items-center gap-0.5 rounded-[22px] border border-white/80 bg-white/88 px-1.5 py-1.5 shadow-[0_12px_34px_-10px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/88 dark:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]'
+          aria-label='Mobile Navigation Dock'
+          className='flex w-full max-w-[390px] items-center justify-between rounded-full border border-slate-200/80 bg-white/92 p-1.5 backdrop-blur-xl shadow-[0_10px_32px_rgba(15,23,42,0.12)] dark:border-slate-700/60 dark:bg-slate-900/92 dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)]'
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -93,83 +71,63 @@ const BottomNav = memo(() => {
 
             return (
               <NavLink
-                key={item.path}
+                key={item.title}
                 to={item.path}
-                title={item.fullTitle}
-                aria-label={item.fullTitle}
-                aria-current={isActive ? 'page' : undefined}
-                className='no-touch-target relative flex flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-center transition-transform active:scale-92'
+                aria-label={item.title}
+                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out active:scale-95 ${
+                  isActive
+                    ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
+                    : 'px-3 py-2.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId='mobile-bottom-nav-pill'
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className='absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 ring-1 ring-inset ring-indigo-200/70 dark:from-blue-500/20 dark:to-indigo-500/20 dark:ring-indigo-400/30'
-                    aria-hidden='true'
-                  />
-                )}
                 <Icon
-                  className={`relative z-10 h-[19px] w-[19px] shrink-0 transition-colors ${
+                  className={`shrink-0 transition-all duration-300 ${
                     isActive
-                      ? 'text-indigo-600 stroke-[2.3] dark:text-indigo-300'
-                      : 'text-slate-500 stroke-[1.8] dark:text-slate-400'
+                      ? 'h-5 w-5 stroke-[2.3]'
+                      : 'h-[21px] w-[21px] stroke-[1.8]'
                   }`}
                   aria-hidden='true'
                 />
-                <span
-                  className={`relative z-10 w-full truncate text-[10px] leading-none tracking-[-0.01em] transition-colors ${
+                <div
+                  className={`overflow-hidden transition-all duration-300 ease-out ${
                     isActive
-                      ? 'font-bold text-indigo-700 dark:text-indigo-200'
-                      : 'font-semibold text-slate-500 dark:text-slate-400'
+                      ? 'ml-1.5 max-w-[74px] opacity-100'
+                      : 'max-w-0 opacity-0'
                   }`}
                 >
-                  {item.label}
-                </span>
+                  <span className='whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
+                    {item.title}
+                  </span>
+                </div>
               </NavLink>
             );
           })}
 
-          {/* All Menus Launcher (kept reachable from Dashboard) */}
+          {/* Animated All Menus Launcher */}
           <motion.button
             type='button'
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.86 }}
             onClick={() => openAllMenus()}
-            title='All Menus'
             aria-label='All Menus'
             aria-expanded={isAllMenusOpen}
-            className='no-touch-target relative flex flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-center'
+            className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out ${
+              isAllMenusOpen
+                ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
+                : 'bg-blue-50 px-3 py-2.5 text-blue-600 ring-1 ring-inset ring-blue-200/80 hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-500/30'
+            }`}
           >
-            {isAllMenusOpen && (
-              <motion.span
-                layoutId='mobile-bottom-nav-pill'
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className='absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-sm'
-                aria-hidden='true'
-              />
-            )}
             <motion.span
               animate={{ rotate: isAllMenusOpen ? 90 : 0 }}
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className='relative z-10 flex items-center justify-center'
+              className='flex items-center justify-center'
             >
-              <LayoutGrid
-                className={`h-[19px] w-[19px] shrink-0 transition-colors ${
-                  isAllMenusOpen
-                    ? 'text-white stroke-[2.25]'
-                    : 'text-blue-600 stroke-[2] dark:text-blue-400'
-                }`}
-                aria-hidden='true'
-              />
+              <LayoutGrid className='h-5 w-5 shrink-0 stroke-[2.15]' />
             </motion.span>
-            <span
-              className={`relative z-10 w-full truncate text-[10px] leading-none tracking-[-0.01em] transition-colors ${
-                isAllMenusOpen
-                  ? 'font-bold text-white'
-                  : 'font-semibold text-blue-600 dark:text-blue-400'
-              }`}
-            >
-              Menus
-            </span>
+            {isAllMenusOpen && (
+              <span className='ml-1.5 whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
+                Menus
+              </span>
+            )}
           </motion.button>
         </nav>
       </div>
