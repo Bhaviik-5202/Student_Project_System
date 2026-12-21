@@ -22,7 +22,7 @@ const TermsAndConditions = () => {
   };
 
   return (
-    <div className='space-y-8 animate-fade-in pt-6 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+    <div className='sps-public-page space-y-8 animate-fade-in pt-6 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       <PageHeader
         title='Terms of Service & Conditions'
         subtitle='Terms governing institutional system usage, academic integrity, and acceptable user conduct.'

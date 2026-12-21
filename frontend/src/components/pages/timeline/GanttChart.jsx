@@ -102,8 +102,64 @@ const GanttChart = memo(() => {
         badge={`${timelines.length} Projects Tracked`}
       />
 
-      {/* Gantt Visualization */}
-      <div className='animate-in fade-in zoom-in mb-12 overflow-hidden rounded-[2.5rem] border border-gray-100 bg-white dark:bg-slate-900 shadow-sm duration-1000 dark:border-slate-700 dark:bg-slate-800'>
+      {/* Mobile Timeline Progress Cards */}
+      <div className='space-y-3 md:hidden'>
+        {loading ? (
+          <div className='rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'>
+            Loading project timelines...
+          </div>
+        ) : timelines.length === 0 ? (
+          <div className='rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'>
+            No project timelines tracked yet.
+          </div>
+        ) : (
+          timelines.map((item) => (
+            <div
+              key={item.id}
+              className='rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-2.5'
+            >
+              <div className='flex items-start justify-between gap-2'>
+                <div className='min-w-0 flex-1'>
+                  <p className='truncate text-sm font-bold text-slate-900 dark:text-white'>
+                    {item.name}
+                  </p>
+                  <p className='mt-0.5 text-[11px] text-slate-500 dark:text-slate-400'>
+                    {item.start} → {item.end}
+                  </p>
+                </div>
+                <span className='shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'>
+                  {item.progress}%
+                </span>
+              </div>
+              <div className='h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800'>
+                <div
+                  className='h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 transition-all duration-500'
+                  style={{ width: `${item.progress}%` }}
+                />
+              </div>
+              {item.milestones.length > 0 && (
+                <div className='flex flex-wrap gap-1.5 pt-0.5'>
+                  {item.milestones.map((m, idx) => {
+                    const style = statusStyles[m.status] || statusStyles.pending;
+                    return (
+                      <span
+                        key={idx}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10.5px] font-semibold ${style.badge}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                        <span className='truncate max-w-[160px]'>{m.name}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Gantt Visualization (unchanged) */}
+      <div className='hidden md:block animate-in fade-in zoom-in mb-12 overflow-hidden rounded-[2.5rem] border border-gray-100 bg-white dark:bg-slate-900 shadow-sm duration-1000 dark:border-slate-700 dark:bg-slate-800'>
         <div className='overflow-x-auto'>
           <div className='min-w-[1000px] p-8'>
             {/* Timeline Header */}

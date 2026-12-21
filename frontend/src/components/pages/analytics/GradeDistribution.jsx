@@ -315,7 +315,61 @@ export const GradeDistribution = () => {
             <h3 className='text-base font-bold text-slate-900 dark:text-white'>
               Course Grade Distribution Details
             </h3>
-            <div className='mt-4 overflow-x-auto'>
+            {/* Mobile Course Grade Cards */}
+            <div className='mt-3 space-y-2.5 md:hidden'>
+              {courses.map((course) => (
+                <div
+                  key={course.id || course._id}
+                  className='rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40'
+                >
+                  <div className='mb-2.5 flex items-center justify-between gap-2'>
+                    <p className='min-w-0 truncate text-[13.5px] font-bold text-slate-900 dark:text-white'>
+                      {course.courseName || course.name}
+                    </p>
+                    <span className='shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'>
+                      Avg {course.avgGrade}%
+                    </span>
+                  </div>
+                  <div className='grid grid-cols-4 gap-1.5 text-center'>
+                    <div className='rounded-lg bg-emerald-50/80 py-1.5 dark:bg-emerald-950/30'>
+                      <p className='text-[10px] font-bold text-emerald-700 dark:text-emerald-400'>
+                        A
+                      </p>
+                      <p className='text-xs font-extrabold text-slate-900 dark:text-white'>
+                        {course.a || 0}
+                      </p>
+                    </div>
+                    <div className='rounded-lg bg-blue-50/80 py-1.5 dark:bg-blue-950/30'>
+                      <p className='text-[10px] font-bold text-blue-700 dark:text-blue-400'>
+                        B
+                      </p>
+                      <p className='text-xs font-extrabold text-slate-900 dark:text-white'>
+                        {course.b || 0}
+                      </p>
+                    </div>
+                    <div className='rounded-lg bg-amber-50/80 py-1.5 dark:bg-amber-950/30'>
+                      <p className='text-[10px] font-bold text-amber-700 dark:text-amber-400'>
+                        C
+                      </p>
+                      <p className='text-xs font-extrabold text-slate-900 dark:text-white'>
+                        {course.c || 0}
+                      </p>
+                    </div>
+                    <div className='rounded-lg bg-rose-50/80 py-1.5 dark:bg-rose-950/30'>
+                      <p className='text-[10px] font-bold text-rose-700 dark:text-rose-400'>
+                        D/F
+                      </p>
+                      <p className='text-xs font-extrabold text-slate-900 dark:text-white'>
+                        {(course.d || 0) + (course.f || 0)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Course Table (unchanged) */}
+            <div className='mt-4 hidden md:block overflow-x-auto'>
               <table className='w-full text-left text-sm text-slate-600 dark:text-slate-400'>
                 <thead className='border-b border-slate-200 bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400 dark:border-slate-800 /50 '>
                   <tr>

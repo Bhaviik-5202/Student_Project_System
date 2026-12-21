@@ -22,7 +22,7 @@ const PrivacyPolicy = () => {
   };
 
   return (
-    <div className='space-y-8 animate-fade-in pt-6 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+    <div className='sps-public-page space-y-8 animate-fade-in pt-6 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       <PageHeader
         title='Privacy Policy'
         subtitle='How we collect, protect, and manage academic user data and records.'

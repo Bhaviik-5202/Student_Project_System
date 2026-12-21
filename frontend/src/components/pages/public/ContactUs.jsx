@@ -70,7 +70,7 @@ const ContactUs = () => {
   };
 
   return (
-    <div className='space-y-8 animate-fade-in pt-0 pb-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+    <div className='sps-public-page space-y-8 animate-fade-in pt-0 pb-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       <PageHeader
         title='Contact Us & Support'
         subtitle='Have questions or need assistance? Get in touch with our institutional support team.'

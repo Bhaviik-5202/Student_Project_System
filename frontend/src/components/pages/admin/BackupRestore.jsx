@@ -221,76 +221,130 @@ export const BackupRestore = () => {
             onAction={handleCreateBackup}
           />
         ) : (
-          <div className='mt-4 overflow-x-auto'>
-            <table className='w-full text-left text-sm text-slate-600 dark:text-slate-400'>
-              <thead className='border-b border-slate-200 bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400 dark:border-slate-800 /50 '>
-                <tr>
-                  <th className='px-6 py-3.5 font-semibold'>Snapshot Name</th>
-                  <th className='px-6 py-3.5 font-semibold'>Type</th>
-                  <th className='px-6 py-3.5 font-semibold'>File Size</th>
-                  <th className='px-6 py-3.5 font-semibold'>Created Date</th>
-                  <th className='px-6 py-3.5 font-semibold'>Status</th>
-                  <th className='px-6 py-3.5 font-semibold text-right'>
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
-                {backups.map((b) => {
-                  const bId = b.id || b._id;
-                  const isRestoring = restoringId === bId;
+          <>
+            {/* Mobile Snapshot Card List */}
+            <div className='mt-3 space-y-2.5 md:hidden'>
+              {backups.map((b) => {
+                const bId = b.id || b._id;
+                const isRestoring = restoringId === bId;
+                return (
+                  <div
+                    key={bId}
+                    className='rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40 space-y-3'
+                  >
+                    <div className='flex items-start gap-3'>
+                      <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400'>
+                        <Database className='h-4 w-4' aria-hidden='true' />
+                      </div>
+                      <div className='min-w-0 flex-1'>
+                        <p className='truncate text-sm font-bold text-slate-900 dark:text-white'>
+                          {b.name || bId}
+                        </p>
+                        <p className='mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400'>
+                          {b.type || 'Full'} • {b.size || '12.4MB'} •{' '}
+                          {b.date || 'Today'}
+                        </p>
+                      </div>
+                      <StatusBadge status='completed' label='Completed' />
+                    </div>
+                    <div className='flex items-center gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/60'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        icon={RotateCcw}
+                        loading={isRestoring}
+                        onClick={() => handleRestore(b)}
+                        className='flex-1 justify-center'
+                      >
+                        Restore
+                      </Button>
+                      <button
+                        type='button'
+                        onClick={() => handleDelete(b)}
+                        className='no-touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400'
+                        title='Delete Snapshot'
+                        aria-label='Delete Snapshot'
+                      >
+                        <Trash2 className='h-4 w-4' aria-hidden='true' />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-                  return (
-                    <tr
-                      key={bId}
-                      className='hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800/50 /50'
-                    >
-                      <td className='px-6 py-4 font-bold text-slate-900 dark:text-white'>
-                        <div className='flex items-center gap-3'>
-                          <div className='flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400'>
-                            <Database className='h-5 w-5' />
+            {/* Desktop Table (unchanged) */}
+            <div className='mt-4 hidden md:block overflow-x-auto'>
+              <table className='w-full text-left text-sm text-slate-600 dark:text-slate-400'>
+                <thead className='border-b border-slate-200 bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400 dark:border-slate-800 /50 '>
+                  <tr>
+                    <th className='px-6 py-3.5 font-semibold'>Snapshot Name</th>
+                    <th className='px-6 py-3.5 font-semibold'>Type</th>
+                    <th className='px-6 py-3.5 font-semibold'>File Size</th>
+                    <th className='px-6 py-3.5 font-semibold'>Created Date</th>
+                    <th className='px-6 py-3.5 font-semibold'>Status</th>
+                    <th className='px-6 py-3.5 font-semibold text-right'>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
+                  {backups.map((b) => {
+                    const bId = b.id || b._id;
+                    const isRestoring = restoringId === bId;
+
+                    return (
+                      <tr
+                        key={bId}
+                        className='hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800/50 /50'
+                      >
+                        <td className='px-6 py-4 font-bold text-slate-900 dark:text-white'>
+                          <div className='flex items-center gap-3'>
+                            <div className='flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400'>
+                              <Database className='h-5 w-5' />
+                            </div>
+                            <span>{b.name || bId}</span>
                           </div>
-                          <span>{b.name || bId}</span>
-                        </div>
-                      </td>
-                      <td className='px-6 py-4 font-semibold text-indigo-600 dark:text-indigo-400'>
-                        {b.type || 'Full'}
-                      </td>
-                      <td className='px-6 py-4 font-semibold text-slate-700 dark:text-slate-300'>
-                        {b.size || '12.4MB'}
-                      </td>
-                      <td className='px-6 py-4 text-xs text-slate-500 dark:text-slate-400'>
-                        {b.date || 'Today'}
-                      </td>
-                      <td className='px-6 py-4'>
-                        <StatusBadge status='completed' label='Completed' />
-                      </td>
-                      <td className='px-6 py-4 text-right'>
-                        <div className='flex items-center justify-end gap-2'>
-                          <Button
-                            variant='outline'
-                            size='sm'
-                            icon={RotateCcw}
-                            loading={isRestoring}
-                            onClick={() => handleRestore(b)}
-                          >
-                            Restore
-                          </Button>
-                          <button
-                            onClick={() => handleDelete(b)}
-                            className='rounded-lg p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                            title='Delete Snapshot'
-                          >
-                            <Trash2 className='h-4 w-4' />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className='px-6 py-4 font-semibold text-indigo-600 dark:text-indigo-400'>
+                          {b.type || 'Full'}
+                        </td>
+                        <td className='px-6 py-4 font-semibold text-slate-700 dark:text-slate-300'>
+                          {b.size || '12.4MB'}
+                        </td>
+                        <td className='px-6 py-4 text-xs text-slate-500 dark:text-slate-400'>
+                          {b.date || 'Today'}
+                        </td>
+                        <td className='px-6 py-4'>
+                          <StatusBadge status='completed' label='Completed' />
+                        </td>
+                        <td className='px-6 py-4 text-right'>
+                          <div className='flex items-center justify-end gap-2'>
+                            <Button
+                              variant='outline'
+                              size='sm'
+                              icon={RotateCcw}
+                              loading={isRestoring}
+                              onClick={() => handleRestore(b)}
+                            >
+                              Restore
+                            </Button>
+                            <button
+                              onClick={() => handleDelete(b)}
+                              className='rounded-lg p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                              title='Delete Snapshot'
+                            >
+                              <Trash2 className='h-4 w-4' />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -219,3 +219,33 @@
   color: var(--project-primary);
   border: 1px solid var(--project-border);
 }
+
+/* Mobile-only overrides (< 768px) — desktop untouched */
+@media (max-width: 767px) {
+  .project-page {
+    padding: 0;
+  }
+
+  .project-header {
+    margin-bottom: 1rem;
+    gap: 0.625rem;
+  }
+
+  .project-title {
+    font-size: 1.125rem;
+  }
+
+  .project-card-simple {
+    padding: 0.875rem;
+    border-radius: 0.875rem;
+  }
+
+  .project-card-header {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.625rem;
+  }
+
+  .project-form-group {
+    margin-bottom: 0.875rem;
+  }
+}

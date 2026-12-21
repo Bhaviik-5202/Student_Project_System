@@ -226,3 +226,39 @@
 .meeting-calendar-day.selected {
   background-color: rgba(79, 70, 229, 0.1);
 }
+
+/* Mobile-only overrides (< 768px) — desktop untouched */
+@media (max-width: 767px) {
+  .meeting-page {
+    padding: 0;
+  }
+
+  .meeting-card-header {
+    padding: 0.875rem 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .meeting-card-body {
+    padding: 0.875rem 1rem;
+  }
+
+  .meeting-title {
+    font-size: 1rem;
+  }
+
+  .meeting-table th,
+  .meeting-table td {
+    padding: 0.625rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .meeting-form-group {
+    margin-bottom: 1rem;
+  }
+
+  .meeting-calendar-day {
+    min-height: 54px;
+    padding: 0.2rem;
+  }
+}

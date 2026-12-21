@@ -1015,3 +1015,107 @@
     padding: 0.75rem !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   27. GLOBAL NATIVE-MOBILE RHYTHM & PUBLIC PAGES (< 768px ONLY)
+   Strictly scoped to mobile viewports — desktop & tablet untouched.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 767px) {
+
+  /* Standalone public pages rendered outside MainLayout get notch safe-area + gutters */
+  .sps-public-page {
+    padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
+  /* Compact card padding for unprefixed desktop utilities inside app pages */
+  :is(#main-content, .sps-public-page) :is(.p-8, .p-10, .p-12):not(.sps-page-header):not(.no-mobile-scale) {
+    padding: 1rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) .p-6:not(.sps-page-header):not(.no-mobile-scale) {
+    padding: 0.875rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) .px-8:not(.no-mobile-scale) {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) :is(.py-8, .py-10, .py-12):not(.no-mobile-scale) {
+    padding-top: 1.125rem !important;
+    padding-bottom: 1.125rem !important;
+  }
+
+  /* Tighter native vertical rhythm (Tailwind v4 space-y uses margin-block-end) */
+  :is(#main-content, .sps-public-page) .space-y-8:not(.no-mobile-scale) > :not(:last-child) {
+    margin-block-end: 1rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) .space-y-6:not(.no-mobile-scale) > :not(:last-child) {
+    margin-block-end: 0.875rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) .gap-8:not(.no-mobile-scale) {
+    gap: 1rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) .gap-6:not(.no-mobile-scale) {
+    gap: 0.875rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) :is(.mb-8, .mb-10, .mb-12):not(.no-mobile-scale) {
+    margin-bottom: 1rem !important;
+  }
+
+  :is(#main-content, .sps-public-page) :is(.mt-8, .mt-10, .mt-12):not(.no-mobile-scale) {
+    margin-top: 1rem !important;
+  }
+
+  /* Tame oversized rounded corners on compact phones */
+  :is(#main-content, .sps-public-page) :is(.rounded-3xl, .rounded-\[2\.5rem\]):not(.no-mobile-scale) {
+    border-radius: 1.125rem !important;
+  }
+
+  /* Scale down unprefixed giant display headings on phones */
+  :is(#main-content, .sps-public-page) :is(.text-3xl, .text-4xl, .text-5xl):not(.sps-ph-title):not(.mobile-dash-heading) {
+    font-size: 1.375rem !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Prevent global min-height: 44px from distorting iOS-style toggle switches */
+  button.h-6.w-11.rounded-full {
+    min-height: 24px !important;
+    height: 24px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Compact table cell sizing for any horizontally scrollable table on mobile */
+  :is(#main-content, .sps-public-page) table th,
+  :is(#main-content, .sps-public-page) table td {
+    padding: 0.625rem 0.75rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Keep horizontal scroll smooth inside overflow containers */
+  :is(#main-content, .sps-public-page) .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Keep non-table prose readable on small screens */
+  :is(#main-content, .sps-public-page) p:not(.sps-ph-subtitle) {
+    overflow-wrap: break-word;
+  }
+
+  /* Smooth vertical scroll without nested horizontal overflow */
+  .sps-public-page {
+    overflow-x: clip;
+    max-width: 100vw;
+  }
+}

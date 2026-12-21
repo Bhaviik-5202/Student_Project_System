@@ -93,7 +93,7 @@ const AboutUs = memo(() => {
   ];
 
   return (
-    <div className='w-full space-y-8 animate-fade-in pt-0 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+    <div className='sps-public-page w-full space-y-8 animate-fade-in pt-0 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       {/* Page Header */}
       <PageHeader
         title='About Student Project System'

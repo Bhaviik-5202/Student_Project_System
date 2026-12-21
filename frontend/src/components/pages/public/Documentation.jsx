@@ -163,7 +163,7 @@ const Documentation = () => {
     DOC_SECTIONS.find((s) => s.id === activeTab) || DOC_SECTIONS[0];
 
   return (
-    <div className='space-y-8 animate-fade-in pt-0 pb-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+    <div className='sps-public-page space-y-8 animate-fade-in pt-0 pb-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       <PageHeader
         title='System Documentation'
         subtitle='Comprehensive guides, architecture overviews, and operational instructions.'
@@ -171,20 +171,44 @@ const Documentation = () => {
       />
 
       <div className='grid grid-cols-1 lg:grid-cols-4 gap-8'>
-        {/* Sidebar Navigation */}
-        <div className='space-y-4 lg:col-span-1'>
+        {/* Sidebar Navigation (horizontal pills on mobile, vertical list on desktop) */}
+        <div className='space-y-3 lg:space-y-4 lg:col-span-1'>
           <div className='relative'>
-            <Search className='absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4' />
+            <Search className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4' />
             <input
               type='text'
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder='Search docs...'
-              className='w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500'
+              className='w-full pl-10 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500'
             />
           </div>
 
-          <div className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 space-y-1 shadow-sm'>
+          {/* Mobile horizontal pill bar */}
+          <div className='no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:hidden'>
+            {filteredSections.map((sec) => {
+              const Icon = sec.icon;
+              const isActive = sec.id === activeTab;
+              return (
+                <button
+                  key={sec.id}
+                  type='button'
+                  onClick={() => setActiveTab(sec.id)}
+                  className={`no-touch-target inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
+                    isActive
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  <Icon size={14} aria-hidden='true' />
+                  <span className='whitespace-nowrap'>{sec.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop sidebar (unchanged) */}
+          <div className='hidden lg:block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 space-y-1 shadow-sm'>
             {filteredSections.map((sec) => {
               const Icon = sec.icon;
               const isActive = sec.id === activeTab;
