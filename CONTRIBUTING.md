@@ -1,6 +1,6 @@
 # 🤝 Contributing Guidelines
 
-Thank you for considering contributing to the **Student Project Management System**!
+Thank you for contributing to the **Student Project Management System**!
 
 ---
 
@@ -8,31 +8,40 @@ Thank you for considering contributing to the **Student Project Management Syste
 
 ### 1. Reporting Bugs
 - Search existing issues to avoid duplicates.
-- Create a new issue describing the bug, steps to reproduce, and expected behavior.
+- Open an issue describing the bug, steps to reproduce, viewport/browser details (if UI-related), and expected behavior.
 
 ### 2. Suggesting Enhancements
-- Open an issue detailing your suggested feature or improvement.
+- Open an issue detailing your proposed feature or improvement and which roles (`admin`, `faculty`, `student`) it affects.
 
 ### 3. Pull Requests
 1. Fork the repository.
-2. Create a new feature branch:
+2. Create a feature branch:
    ```bash
    git checkout -b feature/my-new-feature
    ```
-3. Make your changes following project standards:
-   - Ensure clean code formatting (`npm run format` / prettier).
-   - Ensure linter passes cleanly (`cd frontend && npm run lint`).
-   - Ensure backend integration tests pass (`cd backend && npm test`).
-4. Commit your changes:
+3. Follow project standards before opening a PR:
+   - Format code with Prettier (`npm run format` inside `frontend/` or `backend/`).
+   - Run frontend lint and production build:
+     ```bash
+     cd frontend
+     npm run lint
+     npm run build
+     ```
+   - Run backend integration tests:
+     ```bash
+     cd backend
+     npm test
+     ```
+4. Commit with a clear conventional message:
    ```bash
    git commit -m "feat: add my new feature"
    ```
-5. Push to your branch and open a Pull Request.
+5. Push your branch and open a Pull Request.
 
 ---
 
 ## 📜 Code Style Guidelines
 
-- **Frontend**: Follow React 18 functional component patterns with Hooks. Avoid unnecessary heavy external libraries.
-- **Backend**: Adhere to clean architecture separation (Controller -> Service -> Repository -> Model).
-- **Git Commits**: Follow standard conventional commits (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`).
+- **Frontend**: Use React 19 functional components and hooks, Tailwind CSS 4 utilities, and `motion/react` for transitions. Keep mobile-only overrides (`< 768px`) scoped safely so desktop navigation (`>= 768px`) stays unaffected.
+- **Backend**: Follow the layered architecture (`Route → Middleware → Controller → Service → Repository → Model`). Enforce RBAC guards via `roleMiddleware` and validate inputs with `express-validator`.
+- **Documentation & Commits**: Keep Markdown docs aligned with real filenames/env vars, never commit `.env` files or secrets, and use conventional commit prefixes (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `chore:`, `test:`).

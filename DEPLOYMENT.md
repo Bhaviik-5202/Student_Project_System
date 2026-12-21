@@ -1,19 +1,23 @@
 # 🚀 Production Deployment Guide
 
-This guide details recommended production deployment strategies for the **Student Project Management System**.
+This guide covers deploying the **Student Project Management System** in production.
+
+### Live Production Environment
+- **Frontend (Vercel)**: https://student-project-system-beta.vercel.app
+- **Backend API (Render)**: https://student-project-system-py2b.onrender.com/api/v1
 
 ---
 
 ## 🏗️ Deployment Architecture
 
 ```text
-  [ Client Browser ]
+  [ Client Browser (Desktop & Mobile Web) ]
          │
-         ├──► Frontend: Vercel / Netlify / Cloudflare Pages (React / Vite Static Assets)
+         ├──► Frontend: Vercel (React 19 / Vite 6 Static Assets)
          │
-         └──► Backend: Render / Railway / AWS EC2 (Express Node.js REST API)
+         └──► Backend: Render / Railway / Vercel Serverless (Express 5 REST API)
                     │
-                    └──► Database: MongoDB Atlas (Managed Cloud Database)
+                    └──► Database: MongoDB Atlas (Managed Cloud Cluster)
 ```
 
 ---
@@ -22,56 +26,67 @@ This guide details recommended production deployment strategies for the **Studen
 
 1. Create a cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
 2. Create a database user with read/write permissions.
-3. Add IP access rules (`0.0.0.0/0` or specific server IPs).
-4. Obtain your connection string:
-   `mongodb+srv://<username>:<password>@cluster.mongodb.net/student_project_system`
+3. Configure Network Access IP rules for your hosting provider.
+4. Copy the connection string for `MONGO_URI`:
+   `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<database>`
 
 ---
 
-## 🖥️ 2. Backend Deployment (Render / Railway / Docker)
+## 🖥️ 2. Backend Deployment (Render / Railway / Vercel)
 
-### Option A: Render / Railway
-
-1. Connect your repository to **Render** or **Railway**.
-2. Set Root Directory to `backend`.
-3. Build Command: `npm install`
-4. Start Command: `node server.js`
-5. Configure Environment Variables:
+1. Connect your repository and set Root Directory to `backend`.
+2. **Build Command**: `npm install`
+3. **Start Command**: `node server.js` *(for serverless Vercel, `backend/vercel.json` handles routing automatically)*
+4. Configure Environment Variables (do **not** commit real secrets):
 
 ```env
 NODE_ENV=production
 PORT=5000
-MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/student_project_system
-JWT_SECRET=use_a_long_random_64_char_key
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<database>
+JWT_SECRET=<use-a-long-random-64-char-secret>
 JWT_EXPIRES_IN=1d
-BCRYPT_SALT_ROUNDS=12
-CORS_ORIGIN=https://your-frontend-domain.vercel.app
-MAX_FILE_SIZE=52428800
+CORS_ORIGIN=https://student-project-system-beta.vercel.app
+FRONTEND_URL=https://student-project-system-beta.vercel.app
+RATE_LIMIT_MAX=2000
+
+# Super Admin initial seeding credentials
+SUPER_ADMIN_EMAIL=<admin-email>
+SUPER_ADMIN_PASSWORD=<strong-admin-password>
+
+# Email / OTP transport
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=465
+EMAIL_USER=<smtp-user>
+EMAIL_PASS=<smtp-app-password>
+FROM_EMAIL=<sender-email>
+FROM_NAME=Student Project System
 ```
+
+> **Note**: In `production`, `backend/config/validateEnv.js` throws a fatal error if `JWT_SECRET` is missing or left on the development fallback value. Also note that free-tier Render services can experience ~25–40s cold starts after inactivity.
 
 ---
 
 ## ⚡ 3. Frontend Deployment (Vercel / Netlify)
 
-### Option A: Vercel
-
-1. Import the repository in **Vercel**.
+1. Import the repository in **Vercel** (or Netlify).
 2. Set Framework Preset to **Vite**.
 3. Set Root Directory to `frontend`.
-4. Build Command: `npm run build`
-5. Output Directory: `dist`
-6. Add Environment Variable:
+4. **Build Command**: `npm run build`
+5. **Output Directory**: `dist`
+6. Set Environment Variable:
 
 ```env
-VITE_API_URL=https://your-backend-api.onrender.com/api/v1
+VITE_API_URL=https://student-project-system-py2b.onrender.com/api/v1
+VITE_APP_NAME=Student Project System
 ```
 
 ---
 
-## 🛡️ Production Security Best Practices
+## 🛡️ Production Security Checklist
 
-- Enable SSL/TLS (HTTPS) for both frontend and backend.
-- Ensure `JWT_SECRET` is at least 64 random characters long.
-- Restrict `CORS_ORIGIN` strictly to your production domain.
-- Set `NODE_ENV=production` to enable automatic error stack hiding and security middleware optimization.
-- Set up regular database backup snapshots in MongoDB Atlas.
+- Serve both frontend and backend strictly over **HTTPS**.
+- Generate a unique, high-entropy `JWT_SECRET` (64+ random characters).
+- Configure `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` explicitly in your host's secret store (never rely on fallback defaults).
+- Set `CORS_ORIGIN` and `FRONTEND_URL` to your exact production frontend domain(s).
+- Note that `uploads/` on ephemeral serverless hosts is non-persistent; use external URLs or object storage for long-term uploaded files.
+- Enable automated backups in MongoDB Atlas.

@@ -1,190 +1,150 @@
 # Student Project System – Frontend Application
 
-![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-10.x-0055FF?style=for-the-badge&logo=framer&logoColor=white)
-![Recharts](https://img.shields.io/badge/Recharts-2.x-22B5BF?style=for-the-badge&logo=react&logoColor=white)
-![Lucide Icons](https://img.shields.io/badge/Lucide_Icons-0.x-F56565?style=for-the-badge&logo=feather&logoColor=white)
+![React](https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Motion](https://img.shields.io/badge/Motion-12.x-0055FF?style=for-the-badge&logo=framer&logoColor=white)
+![Recharts](https://img.shields.io/badge/Recharts-3.x-22B5BF?style=for-the-badge&logo=react&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-7.x-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)
 
-The **Student Project System** frontend is an enterprise-grade, responsive React 18 web application designed for academic institutions to manage student project lifecycles, team allocations, faculty guidance, proposal evaluations, and administrative oversight.
+The **Student Project System** frontend is a responsive **React 19** web application built with **Vite 6** and **Tailwind CSS 4**. It serves both a full desktop workspace and a native-feeling app-style mobile web interface (`< 768px`) for **Admins**, **Faculty**, and **Students**.
+
+- **Live Web App**: https://student-project-system-beta.vercel.app
 
 ---
 
-## ✨ Core Highlights & Architectural Features
+## ✨ Core Highlights
 
-### 🎓 Complete Student Academic Profile Flow
-- **Registration Integration**: Captures required **Department**, **Semester** (`Semester 1` .. `Semester 8`), and **Academic Year** (`2024-25`, `2025-26`, `2026-27`, `2027-28`) during Student onboarding.
-- **Dynamic Options API**: Fetches active database departments dynamically from the backend endpoint (`GET /api/v1/auth/academic-options`).
-- **OTP Verification Flow**: Seamlessly preserves academic profile details across email verification and account creation.
-- **Unified Academic Visibility**: Displays Academic Year and Semester badges across the Student Directory, Admin User Management (`UserForm.jsx`), and Student Profile Settings (`Profile.jsx`).
+### 📱 App-Style Mobile View (`< 768px`)
+- **Clean Mobile Header (`Header.jsx`)**: Upper hamburger menu and slide-out drawer removed on mobile. Shows the user's circular avatar (links to `/profile`), full name, academic subtitle (`rollNumber • department • semester` / faculty ID & designation / admin label), circular theme toggle, and notifications bell.
+- **Floating Bottom Dock (`BottomNav.jsx`)**: Compact dock with `Home`, `Projects`, `Meetings`, `Library`, and a highlighted **All Menus** (`LayoutGrid`) pop trigger accessible from every page.
+- **Pop-Animated Full-Screen Menus (`AllMenusModal.jsx`)**: Triggered with a spring pop animation (`motion/react` `AnimatePresence`), featuring a live **Search Menu** bar, role-filtered **3-column pastel-tinted icon grid** across every authorized route (`config/mobileMenus.js`), active-route ring highlights, `Escape` & scroll-lock support, and Sign Out button.
+- **Redesigned Mobile Dashboard (`MobileDashboard.jsx`)**:
+  - Search Menu pill launcher bar
+  - Horizontally scrollable circular quick-access shortcuts with a hairline divider and pinned **All Menus** button
+  - Vertical connected timeline **Today's Schedule** card with date header, progress pill, and collapsible **Show More** toggle
+  - Role-aware **Spotlight Card** with a 3-column metrics strip
+  - Compact Updates & Alerts, Project Progress, Admin System Metrics, Recent Activity, and a Refresh pill
 
-### ⚡ Sub-Second Performance & Optimized UI
-- **Instant Signup Navigation (<200ms)**: Async OTP email dispatch allows immediate transition to the OTP verification screen.
-- **Fast Admin Dashboard (<400ms)**: Query pagination (`limit: 5`) and payload projection prevent fetching unnecessary full-collection datasets on initial load.
-- **Memoized Component Renderers**: Utilizes `React.memo`, `useCallback`, and `useMemo` across heavy list components (`StudentsList.jsx`, `ProjectList.jsx`) to avoid re-render lag.
+### 🖥️ Desktop Workspace (`>= 768px`)
+- Preserves the full `Header` (with quick actions, calendar dropdown, global search shortcut `Ctrl+K`, theme toggle, notifications, and user menu), secondary `TopNav` dropdown navigation bar, rich dashboards, data tables, and full/minimal footers.
 
-### 🎨 Premium Design System & UI/UX
-- **Modern Glassmorphism & Dark Mode**: Tailored dark/light theme switching with smooth background blur effects and refined color palettes.
-- **Responsive Layout Engine**: Seamless adaptive layout for Desktop, Tablet, and Mobile devices (including Mobile Bottom Navigation).
-- **Smart Floating Controls**: Adaptive `BackToTop` button with intelligent viewport intersection and footer/bottom-nav clearance logic.
-- **Interactive Feedback**: Rich toast notifications via `react-hot-toast` and accessible modal confirmation dialogs.
+### 🎓 Student Academic Profile & Core Workflows
+- Captures **Department**, **Semester**, and **Academic Year** during Student registration via `GET /api/v1/auth/academic-options` and preserves them through OTP verification.
+- Displays academic badges across `StudentsList.jsx`, `UserForm.jsx`, `Profile.jsx`, and the mobile header.
+- Complete modules for Projects, Project Groups, Guide Allocation, Project Types, Timelines/Gantt/Milestones/Roadmaps/Sprints, Meetings & Calendar, Resources/Documents/Templates/Tutorials, Analytics/Grades/Reports/Export, Audit Logs, Backups, Batch Operations, Permissions, System Settings, Help Center, FAQ, Knowledge Base, User Guide, Feedback, Status, Contact, Privacy, and Terms.
+
+### ⚡ Performance & Theme System
+- Route-level lazy loading in `src/routes/AppRoutes.jsx` and lazy-loaded Three.js `AnimatedBackground.jsx`.
+- Dark & Light theme switching with Tailwind CSS v4 `@variant dark` support.
+- Toast notifications via `react-hot-toast` and custom `ErrorBoundary` + skeletons.
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Category | Technology / Library | Purpose |
+| Category | Library | Purpose |
 | :--- | :--- | :--- |
-| **Core Framework** | **React 18.2** | UI component architecture and state hooks |
-| **Build System** | **Vite 5.x** | Ultra-fast HMR and optimized production bundling |
-| **Styling & Design** | **TailwindCSS 3.x** | Utility-first CSS engine with dark mode support |
-| **Animations** | **Framer Motion 10.x** | Micro-interactions, page transitions, and gestures |
-| **Data Visualization** | **Recharts 2.x** | Analytics charts (Line, Pie, Bar) on Admin Dashboard |
-| **Icons & Media** | **Lucide React** | Clean, accessible vector icon library |
-| **HTTP Client** | **Axios** | API request instance with JWT token interceptors |
-| **Notifications** | **React Hot Toast** | Lightweight floating toast notifications |
-| **Routing** | **React Router DOM 6.x** | Declarative client-side routing & route guards |
+| **Core Framework** | **React 19** (`^19.0.1`) | UI components and hooks |
+| **Build Tool** | **Vite 6** (`^6.2.3`) | Dev server HMR and production bundling |
+| **Styling** | **Tailwind CSS 4** (`@tailwindcss/vite`) | Utility styling and dark mode |
+| **Routing** | **React Router DOM 7** (`^7.18.1`) | Client routing & role-guarded routes |
+| **Animations** | **Motion 12** (`motion/react`) | Pop-animated mobile menus & page transitions |
+| **Charts** | **Recharts 3** (`^3.10.0`) | Analytics & dashboard visualizations |
+| **3D Background** | **Three.js / R3F / Drei** | Lazy-loaded `AnimatedBackground` |
+| **Icons** | **Lucide React** (`^0.546.0`) | Vector icon library |
+| **HTTP Client** | **Axios** (`^1.18.1`) | REST client with JWT interceptors |
+| **Notifications & Export** | **react-hot-toast**, **xlsx**, **nprogress** | Toasts, spreadsheet exports, route progress |
 
 ---
 
-## 📁 Directory & Component Architecture
+## 📁 Directory Structure
 
 ```text
 frontend/
-├── public/                  # Public static assets & favicon icons
 ├── src/
-│   ├── assets/              # Graphics, illustrations, and logos
+│   ├── assets/
+│   │   ├── images/              # Logos & illustrations
+│   │   └── styles/              # global.css, theme.css, projects.css, admin.css, meetings.css, mobile.css
 │   ├── components/
-│   │   ├── common/          # Layout wrappers & floating controls
-│   │   │   ├── Header.jsx           # Global Header banner with theme toggle & user profile badge
-│   │   │   ├── Footer.jsx           # Main Footer & Minimal Footer components
-│   │   │   ├── BackToTop.jsx        # Smart Back-to-Top button with footer clearance logic
-│   │   │   ├── Navbar.jsx           # Desktop navigation bar
-│   │   │   ├── BottomNav.jsx        # Mobile navigation bar
-│   │   │   └── Sidebar.jsx          # Collapsible sidebar navigation
+│   │   ├── common/              # Header, TopNav, BottomNav, AllMenusModal, Footer, MobileFooter, BackToTop, PageHeader, PageTransition, ProtectedRoute, PublicRoute, Skeleton, SplashScreen, ErrorBoundary, CustomToaster, header/*
+│   │   ├── layout/              # MainLayout.jsx, AuthLayout.jsx, AnimatedBackground.jsx
 │   │   ├── pages/
-│   │   │   ├── admin/               # Admin Management Suite
-│   │   │   │   ├── AdminDashboard.jsx   # System metrics, user preview, audit feed, charts
-│   │   │   │   ├── UserManagement.jsx   # User list table with role & status filters
-│   │   │   │   ├── UserForm.jsx         # Create/Edit User modal with Student Academic fields
-│   │   │   │   ├── AuditLogs.jsx        # System audit trail logging table
-│   │   │   │   ├── SystemSettings.jsx   # Platform & security config
-│   │   │   │   └── BackupManagement.jsx # Database backup & restore controls
-│   │   │   ├── auth/                # Authentication Pages
-│   │   │   │   ├── Login.jsx            # Account login form
-│   │   │   │   ├── Register.jsx         # Role-based Signup (Student with Academic fields / Faculty)
-│   │   │   │   ├── OtpVerification.jsx  # 6-digit OTP verification UI
-│   │   │   │   └── ForgotPassword.jsx   # Password reset request form
-│   │   │   ├── dashboard/           # Unified Dashboard Router
-│   │   │   │   ├── Dashboard.jsx        # Role-based dashboard resolver
-│   │   │   │   ├── StudentDashboard.jsx # Student-specific metrics & team overview
-│   │   │   │   └── FacultyDashboard.jsx # Guide allocation & review overview
-│   │   │   ├── projects/            # Project Management Suite
-│   │   │   │   ├── ProjectList.jsx      # Catalog with Grid & Table views and filters
-│   │   │   │   ├── ProjectDetails.jsx   # In-depth project view & team member list
-│   │   │   │   ├── ProjectProposal.jsx  # New project proposal submission form
-│   │   │   │   ├── GuideAllocation.jsx  # Faculty guide assignment module
-│   │   │   │   └── ProjectTypes.jsx     # UDP vs IDP project categorization
-│   │   │   ├── settings/            # User Settings
-│   │   │   │   ├── Profile.jsx          # Profile details & Student Academic Info form
-│   │   │   │   └── Security.jsx         # Password update & security preferences
-│   │   │   └── students/            # Student Directory Suite
-│   │   │       ├── StudentsList.jsx     # Student list with Semester & Academic Year badges
-│   │   │       └── StudentDetails.jsx  # Student academic summary modal
-│   │   └── ui/                  # UI Primitive Components
-│   │       ├── Button.jsx           # Styled button variants
-│   │       ├── Card.jsx             # Card container primitive
-│   │       ├── Modal.jsx            # Accessible modal overlay dialog
-│   │       ├── StatusBadge.jsx      # Status pill renderer
-│   │       └── Table.jsx            # Standardized responsive table primitive
-│   ├── context/             # React Context Providers
-│   │   ├── AuthContext.jsx      # Auth state, login/logout, user session
-│   │   └── ThemeContext.jsx     # Dark / Light theme provider
-│   ├── hooks/               # Custom React Hooks
-│   │   ├── useAuth.js           # Auth Context accessor
-│   │   ├── useProjects.js       # Project catalog fetcher & filter state
-│   │   └── useNotification.js   # Toast notification helper
-│   ├── services/            # Axios API Modules
-│   │   ├── api.js               # Central Axios instance with request/response interceptors
-│   │   ├── authService.js       # Auth, registration, OTP APIs
-│   │   ├── adminService.js      # Admin users & backup APIs
-│   │   ├── projectService.js    # Project CRUD & stats APIs
-│   │   ├── studentService.js    # Student directory APIs
-│   │   └── auditlogService.js   # Audit logs APIs
-│   ├── utils/               # Utility functions & event bus
-│   ├── App.jsx              # Client-side routes & Role Guards
-│   └── main.jsx             # Entry point
-├── index.html               # Vite HTML template
-├── vite.config.js           # Vite build config
-├── tailwind.config.js       # Tailwind CSS configuration
-└── package.json             # App dependencies & npm scripts
+│   │   │   ├── admin/           # AdminDashboard, UserManagement, UserForm, PermissionsManager, SystemSettings, BackupRestore, AuditLog, BatchOperations
+│   │   │   ├── analytics/       # AnalyticsDashboard, GradeDistribution, PerformanceMetrics, ProgressAnalytics, UsageStatistics, Visualizations
+│   │   │   ├── auth/            # Login, Register, VerifyOTP, ForgotPassword, ResetPassword
+│   │   │   ├── dashboard/       # Dashboard, MobileDashboard, RecentActivity, UpcomingMeetings, ProgressVisualization, SystemMetrics
+│   │   │   ├── help/            # HelpCenter, FAQ, KnowledgeBase, UserGuide
+│   │   │   ├── meetings/        # MeetingList, MeetingCalendar, MeetingForm, MeetingDetails
+│   │   │   ├── notifications/   # NotificationsPage
+│   │   │   ├── projects/        # ProjectDashboard, ProjectList, ProjectDetails, ProjectProposal, ProjectTypes, ProjectArchitectureForm, ProjectGroups, GuideAllocation
+│   │   │   ├── public/          # Landing, AboutUs, ContactUs, Documentation, SystemStatus, Feedback, PrivacyPolicy, TermsAndConditions
+│   │   │   ├── reports/         # Reports, ExportOptions
+│   │   │   ├── resources/       # ResourceBrowser, DocumentLibrary, ResourceDetails, ResourceUpload, TemplateLibrary, TutorialVideos, ResourceModals
+│   │   │   ├── settings/        # Profile, ProfileSettings, Settings
+│   │   │   ├── students/        # StudentsList, StudentForm, StudentFilters, Staff, StaffForm
+│   │   │   └── timeline/        # ProjectTimeline, MilestoneTracker, GanttChart, RoadmapViewer, SprintPlanner, TimelineEditor
+│   │   └── ui/                  # Badge, Button, Calendar, Card, EmptyState, ErrorState, FormComponents, Input, LoadingSpinner, Modal, PageHeader, SearchInput, SectionHeader, Select, StatisticsCard, StatusBadge, Table
+│   ├── config/
+│   │   ├── mobileMenus.js       # Role-filtered mobile full-menu catalog & dashboard shortcuts
+│   │   ├── navigation.js        # Desktop TopNav configuration
+│   │   └── roles.js             # Role constants & combinations
+│   ├── context/
+│   │   ├── AuthContext.jsx
+│   │   ├── MobileMenuContext.jsx
+│   │   ├── NotificationContext.jsx
+│   │   ├── ThemeContext.jsx
+│   │   └── themeContextUtils.jsx
+│   ├── hooks/                   # useAuth, useTheme, useProjects, useNotification, useScreenSize
+│   ├── routes/
+│   │   └── AppRoutes.jsx        # Route definitions & ProtectedRoute RBAC guards
+│   ├── services/                # admin, analytics, auditlog, auth, meeting, project, report, resource, setting, staff, student, timeline
+│   ├── utils/                   # api.js, constants.js, helpers.js, eventBus.js, exportUtils.js
+│   ├── App.jsx                  # SplashScreen, ScrollToTop, RouteProgressBar, AppRoutes
+│   └── index.css                # Tailwind v4 entry point & CSS imports
+├── vite.config.js               # Vite 6 & Tailwind v4 plugin config
+└── package.json                 # Dependencies & scripts
 ```
 
 ---
 
 ## 🚦 Getting Started
 
-### Prerequisites
+```bash
+cd frontend
+npm install
+```
 
-- **Node.js** (v18.0.0 or higher)
-- **npm** (v9.0.0 or higher)
+Create `frontend/.env`:
 
-### Setup Instructions
+```env
+VITE_API_URL=http://localhost:5000/api/v1
+VITE_APP_NAME=Student Project System
+```
 
-1. **Clone the repository & enter the frontend folder**:
-   ```bash
-   cd frontend
-   ```
+Run locally (pass `--port 5173` when running alongside the backend on port `5000`, since `vite.config.js` defaults to `port: 5000, strictPort: true`):
 
-2. **Install project dependencies**:
-   ```bash
-   npm install
-   ```
+```bash
+npm run dev -- --port 5173
+```
 
-3. **Configure Environment Variables**:
-   Create a `.env` file in the `frontend` root directory:
-   ```env
-   VITE_API_URL=http://localhost:5000/api/v1
-   ```
-
-4. **Launch Development Server**:
-   ```bash
-   npm run dev
-   ```
-   Open your browser at `http://localhost:5173`.
-
-5. **Build for Production**:
-   ```bash
-   npm run build
-   ```
-   The optimized production bundle will be generated in the `dist/` directory.
-
-6. **Preview Production Build**:
-   ```bash
-   npm run preview
-   ```
-
-7. **Execute Code Linting**:
-   ```bash
-   npm run lint
-   ```
+Other scripts:
+```bash
+npm run build     # Build production bundle to dist/
+npm run preview   # Preview built bundle locally
+npm run lint      # Run ESLint
+npm run format    # Format with Prettier + Tailwind plugin
+```
 
 ---
 
-## 🔒 Authentication & Role-Based Access Control (RBAC)
+## 🔒 Authentication & RBAC
 
-The frontend enforces strict client-side role guards:
-
-- **Token Management**: JWT tokens are automatically stored upon login/verification and included in all API requests via the Axios authorization header (`Bearer <token>`).
-- **Role Routing**:
-  - `admin`: Access to Admin Dashboard, User Management, Audit Logs, Backup Operations, System Settings.
-  - `faculty`: Access to Faculty Dashboard, Guide Allocation, Proposal Reviews, Project Catalog.
-  - `student`: Access to Student Dashboard, Project Submissions, My Projects, Profile Settings.
-- **Unauthenticated Redirects**: Protected routes automatically redirect unauthenticated users to `/login`.
+- JWT tokens are attached to protected requests via Axios interceptors (`Authorization: Bearer <token>`).
+- Routes in `src/routes/AppRoutes.jsx` and menus in `src/config/mobileMenus.js` / `src/config/navigation.js` respect `admin`, `faculty`, and `student` role boundaries (authoritative enforcement lives in the Express backend).
 
 ---
 
 ## 📝 License
 
-Distributed under the MIT License. See `LICENSE` for details.
+Distributed under the MIT License. See [LICENSE](../LICENSE) for details.

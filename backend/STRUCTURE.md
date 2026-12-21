@@ -1,70 +1,66 @@
 # Backend Folder & Layer Structure
 
-The backend API follows a layered "Clean Architecture" pattern to ensure maintainability, testability, and scalability.
+The backend API follows a layered Clean Architecture pattern to keep HTTP routing, business logic, and MongoDB persistence cleanly separated.
 
 ---
 
 ## 📁 Layer Breakdown
 
-### 🎮 `controllers/`
-- **Responsibility**: HTTP Request Layer.
-- Extracts incoming parameters from `req.body`, `req.query`, and `req.params`.
-- Handles input validation (using `express-validator`).
-- Delegates business logic to the appropriate **Service**.
-- Formats standardized API responses (`sendResponse(res, { success, data, message, error }, statusCode)`).
+### ⚙️ `config/`
+- `db.js`: Mongoose connection handler.
+- `swagger.js`: OpenAPI / Swagger UI setup mounted at `/api-docs`.
+- `validateEnv.js`: Safe local defaults, `FRONTEND_URL` resolution, and mandatory custom `JWT_SECRET` validation in production.
 
-### 🧠 `services/`
-- **Responsibility**: Business Logic & Orchestration Layer.
-- Implements application business rules (authentication, OTP generation, project workflows).
-- Orchestrates multi-repository operations (e.g., syncing User and Student profile collections).
-- Calculates dashboard metrics and aggregate performance statistics.
-- Manages notification dispatching and audit trail creation.
+### 🎮 `controllers/` (19 files)
+- Extracts parameters from `req.body`, `req.query`, and `req.params`.
+- Delegates business logic to `services/` and returns standardized JSON responses via `utils/response.js`.
+- Modules: `activity`, `admin`, `analytics`, `auditlog`, `auth`, `contact`, `faq`, `help`, `meeting`, `notification`, `project`, `projectType`, `report`, `resource`, `setting`, `staff`, `student`, `timeline`, `user`.
 
-### 🗃️ `repositories/`
-- **Responsibility**: Data Access Layer.
-- Abstracts Mongoose collection queries (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`).
-- Applies query options such as `sort`, `skip`, `limit`, `populate`, and `select`.
-- Separates database execution syntax from business logic.
+### 🧠 `services/` (15 files)
+- Implements core business rules, lifecycle checks, cross-collection syncing, metric aggregations, notifications, and audit trail logging.
+- Modules: `activity`, `admin`, `analytics`, `auditlog`, `faq`, `meeting`, `notification`, `project`, `report`, `resource`, `setting`, `staff`, `student`, `timeline`, `user`.
 
-### 📜 `models/`
-- **Responsibility**: Domain Entities & Database Schemas.
-- Defines Mongoose schemas (`User`, `Student`, `Staff`, `Project`, `OTP`, `Meeting`, `Notification`, `Resource`, `Activity`, `AuditLog`).
-- Enforces data field constraints, default values, and pre-save hooks (e.g., password hashing).
-- Configures compound database indexes for query performance (`role + status`, `status + updatedAt`, `user + read + createdAt`).
+### 🗃️ `repositories/` (12 files)
+- Encapsulates Mongoose database queries (`find`, `findOne`, `findById`, `create`, `update`, `delete`, pagination, sorting, population, projections).
+- Modules: `activity`, `auditlog`, `faq`, `meeting`, `notification`, `project`, `resource`, `setting`, `staff`, `student`, `timeline`, `user`.
 
-### 🛣️ `routes/`
-- **Responsibility**: Express Endpoint Routing.
-- Maps HTTP request methods (`GET`, `POST`, `PUT`, `DELETE`) and paths to Controller handlers.
-- Attaches Authentication (`auth.js`) and Role Authorization (`roleMiddleware.js`) guards.
+### 📜 `models/` (16 files)
+- Mongoose schemas, validation constraints, pre-save hooks, and compound indexes:
+  `activity`, `auditlog`, `faq`, `inquiry`, `meeting`, `notification`, `otp`, `project`, `projectType`, `report`, `resource`, `setting`, `staff`, `student`, `timeline`, `user`.
 
-### 🛡️ `middleware/`
-- **Responsibility**: HTTP Processing Pipeline.
-- **Authentication**: JWT token verification and user context binding (`req.user`).
-- **Authorization**: Role-Based Access Control (`checkRole(['admin', 'faculty'])`).
-- **Validation**: Schema parameter validation via `express-validator`.
-- **Error Handling**: Global catch-all middleware (`errorHandler.js`).
+### 🛣️ `routes/` (loader + 19 modules)
+- `routes/index.js` mounts all API route modules under `/api/v1`.
+- Notice audit logs are mounted at **`/api/v1/auditlogs`** (without a hyphen) and meetings live in `meetings.route.js` mounted at `/api/v1/meetings`.
 
-### 🛠️ `utils/`
-- **Responsibility**: Reusable Utilities & Helpers.
-- `email.js`: Singleton Nodemailer pool (`pool: true`) with Brevo & Resend API fallbacks.
-- `response.js`: Standardized JSON API response formatter.
-- `logger.js`: Winston/Morgan logger module.
-- `encryption.js`: Password encryption/decryption helpers.
+### 🛡️ `middleware/` (6 files)
+- `auth.middleware.js`: Verifies JWT token and populates `req.user`.
+- `roleMiddleware.js`: Enforces role-based access control (`admin`, `faculty`, `student`).
+- `adminGuard.js`: Blocks unauthorized admin creation during public signup.
+- `validateRequest.js`: Formats `express-validator` validation errors.
+- `errorHandler.js`: Global Express error handler.
+- `logger.js`: HTTP request logging middleware.
 
-### 🧪 `tests/`
-- **Responsibility**: Automated QA & Integration Testing.
-- Uses Mocha, Chai, and Supertest to validate endpoints (Auth, Projects, Users, Students, Notifications, Resources).
+### 🛠️ `utils/` (13 files)
+- `email.js` & `emailTemplates.js`: Singleton Nodemailer pool and HTML email templates.
+- `response.js` & `ApiError.js`: Standardized response helpers and custom error class.
+- `jwt.js` & `password.js`: Token signing/verification and `bcrypt` hashing helpers.
+- `upload.js`: `multer` file upload handler.
+- `seedAdmin.js` & `idGenerator.js`: Startup Super Admin seeding and missing identifier backfill.
+- `cascadeCleanup.js`, `logger.js`, `parseQueryParams.js`, `slugify.js`.
+
+### 🧰 `scripts/` & `tests/`
+- `scripts/`: Maintenance & diagnostic utilities (`adminE2E.js`, `diagnose-guides.js`, `generate-slugs.js`, `smokeTests.js`, `test-assignment.js`).
+- `tests/`: Automated Mocha / Chai / Supertest integration tests (`setup.js`, `activity`, `auth`, `health`, `notification`, `project`, `resource`, `student`, `user`).
 
 ---
 
-## 🔄 Request & Response Execution Flow
+## 🔄 Request & Response Flow
 
 ```text
-1. Client Request -> Hits endpoint in routes/
-2. Middleware      -> Validates JWT token & checks user role permissions (RBAC)
-3. Controller      -> Parses & validates request payload, then calls Service function
-4. Service         -> Executes business rules & calls Repository methods
-5. Repository      -> Queries MongoDB via Mongoose schema & returns lean documents
-6. Service         -> Processes data & returns result object to Controller
-7. Controller      -> Wraps result in standardized JSON format & sends HTTP response
+1. Client Request -> Matched in routes/index.js (/api/v1/*)
+2. Middleware     -> auth.middleware.js -> roleMiddleware.js / adminGuard.js -> validateRequest.js
+3. Controller     -> Parses inputs and invokes Service method
+4. Service        -> Runs business rules and calls Repository layer
+5. Repository     -> Queries MongoDB via Mongoose models
+6. Response       -> Controller sends standardized JSON via utils/response.js
 ```

@@ -1,6 +1,6 @@
 # System Architecture & Design Specification
 
-The **Student Project Management System** is built on an enterprise full-stack architecture designed for academic collaboration, guide allocation, milestone tracking, and system oversight.
+The **Student Project Management System** uses a full-stack architecture connecting a responsive **React 19 + Vite 6** single-page application (serving both Desktop and app-style Mobile web views) to a layered **Node.js / Express 5** REST API backed by **MongoDB (Mongoose 9)**.
 
 ---
 
@@ -8,17 +8,18 @@ The **Student Project Management System** is built on an enterprise full-stack a
 
 ```mermaid
 graph TD
-    subgraph Client [React 18 Single Page Application]
-        UI[Tailwind CSS UI Component Library]
-        Router[React Router DOM v6 - Protected Guards]
-        Context[Auth & Theme Context Providers]
-        Hooks[Custom Hooks - useProjects / useAuth]
+    subgraph Client [React 19 SPA - Vite 6 + Tailwind CSS 4]
+        UI[Responsive UI + App-Style Mobile View]
+        Menu[AllMenusModal - motion/react + MobileMenuContext]
+        Router[React Router DOM v7 - Protected Guards]
+        Context[Auth, Theme & Notification Contexts]
+        Hooks[Custom Hooks - useAuth, useProjects, useScreenSize]
         Services[Axios API Client + Bearer Token Interceptor]
     end
 
-    subgraph Server [Node.js / Express 4 API Gateway]
-        AuthGuard[JWT Auth & RBAC Middleware]
-        Validation[Express Validator Middleware]
+    subgraph Server [Node.js / Express 5 API Gateway]
+        AuthGuard[JWT Auth, RBAC & adminGuard Middleware]
+        Validation[express-validator Middleware]
         Controllers[HTTP Controllers]
         ServicesLayer[Business Services Layer]
         RepoLayer[Data Repositories Layer]
@@ -26,15 +27,16 @@ graph TD
     end
 
     subgraph Persistence [Data & External Services]
-        MongoDB[(MongoDB Cluster - Indexed Schemas)]
-        SMTP[SMTP Server / Brevo / Resend APIs]
+        MongoDB[(MongoDB Atlas / Local - Indexed Schemas)]
+        SMTP[SMTP Server / Email Provider]
     end
 
+    UI <--> Menu
     UI <--> Router
     Router <--> Context
     Context <--> Hooks
     Hooks <--> Services
-    Services <--> |HTTP / JSON REST API| AuthGuard
+    Services <-->|HTTPS JSON REST API /api/v1| AuthGuard
     AuthGuard --> Validation
     Validation --> Controllers
     Controllers --> ServicesLayer
@@ -46,9 +48,9 @@ graph TD
 
 ---
 
-## ⚡ High-Performance Architecture Strategies
+## ⚡ Performance Strategies
 
-### 1. Sub-200ms Student Signup & OTP Pipeline
+### 1. Fast Student Signup & Asynchronous OTP Pipeline
 ```mermaid
 sequenceDiagram
     autonumber
@@ -63,40 +65,38 @@ sequenceDiagram
     FE->>API: POST /api/v1/auth/register
     API->>API: Validate Input & Check MX Cache
     API->>DB: Save OTP Document (upsert)
-    DB-->>API: OTP Saved Successfully
-    API-->>FE: Return HTTP 200 Success (<200ms)
-    FE->>User: Navigate to OTP Verification Screen
+    DB-->>API: OTP Saved
+    API-->>FE: Return HTTP 200 Success
+    FE->>User: Navigate to VerifyOTP Screen
     API->>Pool: Dispatch sendEmail() Asynchronously
     Pool->>SMTP: Send Email via Pooled Connection
 ```
 
 ### 2. Singleton SMTP Transporter Pool (`pool: true`)
-- **Connection Reuse**: Avoids recreating Nodemailer instances and negotiating new TLS/SMTP handshakes on every registration request (`maxConnections: 5`, `maxMessages: 100`).
-- **Domain MX Cache**: Caches domain MX lookup results in `domainMxCache` map to eliminate redundant 3-second DNS timeouts during email deliverability verification.
+- Reuses a pooled Nodemailer transport instance to avoid negotiating new TLS/SMTP handshakes on every email request.
+- Caches domain MX lookup results in memory to prevent repeated DNS timeouts during deliverability checks.
 
-### 3. Database Query Optimization & Compound Indexing
-- **Compound Indexes**:
-  - `User ({ role: 1, status: 1 })` and `User ({ createdAt: -1 })` for instant role/status filtering.
-  - `Project ({ status: 1, updatedAt: -1 })` and `Project ({ members: 1 })` for indexed status scans.
-  - `Notification ({ user: 1, read: 1, createdAt: -1 })` for fast unread notifications lookup.
-- **Admin Dashboard Query Acceleration (<400ms)**: Passes `{ limit: 5 }` and `select` parameters to fetch light datasets on initial load instead of scanning full collections.
+### 3. Database Indexing & Query Efficiency
+- Compound indexes on `User`, `Project`, and `Notification` collections support fast role/status filtering, sorting, and unread alert lookups.
+- Paginated endpoints with projections avoid sending full collections to dashboard views.
+- Backend `server.js` ensures DB connection readiness and runs idempotent startup seeding/backfills safely for both standalone Node (`render`) and serverless (`vercel.json`) execution.
 
 ---
 
 ## 🔐 Security Architecture
 
-- **Authentication**: Stateless JWT session management with expiration tokens.
-- **Authorization**: Strict Role-Based Access Control (RBAC) enforced via `roleMiddleware.js` across `student`, `faculty`, and `admin` roles.
-- **Super Admin Immutability**: Hardcoded protection preventing demotion or deletion of the primary system Super Admin account.
-- **Data Protection**:
-  - **Password Security**: Bcrypt with adaptive salt rounds; password hashes excluded from API serialization (`select: '-password'`).
-  - **Secure HTTP Headers**: **Helmet.js** integration to mitigate web security risks.
-  - **Rate Limiting**: Brute-force protection via `express-rate-limit`.
-- **Auditability**: Security actions logged to **Audit Logs** (`action`, `user`, `ip`, `timestamp`).
+- **Authentication**: Stateless JWT (`1d` expiry) passed via `Authorization: Bearer <token>`.
+- **Authorization**: Strict Role-Based Access Control (RBAC) enforced on the backend via `roleMiddleware.js` and `adminGuard.js` across `student`, `faculty`, and `admin` roles (with matching client-side route guards in `frontend/src/routes/AppRoutes.jsx`).
+- **Super Admin Protection**: Prevents self-deletion, demotion, or unauthorized creation of administrator accounts.
+- **Data & Transport Protection**:
+  - Passwords hashed with `bcrypt` and excluded from API serialization.
+  - `helmet` security headers, `compression`, `cors`, and `express-rate-limit`.
+  - Production guard in `config/validateEnv.js` rejects default fallback `JWT_SECRET` when `NODE_ENV=production`.
+- **Auditability**: Security-relevant events tracked in `auditlog.model.js` via `/api/v1/auditlogs`.
 
 ---
 
 ## 🚀 Scalability & Maintainability
 
-- **Stateless API Gateway**: Stateless Node.js backend suitable for horizontal scaling behind load balancers.
-- **Layered Clean Architecture**: Strict separation of concerns (Controllers → Services → Repositories → Models) simplifies unit testing, refactoring, and data persistence updates.
+- **Stateless API**: Express 5 service scales horizontally behind reverse proxies (`trust proxy` enabled) and supports serverless deployment via `backend/vercel.json`.
+- **Layered Separation**: `Routes → Middleware → Controllers → Services → Repositories → Models` keeps business rules decoupled from HTTP parsing and Mongoose persistence.
