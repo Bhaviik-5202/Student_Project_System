@@ -204,9 +204,7 @@ const AppRoutes = () => {
         path='/login'
         element={
           <PublicRoute>
-            <AuthLayout>
-              <Login />
-            </AuthLayout>
+            <Login />
           </PublicRoute>
         }
       />
@@ -214,9 +212,7 @@ const AppRoutes = () => {
         path='/super-admin/login'
         element={
           <PublicRoute>
-            <AuthLayout>
-              <Login forceAdminMode={true} />
-            </AuthLayout>
+            <Login forceAdminMode={true} />
           </PublicRoute>
         }
       />
@@ -224,9 +220,7 @@ const AppRoutes = () => {
         path='/admin/login'
         element={
           <PublicRoute>
-            <AuthLayout>
-              <Login forceAdminMode={true} />
-            </AuthLayout>
+            <Login forceAdminMode={true} />
           </PublicRoute>
         }
       />

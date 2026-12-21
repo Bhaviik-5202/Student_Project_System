@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -11,9 +11,23 @@ import {
   Info,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
+import { AnimatedList, NotificationCard } from '../../ui/AnimatedList';
 import { useNotificationsContext } from '../../../context/NotificationContext';
 import { timeAgo } from '../../../utils/helpers';
 import { toast } from 'react-hot-toast';
+
+const getVisualMeta = (type) => {
+  switch ((type || '').toLowerCase()) {
+    case 'success':
+      return { color: '#00C9A7', label: 'Success', Icon: CheckCircle2 };
+    case 'warning':
+      return { color: '#FFB800', label: 'Warning', Icon: AlertTriangle };
+    case 'error':
+      return { color: '#FF3D71', label: 'Alert', Icon: XCircle };
+    default:
+      return { color: '#1E86FF', label: type || 'System', Icon: Info };
+  }
+};
 
 const NotificationsPage = () => {
   const {
@@ -34,6 +48,7 @@ const NotificationsPage = () => {
     if (unreadCount > 0) {
       markAllAsRead();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredNotifications = notifications.filter((item) => {
@@ -83,7 +98,7 @@ const NotificationsPage = () => {
         }
       />
 
-      <div className='rounded-2xl border border-gray-100 bg-white dark:bg-slate-900 p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800 space-y-6'>
+      <div className='rounded-2xl border border-gray-100 bg-white/80 dark:border-slate-700 dark:bg-slate-800/80 p-4 sm:p-6 shadow-sm space-y-6'>
         {/* Filter Controls */}
         <div className='flex items-center justify-between border-b border-gray-100 dark:border-slate-700 pb-4'>
           <div className='flex items-center gap-2'>
@@ -115,112 +130,72 @@ const NotificationsPage = () => {
           </button>
         </div>
 
-        {/* Notifications List */}
-        <div className='space-y-3'>
-          {filteredNotifications.length === 0 ? (
-            <div className='flex flex-col items-center justify-center py-16 text-center'>
-              <div className='mb-3 rounded-full bg-gray-100 p-4 dark:bg-slate-800'>
-                <Bell size={28} className='text-gray-400 dark:text-gray-500' />
-              </div>
-              <h4 className='text-base font-bold text-gray-800 dark:text-gray-200'>
-                No Notifications Found
-              </h4>
-              <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-                {filter === 'unread'
-                  ? "You're all caught up! No unread notifications."
-                  : 'You have no notifications in your inbox.'}
-              </p>
+        {/* Animated Notifications List */}
+        {filteredNotifications.length === 0 ? (
+          <div className='flex flex-col items-center justify-center py-16 text-center'>
+            <div className='mb-3 rounded-full bg-gray-100 p-4 dark:bg-slate-800'>
+              <Bell size={28} className='text-gray-400 dark:text-gray-500' />
             </div>
-          ) : (
-            filteredNotifications.map((notif) => {
+            <h4 className='text-base font-bold text-gray-800 dark:text-gray-200'>
+              No Notifications Found
+            </h4>
+            <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+              {filter === 'unread'
+                ? "You're all caught up! No unread notifications."
+                : 'You have no notifications in your inbox.'}
+            </p>
+          </div>
+        ) : (
+          <AnimatedList key={filter} delay={140} className='gap-3'>
+            {filteredNotifications.map((notif) => {
               const id = notif._id || notif.id;
+              const meta = getVisualMeta(notif.type);
+              const IconComp = meta.Icon;
+
               return (
-                <div
+                <NotificationCard
                   key={id}
+                  fullWidth
+                  name={notif.title || meta.label}
+                  description={notif.message || notif.title}
+                  time={timeAgo(notif.createdAt || notif.time)}
+                  color={meta.color}
+                  unread={!notif.read}
+                  icon={<IconComp size={18} strokeWidth={2.2} />}
                   onClick={() => !notif.read && markAsRead(id)}
-                  className={`group flex flex-col sm:flex-row sm:items-center items-start justify-between gap-4 rounded-xl border p-4 transition-all duration-200 ${
-                    notif.read
-                      ? 'border-gray-100 bg-white dark:border-slate-700/60 dark:bg-slate-800/60'
-                      : 'border-blue-200 bg-gradient-to-r from-blue-50/70 to-blue-100/30 dark:border-blue-800/60 dark:from-blue-900/20 dark:to-slate-800'
-                  }`}
-                >
-                  <div className='flex items-start gap-3.5 w-full sm:flex-1 min-w-0'>
-                    <div
-                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
-                        notif.type === 'error'
-                          ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'
-                          : notif.type === 'success'
-                            ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
-                            : notif.type === 'warning'
-                              ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'
-                              : 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-                      }`}
-                    >
-                      {notif.type === 'error' ? (
-                        <XCircle size={18} />
-                      ) : notif.type === 'success' ? (
-                        <CheckCircle2 size={18} />
-                      ) : notif.type === 'warning' ? (
-                        <AlertTriangle size={18} />
-                      ) : (
-                        <Info size={18} />
+                  actions={
+                    <>
+                      {!notif.read && (
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markAsRead(id);
+                          }}
+                          className='no-touch-target rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-blue-600 dark:hover:bg-slate-700 dark:hover:text-blue-400 transition-colors'
+                          title='Mark as read'
+                        >
+                          <CheckCircle2 size={16} />
+                        </button>
                       )}
-                    </div>
-
-                    <div className='flex-1 min-w-0'>
-                      <div className='flex flex-wrap items-center gap-2 mb-1'>
-                        <span className='rounded bg-gray-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300'>
-                          {notif.type || 'System'}
-                        </span>
-                        <span className='text-[11px] text-gray-400 dark:text-gray-500'>
-                          {timeAgo(notif.createdAt || notif.time)}
-                        </span>
-                        {!notif.read && (
-                          <span className='h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400 inline-block' />
-                        )}
-                      </div>
-
-                      <p
-                        className={`text-sm leading-relaxed ${
-                          notif.read
-                            ? 'text-gray-700 dark:text-gray-300 font-normal'
-                            : 'text-gray-900 dark:text-white font-semibold'
-                        }`}
-                      >
-                        {notif.message || notif.title}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className='flex items-center gap-1 self-end sm:self-center shrink-0'>
-                    {!notif.read && (
                       <button
+                        type='button'
                         onClick={(e) => {
                           e.stopPropagation();
-                          markAsRead(id);
+                          deleteNotification(id);
                         }}
-                        className='rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-blue-600 dark:hover:bg-slate-700 dark:hover:text-blue-400 transition-colors'
-                        title='Mark as read'
+                        className='no-touch-target rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-colors'
+                        title='Delete notification'
                       >
-                        <CheckCircle2 size={16} />
+                        <Trash2 size={16} />
                       </button>
-                    )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteNotification(id);
-                      }}
-                      className='rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-colors'
-                      title='Delete notification'
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
+                    </>
+                  }
+                />
               );
-            })
-          )}
-        </div>
+            })}
+          </AnimatedList>
+        )}
       </div>
     </div>
   );

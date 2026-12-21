@@ -7,8 +7,10 @@ import SystemMetrics from './SystemMetrics';
 import { toast } from 'react-hot-toast';
 import { useNotificationsContext } from '../../../context/NotificationContext';
 import { getQuickAccessShortcuts, MENU_TONES } from '../../../config/mobileMenus';
+import { AnimatedList, NotificationCard } from '../../ui/AnimatedList';
+import { timeAgo } from '../../../utils/helpers';
 import {
-  Bell as BellIcon,
+  AlertTriangle,
   CalendarDays,
   Check as CheckIcon,
   CheckCircle2 as CheckCircleIcon,
@@ -16,15 +18,30 @@ import {
   ChevronRight,
   ChevronUp,
   FolderKanban,
+  Info,
   MapPin,
   RefreshCw,
   ShieldCheck,
   Tag,
   Users,
+  XCircle,
 } from 'lucide-react';
 
+const getAlertVisual = (type) => {
+  switch ((type || '').toLowerCase()) {
+    case 'success':
+      return { color: '#00C9A7', label: 'Success', Icon: CheckCircleIcon };
+    case 'warning':
+      return { color: '#FFB800', label: 'Warning', Icon: AlertTriangle };
+    case 'error':
+      return { color: '#FF3D71', label: 'Alert', Icon: XCircle };
+    default:
+      return { color: '#1E86FF', label: 'Update', Icon: Info };
+  }
+};
+
 /**
- * MobileAlerts - Clean compact notification feed backed by NotificationContext
+ * MobileAlerts - Animated NotificationCard stack backed by NotificationContext
  */
 const MobileAlerts = ({ navigate }) => {
   const { notifications, unreadCount, markAsRead, markAllAsRead } =
@@ -75,52 +92,26 @@ const MobileAlerts = ({ navigate }) => {
         )}
       </div>
 
-      <div className='overflow-hidden rounded-3xl border border-slate-200/75 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none'>
+      <AnimatedList delay={220} className='gap-3'>
         {visible.map((notif, idx) => {
-          const isUnread = !notif.read;
+          const id = notif._id || notif.id || idx;
+          const visual = getAlertVisual(notif.type);
+          const AlertIcon = visual.Icon;
           return (
-            <button
-              key={notif._id || notif.id || idx}
-              type='button'
+            <NotificationCard
+              key={id}
+              fullWidth
+              name={notif.title || visual.label}
+              description={notif.message || notif.title}
+              time={timeAgo(notif.createdAt || notif.time)}
+              color={visual.color}
+              unread={!notif.read}
+              icon={<AlertIcon size={18} strokeWidth={2.2} />}
               onClick={() => markAsRead(notif._id || notif.id)}
-              className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors active:bg-slate-50 dark:active:bg-slate-800/70 ${
-                idx !== visible.length - 1
-                  ? 'border-b border-slate-100 dark:border-slate-800/80'
-                  : ''
-              }`}
-            >
-              <div
-                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                  isUnread
-                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                    : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
-                }`}
-              >
-                <BellIcon className='h-4 w-4' />
-              </div>
-              <div className='min-w-0 flex-1'>
-                <p
-                  className={`truncate text-[13.5px] leading-tight ${
-                    isUnread
-                      ? 'font-semibold text-slate-900 dark:text-white'
-                      : 'font-medium text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {notif.title || notif.message || 'Notification'}
-                </p>
-                {notif.title && notif.message && (
-                  <p className='mt-0.5 line-clamp-1 text-[12px] text-slate-500 dark:text-slate-400'>
-                    {notif.message}
-                  </p>
-                )}
-              </div>
-              {isUnread && (
-                <span className='mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-500' />
-              )}
-            </button>
+            />
           );
         })}
-      </div>
+      </AnimatedList>
     </section>
   );
 };
