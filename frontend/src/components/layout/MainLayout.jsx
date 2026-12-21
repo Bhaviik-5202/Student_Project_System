@@ -3,14 +3,11 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../common/Header';
 import TopNav from '../common/TopNav';
 import BottomNav from '../common/BottomNav';
-import AllMenusModal from '../common/AllMenusModal';
-import MobileProfileDrawer from '../common/MobileProfileDrawer';
 import Footer from '../common/Footer';
 import BackToTop from '../common/BackToTop';
 import PageTransition from '../common/PageTransition';
 import ErrorBoundary from '../common/ErrorBoundary';
 import Skeleton, { DashboardSkeleton, TableSkeleton } from '../common/Skeleton';
-import { MobileMenuProvider } from '../../context/MobileMenuContext';
 
 // Lazy-load Three.js animated background — defers the 888 kB vendor-three chunk
 // until after the main UI is interactive, improving initial load time.
@@ -29,11 +26,10 @@ const MainLayout = () => {
   }, []);
 
   return (
-    <MobileMenuProvider>
-      <div
-        data-mobile-nav={isDashboardPage ? 'full' : 'minimal'}
-        className='flex min-h-screen flex-col bg-[#F6F8FC] md:bg-gray-50 font-sans transition-colors duration-200 dark:bg-slate-950 md:dark:bg-slate-900'
-      >
+    <div
+      data-mobile-nav={isDashboardPage ? 'full' : 'minimal'}
+      className='flex min-h-screen flex-col bg-[#F6F8FC] md:bg-gray-50 font-sans transition-colors duration-200 dark:bg-slate-950 md:dark:bg-slate-900'
+    >
         <Header isScrolled={isScrolled} />
 
         {/* Desktop Secondary Navigation Bar (hidden on mobile < 768px) */}
@@ -96,10 +92,7 @@ const MainLayout = () => {
         </div>
 
         <BottomNav />
-        <AllMenusModal />
-        <MobileProfileDrawer />
       </div>
-    </MobileMenuProvider>
   );
 };
 

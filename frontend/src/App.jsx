@@ -4,6 +4,9 @@ import AppRoutes from './routes/AppRoutes';
 import SplashScreen from './components/common/SplashScreen';
 import ScrollToTop from './components/common/ScrollToTop';
 import RouteProgressBar from './components/common/RouteProgressBar';
+import AllMenusModal from './components/common/AllMenusModal';
+import MobileProfileDrawer from './components/common/MobileProfileDrawer';
+import { MobileMenuProvider } from './context/MobileMenuContext';
 
 const SPLASH_SCREEN_DELAY = 1200; // ms
 
@@ -26,13 +29,15 @@ function App() {
   }
 
   return (
-    <>
+    <MobileMenuProvider>
       <ScrollToTop />
       <RouteProgressBar />
       <Suspense fallback={null}>
         <AppRoutes />
       </Suspense>
-    </>
+      <AllMenusModal />
+      <MobileProfileDrawer />
+    </MobileMenuProvider>
   );
 }
 

@@ -298,8 +298,8 @@ const MobileDashboard = ({
 
     const formattedStatus = statsData.projectStatus
       ? String(statsData.projectStatus)
-          .replace(/_/g, ' ')
-          .replace(/\b\w/g, (l) => l.toUpperCase())
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (l) => l.toUpperCase())
       : 'Pending Allocation';
 
     return {
@@ -632,7 +632,7 @@ const MobileDashboard = ({
 
       {/* Subtle Footer Caption */}
       <p className='pt-1 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500'>
-        Student Project System • Mobile View
+        Student Project System
       </p>
     </div>
   );

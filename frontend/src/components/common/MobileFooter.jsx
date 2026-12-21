@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
   GraduationCap,
@@ -18,12 +18,18 @@ import {
  */
 const MobileFooter = memo(() => {
   const { user } = useAuth();
+  const location = useLocation();
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+  const isDashboardPage =
+    normalizedPath === '/dashboard' || normalizedPath === '/';
+
+  if (!user || !isDashboardPage) {
+    return null;
+  }
+
   const year = new Date().getFullYear();
-  const dashPath = !user
-    ? '/'
-    : user.role === 'admin'
-      ? '/admin-dashboard'
-      : '/dashboard';
+  const dashPath =
+    user.role === 'admin' ? '/admin-dashboard' : '/dashboard';
 
   return (
     <footer className='block md:hidden relative mt-8 pb-[88px]'>
