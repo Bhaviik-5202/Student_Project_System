@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState, memo } from 'react';
+import { useCallback, useEffect, useState, memo } from 'react';
+import { motion } from 'motion/react';
 import { useAuth } from '../../../hooks/useAuth';
 import { isAdminOrSuperAdmin } from '../../../config/roles';
-import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../common/PageHeader';
 import toast from 'react-hot-toast';
 import {
@@ -9,34 +9,29 @@ import {
   User,
   Mail,
   Phone,
-  Building,
+  Building2,
   GraduationCap,
-  FileText,
   Camera,
-  X,
   Save,
-  Settings,
   Shield,
-  Bell,
-  Key,
-  Activity,
-  Github,
-  Globe,
-  Linkedin,
   Eye,
   EyeOff,
-  Edit2,
+  Edit3,
+  X,
+  CalendarDays,
+  FileText,
 } from 'lucide-react';
 
 /**
- * Profile Component
- * Allows users to view and update their profile information and account security.
+ * Profile Component (Profile Settings)
+ * Native mobile-app styled profile management page with frosted glass cards,
+ * subtle architectural grid backdrop on mobile, and clean grouped form rows.
+ * Account Actions section has been removed per request, and Security/Update Password
+ * remains hidden for Admin & Super Admin accounts.
  */
 const Profile = memo(() => {
-  const { user, updateProfile, changePassword, logout, fetchProfile } =
-    useAuth();
+  const { user, updateProfile, changePassword, fetchProfile } = useAuth();
   const isPrivilegedAdmin = isAdminOrSuperAdmin(user);
-  const navigate = useNavigate();
 
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -48,26 +43,6 @@ const Profile = memo(() => {
     }
   }, [fetchProfile]);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    department: '',
-    year: '',
-    bio: '',
-    avatar: null,
-  });
-
-  const [securityData, setSecurityData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
   const buildFormData = useCallback((currentUser) => {
     if (!currentUser) {
       return {
@@ -75,6 +50,8 @@ const Profile = memo(() => {
         email: '',
         phone: '',
         department: '',
+        semester: '',
+        academicYear: '',
         year: '',
         bio: '',
         avatar: null,
@@ -94,11 +71,24 @@ const Profile = memo(() => {
     };
   }, []);
 
-  // Initialize form data when user data is available
+  const [formData, setFormData] = useState(() => buildFormData(user));
+
+  const [securityData, setSecurityData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Keep form synced when user profile loads or refreshes
   useEffect(() => {
-    if (user) {
+    if (user && !isEditing) {
       setFormData(buildFormData(user));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, buildFormData]);
 
   const handleChange = useCallback((e) => {
@@ -112,7 +102,7 @@ const Profile = memo(() => {
   }, []);
 
   const handleFileChange = useCallback((e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         toast.error('File size must be less than 5MB');
@@ -200,125 +190,210 @@ const Profile = memo(() => {
 
   const roleBadgeClasses = {
     admin:
-      'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200',
-    faculty: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200',
+      'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+    faculty:
+      'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30',
     student:
-      'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+      'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
   };
 
+  const initials = (() => {
+    if (!user?.name) return 'U';
+    const parts = user.name.trim().split(/\s+/);
+    return (parts[0][0] + (parts[1] ? parts[1][0] : ''))
+      .toUpperCase()
+      .slice(0, 2);
+  })();
+
   const inputBase =
-    'w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all duration-200';
+    'w-full rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none transition-all duration-200';
   const inputEnabled =
-    'border border-slate-200/80 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:border-indigo-500 focus:bg-white dark:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950/50  dark:focus:border-indigo-500/40 dark:focus:bg-slate-950';
+    'border border-slate-200 bg-white text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-950/60 dark:text-white dark:focus:border-indigo-400';
   const inputDisabled =
-    'border border-slate-200/60 bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 dark:border-slate-800/60 dark:bg-slate-800/40  cursor-not-allowed';
+    'border border-slate-100 bg-slate-50/80 text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300 cursor-not-allowed';
 
   if (!user) {
     return (
       <div className='flex min-h-[400px] items-center justify-center'>
-        <Loader2 className='h-8 w-8 animate-spin text-blue-600' />
+        <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
       </div>
     );
   }
 
   return (
-    <div className='space-y-6 animate-fade-in pt-0 pb-6'>
-      <PageHeader
-        title='Profile Settings'
-        subtitle={
-          isPrivilegedAdmin
-            ? 'Manage your account information and preferences'
-            : 'Manage your account information, security credentials, and preferences'
+    <div className='relative space-y-4 sm:space-y-6 animate-fade-in pt-0 pb-6'>
+      {/* Mobile subtle horizontal & vertical grid background */}
+      <style>{`
+        .sps-ws-grid {
+          background-image:
+            linear-gradient(to right, rgba(71, 85, 105, 0.065) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(71, 85, 105, 0.065) 1px, transparent 1px);
+          background-size: 28px 28px;
         }
-        icon={User}
-        badge={user?.role?.toUpperCase()}
+        .dark .sps-ws-grid {
+          background-image:
+            linear-gradient(to right, rgba(148, 163, 184, 0.075) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(148, 163, 184, 0.075) 1px, transparent 1px);
+        }
+      `}</style>
+      <div
+        aria-hidden='true'
+        className='sps-ws-grid pointer-events-none fixed inset-0 z-0 md:hidden'
       />
 
-      <div className='grid grid-cols-1 gap-4 sm:gap-6 lg:gap-8 lg:grid-cols-3'>
-        {/* Profile Card */}
-        <div className='lg:col-span-1'>
-          <div className='overflow-hidden rounded-xl border border-slate-200 bg-white dark:bg-slate-900 shadow-sm dark:border-slate-800 '>
-            <div className='h-24 bg-gradient-to-r from-blue-500 to-indigo-600'></div>
-            <div className='px-6 pb-6'>
-              <div className='relative -mt-12 mb-4'>
-                <div className='h-24 w-24 overflow-hidden rounded-xl border-4 border-white bg-slate-100 dark:bg-slate-800 shadow-md dark:border-slate-900 '>
-                  {formData.avatar ? (
-                    <img
-                      src={formData.avatar}
-                      alt={formData.name}
-                      className='h-full w-full object-cover'
-                    />
-                  ) : (
-                    <div className='flex h-full w-full items-center justify-center bg-blue-100 dark:bg-blue-900/30'>
-                      <User className='h-10 w-10 text-blue-600 dark:text-blue-400' />
-                    </div>
+      <div className='relative z-10'>
+        <PageHeader
+          title='Profile Settings'
+          subtitle={
+            isPrivilegedAdmin
+              ? 'Manage your account information and preferences'
+              : 'Manage your account information, security credentials, and preferences'
+          }
+          icon={User}
+          badge={user?.role?.toUpperCase()}
+        />
+      </div>
+
+      <div className='relative z-10 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6'>
+        {/* Profile Identity Hero Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28 }}
+          className='lg:col-span-1'
+        >
+          <div className='overflow-hidden rounded-2xl border border-white/80 bg-white/85 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.1)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80'>
+            <div className='relative h-20 bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 sm:h-24'>
+              <div className='absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/15 blur-2xl' />
+            </div>
+
+            <div className='px-4 pb-5 sm:px-6'>
+              <div className='relative -mt-10 mb-3 flex items-end justify-between gap-3 sm:-mt-12'>
+                <div className='relative'>
+                  <div className='h-20 w-20 overflow-hidden rounded-2xl border-4 border-white bg-gradient-to-br from-blue-600 to-indigo-600 shadow-lg dark:border-slate-900 sm:h-24 sm:w-24'>
+                    {formData.avatar ? (
+                      <img
+                        src={formData.avatar}
+                        alt={formData.name || user.name}
+                        className='h-full w-full object-cover'
+                      />
+                    ) : (
+                      <div className='flex h-full w-full items-center justify-center text-2xl font-extrabold text-white'>
+                        {initials}
+                      </div>
+                    )}
+                  </div>
+                  {isEditing && (
+                    <label className='no-touch-target absolute -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 shadow-md transition-transform active:scale-90 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300'>
+                      <Camera className='h-4 w-4' aria-hidden='true' />
+                      <input
+                        type='file'
+                        className='hidden'
+                        accept='image/*'
+                        onChange={handleFileChange}
+                      />
+                    </label>
                   )}
                 </div>
-                {isEditing && (
-                  <label className='absolute bottom-0 right-[-10px] cursor-pointer rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-2 shadow-md transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-700  dark:hover:bg-slate-700'>
-                    <Camera className='h-4 w-4 text-slate-600 dark:text-slate-400' />
-                    <input
-                      type='file'
-                      className='hidden'
-                      accept='image/*'
-                      onChange={handleFileChange}
-                    />
-                  </label>
+
+                {!isEditing ? (
+                  <button
+                    type='button'
+                    onClick={() => setIsEditing(true)}
+                    className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 transition-all active:scale-95 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25'
+                  >
+                    <Edit3 className='h-3.5 w-3.5' aria-hidden='true' />
+                    Edit
+                  </button>
+                ) : (
+                  <button
+                    type='button'
+                    onClick={handleCancel}
+                    className='no-touch-target inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-all active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  >
+                    <X className='h-3.5 w-3.5' aria-hidden='true' />
+                    Cancel
+                  </button>
                 )}
               </div>
-              <h2 className='text-xl font-bold text-slate-900 dark:text-white'>
+
+              <h2 className='truncate text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl'>
                 {user.name}
               </h2>
-              <p className='mb-4 text-slate-500 dark:text-slate-400'>
+              <p className='mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm'>
                 {user.email}
               </p>
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${roleBadgeClasses[user.role]}`}
-              >
-                {roleLabels[user.role]}
-              </span>
 
-              {!isEditing && (
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className='mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 px-4 py-2.5 text-sm font-bold transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-900/50 shadow-sm'
+              <div className='mt-3 flex flex-wrap items-center gap-2'>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    roleBadgeClasses[user.role] || roleBadgeClasses.admin
+                  }`}
                 >
-                  <Edit2 className='h-4 w-4' />
-                  Edit Profile
-                </button>
-              )}
+                  {roleLabels[user.role] || 'Administrator'}
+                </span>
+                {user.department && (
+                  <span className='inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                    <Building2 className='h-3 w-3' aria-hidden='true' />
+                    {user.department}
+                  </span>
+                )}
+              </div>
+
+              {/* Compact info summary tiles inside hero card */}
+              <div className='mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 dark:border-slate-800'>
+                <div className='rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50'>
+                  <p className='text-[10px] font-bold uppercase tracking-[0.06em] text-slate-400'>
+                    Phone
+                  </p>
+                  <p className='mt-0.5 truncate text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                    {user.phone || 'Not added'}
+                  </p>
+                </div>
+                <div className='rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50'>
+                  <p className='text-[10px] font-bold uppercase tracking-[0.06em] text-slate-400'>
+                    {user.role === 'student' ? 'Semester' : 'Access Level'}
+                  </p>
+                  <p className='mt-0.5 truncate text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                    {user.role === 'student'
+                      ? user.semester || 'Active'
+                      : isPrivilegedAdmin
+                        ? 'Full Access'
+                        : 'Faculty'}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
+        </motion.div>
 
-          <div className='mt-8 space-y-4'>
-            <h3 className='text-sm font-semibold uppercase tracking-wider text-slate-900 dark:text-white'>
-              Account Actions
-            </h3>
-            <button
-              onClick={() => navigate('/dashboard')}
-              className='flex w-full items-center rounded-lg px-4 py-2 text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-800'
-            >
-              Back to Dashboard
-            </button>
-            <button
-              onClick={() => logout()}
-              className='flex w-full items-center rounded-lg px-4 py-2 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20'
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
+        {/* Right Details & Form Column */}
+        <div className='space-y-4 lg:col-span-2 lg:space-y-6'>
+          <form onSubmit={handleProfileSubmit} className='space-y-4 lg:space-y-6'>
+            {/* Personal Information Card */}
+            <div className='rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-6'>
+              <div className='mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800'>
+                <div className='flex items-center gap-2.5'>
+                  <span className='flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'>
+                    <User className='h-4 w-4' aria-hidden='true' />
+                  </span>
+                  <div>
+                    <h3 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
+                      Personal Information
+                    </h3>
+                    <p className='text-[11px] text-slate-500 dark:text-slate-400'>
+                      {isEditing
+                        ? 'Editing enabled — save when done'
+                        : 'Tap Edit to update your details'}
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-        {/* Edit Form */}
-        <div className='space-y-8 lg:col-span-2'>
-          <div className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-sm dark:border-slate-800 '>
-            <h3 className='mb-6 text-lg font-bold text-slate-900 dark:text-white'>
-              Personal Information
-            </h3>
-            <form onSubmit={handleProfileSubmit} className='space-y-6'>
-              <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+              <div className='grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4'>
                 <div>
-                  <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <User className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
                     Full Name
                   </label>
                   <input
@@ -332,7 +407,8 @@ const Profile = memo(() => {
                   />
                 </div>
                 <div>
-                  <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <Mail className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
                     Email Address
                   </label>
                   <input
@@ -346,12 +422,14 @@ const Profile = memo(() => {
                   />
                 </div>
                 <div>
-                  <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <Phone className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
                     Phone Number
                   </label>
                   <input
                     type='tel'
                     name='phone'
+                    placeholder='Add phone number'
                     value={formData.phone}
                     onChange={handleChange}
                     disabled={!isEditing || isLoading}
@@ -359,22 +437,29 @@ const Profile = memo(() => {
                   />
                 </div>
                 <div>
-                  <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                  <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                    <Building2 className='h-3.5 w-3.5 text-slate-400' aria-hidden='true' />
                     Department
                   </label>
                   <input
                     type='text'
                     name='department'
+                    placeholder='Department'
                     value={formData.department}
                     onChange={handleChange}
                     disabled={!isEditing || isLoading}
                     className={`${inputBase} ${isEditing ? inputEnabled : inputDisabled}`}
                   />
                 </div>
+
                 {user.role === 'student' && (
                   <>
                     <div>
-                      <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                      <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                        <GraduationCap
+                          className='h-3.5 w-3.5 text-slate-400'
+                          aria-hidden='true'
+                        />
                         Semester
                       </label>
                       <input
@@ -387,7 +472,11 @@ const Profile = memo(() => {
                       />
                     </div>
                     <div>
-                      <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                      <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                        <CalendarDays
+                          className='h-3.5 w-3.5 text-slate-400'
+                          aria-hidden='true'
+                        />
                         Academic Year
                       </label>
                       <input
@@ -402,56 +491,74 @@ const Profile = memo(() => {
                   </>
                 )}
               </div>
-              <div>
-                <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+
+              <div className='mt-3.5 sm:mt-4'>
+                <label className='mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                  <FileText
+                    className='h-3.5 w-3.5 text-slate-400'
+                    aria-hidden='true'
+                  />
                   Bio
                 </label>
                 <textarea
                   name='bio'
+                  placeholder='Write a short bio about yourself...'
                   value={formData.bio}
                   onChange={handleChange}
                   disabled={!isEditing || isLoading}
-                  rows={4}
+                  rows={3}
                   className={`${inputBase} ${isEditing ? inputEnabled : inputDisabled}`}
                 />
               </div>
 
               {isEditing && (
-                <div className='flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4'>
+                <div className='mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end sm:gap-3'>
                   <button
                     type='button'
                     onClick={handleCancel}
                     disabled={isLoading}
-                    className='w-full sm:w-auto rounded-lg border border-slate-300 px-4 py-2 text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 '
+                    className='no-touch-target w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-auto'
                   >
                     Cancel
                   </button>
                   <button
                     type='submit'
                     disabled={isLoading}
-                    className='w-full sm:w-auto flex justify-center items-center rounded-lg bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700'
+                    className='no-touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60 sm:w-auto'
                   >
                     {isLoading ? (
-                      <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                      <Loader2 className='h-4 w-4 animate-spin' />
                     ) : (
-                      <Save className='mr-2 h-4 w-4' />
+                      <Save className='h-4 w-4' />
                     )}
                     Save Changes
                   </button>
                 </div>
               )}
-            </form>
-          </div>
+            </div>
+          </form>
 
+          {/* Security Card (Strictly Hidden for Admin & Super Admin) */}
           {!isPrivilegedAdmin && (
-            <div className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-sm dark:border-slate-800 '>
-              <h3 className='mb-6 text-lg font-bold text-slate-900 dark:text-white'>
-                Security
-              </h3>
-              <form onSubmit={handleSecuritySubmit} className='space-y-6'>
-                <div className='grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2'>
-                  <div>
-                    <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+            <div className='rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-6'>
+              <div className='mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800'>
+                <span className='flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'>
+                  <Shield className='h-4 w-4' aria-hidden='true' />
+                </span>
+                <div>
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
+                    Security
+                  </h3>
+                  <p className='text-[11px] text-slate-500 dark:text-slate-400'>
+                    Keep your account protected with a strong password
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSecuritySubmit} className='space-y-4'>
+                <div className='grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4'>
+                  <div className='md:col-span-2 md:max-w-[calc(50%-0.5rem)]'>
+                    <label className='mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300'>
                       Current Password
                     </label>
                     <div className='relative'>
@@ -467,7 +574,7 @@ const Profile = memo(() => {
                       <button
                         type='button'
                         onClick={() => setShowCurrentPassword((v) => !v)}
-                        className='absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 focus:outline-none'
+                        className='no-touch-target absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         aria-label={
                           showCurrentPassword
                             ? 'Hide current password'
@@ -482,9 +589,8 @@ const Profile = memo(() => {
                       </button>
                     </div>
                   </div>
-                  <div className='hidden md:block'></div>
                   <div>
-                    <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                    <label className='mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300'>
                       New Password
                     </label>
                     <div className='relative'>
@@ -500,7 +606,7 @@ const Profile = memo(() => {
                       <button
                         type='button'
                         onClick={() => setShowNewPassword((v) => !v)}
-                        className='absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 focus:outline-none'
+                        className='no-touch-target absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         aria-label={
                           showNewPassword
                             ? 'Hide new password'
@@ -516,7 +622,7 @@ const Profile = memo(() => {
                     </div>
                   </div>
                   <div>
-                    <label className='mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                    <label className='mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300'>
                       Confirm New Password
                     </label>
                     <div className='relative'>
@@ -532,7 +638,7 @@ const Profile = memo(() => {
                       <button
                         type='button'
                         onClick={() => setShowConfirmPassword((v) => !v)}
-                        className='absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 focus:outline-none'
+                        className='no-touch-target absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         aria-label={
                           showConfirmPassword
                             ? 'Hide confirm password'
@@ -548,16 +654,16 @@ const Profile = memo(() => {
                     </div>
                   </div>
                 </div>
-                <div className='flex justify-end pt-4'>
+                <div className='flex justify-end pt-1'>
                   <button
                     type='submit'
                     disabled={securityLoading}
-                    className='w-full sm:w-auto flex justify-center items-center rounded-lg bg-slate-900 px-4 py-2 text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:bg-slate-800 dark:text-slate-900 dark:text-white dark:hover:bg-slate-200 dark:hover:bg-slate-600 dark:bg-slate-700'
+                    className='no-touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 sm:w-auto'
                   >
                     {securityLoading ? (
-                      <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                      <Loader2 className='h-4 w-4 animate-spin' />
                     ) : (
-                      <Shield className='mr-2 h-4 w-4' />
+                      <Shield className='h-4 w-4' />
                     )}
                     Update Password
                   </button>
@@ -570,5 +676,7 @@ const Profile = memo(() => {
     </div>
   );
 });
+
+Profile.displayName = 'Profile';
 
 export default Profile;
