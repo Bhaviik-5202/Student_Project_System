@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 import { useMobileMenu } from '../../context/MobileMenuContext';
+import { isAdminOrSuperAdmin } from '../../config/roles';
 
 /**
  * MobileProfileDrawer
@@ -31,6 +32,7 @@ const MobileProfileDrawer = memo(() => {
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const userRole = user?.role || 'student';
+  const isPrivilegedAdmin = isAdminOrSuperAdmin(user);
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -67,7 +69,7 @@ const MobileProfileDrawer = memo(() => {
   }, [user?.name]);
 
   const roleLabel =
-    userRole === 'admin'
+    isPrivilegedAdmin
       ? 'Administrator'
       : userRole === 'faculty'
         ? 'Faculty Guide'
@@ -88,13 +90,17 @@ const MobileProfileDrawer = memo(() => {
       icon: Settings,
       tint: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
     },
-    {
-      label: 'Change Password',
-      subtitle: 'Update account security',
-      path: '/profile-settings',
-      icon: KeyRound,
-      tint: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
-    },
+    ...(!isPrivilegedAdmin
+      ? [
+          {
+            label: 'Change Password',
+            subtitle: 'Update account security',
+            path: '/profile-settings',
+            icon: KeyRound,
+            tint: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+          },
+        ]
+      : []),
   ];
 
   const handleNavigate = (path) => {

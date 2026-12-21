@@ -9,9 +9,8 @@ import {
   Users,
   ShieldCheck,
   Award,
-  Sparkles,
   CheckCircle2,
-  ArrowRight,
+  ArrowLeft,
   GraduationCap,
   FileCheck2,
   FolderKanban,
@@ -31,9 +30,9 @@ const AboutUs = memo(() => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const handleExploreDashboard = () => {
+  const handleBackToHome = () => {
     if (!user) {
-      navigate('/login');
+      navigate('/');
       return;
     }
     const role = user.role?.toLowerCase();
@@ -100,39 +99,17 @@ const AboutUs = memo(() => {
         title='About Student Project System'
         subtitle='Empowering higher education institutions with unified project governance, guide allocation, and real-time collaboration.'
         icon={Info}
+        actions={
+          <button
+            type='button'
+            onClick={handleBackToHome}
+            className='inline-flex items-center space-x-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+          >
+            <ArrowLeft className='h-4 w-4' />
+            <span>Back to Home</span>
+          </button>
+        }
       />
-
-      {/* Hero Banner Section */}
-      <div className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 p-6 sm:p-10 md:p-12 text-white shadow-xl'>
-        <div className='absolute -right-10 -bottom-10 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none' />
-        <div className='relative z-10 max-w-3xl space-y-4'>
-          <div className='inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold backdrop-blur-md border border-white/20'>
-            <Sparkles className='h-3.5 w-3.5 text-amber-300' />
-            <span>Academic Platform Version 2.4.0</span>
-          </div>
-
-          <h1 className='text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight leading-tight'>
-            Transforming Academic Project Workflows
-          </h1>
-
-          <p className='text-blue-100 text-xs sm:text-sm md:text-base leading-relaxed'>
-            Student Project System connects students, faculty guides, and system
-            administrators into an integrated ecosystem. From initial project
-            proposals to final rubric evaluations, every step is transparent,
-            traceable, and secure.
-          </p>
-
-          <div className='pt-2'>
-            <button
-              onClick={handleExploreDashboard}
-              className='inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-50 active:scale-[0.98] transition-all shadow-md'
-            >
-              <span>{user ? 'Go to My Dashboard' : 'Explore Platform'}</span>
-              <ArrowRight className='h-4 w-4' />
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Institutional Pillars */}
       <div className='grid grid-cols-1 md:grid-cols-3 gap-5'>

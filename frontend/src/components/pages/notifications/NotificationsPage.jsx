@@ -6,28 +6,16 @@ import {
   CheckCheck,
   RefreshCw,
   Filter,
-  AlertTriangle,
-  XCircle,
-  Info,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
-import { AnimatedList, NotificationCard } from '../../ui/AnimatedList';
+import {
+  AnimatedList,
+  NotificationCard,
+  getNotificationVisualMeta,
+} from '../../ui/AnimatedList';
 import { useNotificationsContext } from '../../../context/NotificationContext';
 import { timeAgo } from '../../../utils/helpers';
 import { toast } from 'react-hot-toast';
-
-const getVisualMeta = (type) => {
-  switch ((type || '').toLowerCase()) {
-    case 'success':
-      return { color: '#00C9A7', label: 'Success', Icon: CheckCircle2 };
-    case 'warning':
-      return { color: '#FFB800', label: 'Warning', Icon: AlertTriangle };
-    case 'error':
-      return { color: '#FF3D71', label: 'Alert', Icon: XCircle };
-    default:
-      return { color: '#1E86FF', label: type || 'System', Icon: Info };
-  }
-};
 
 const NotificationsPage = () => {
   const {
@@ -149,7 +137,7 @@ const NotificationsPage = () => {
           <AnimatedList key={filter} delay={140} className='gap-3'>
             {filteredNotifications.map((notif) => {
               const id = notif._id || notif.id;
-              const meta = getVisualMeta(notif.type);
+              const meta = getNotificationVisualMeta(notif.type);
               const IconComp = meta.Icon;
 
               return (

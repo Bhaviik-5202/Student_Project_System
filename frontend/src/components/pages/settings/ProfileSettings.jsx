@@ -4,6 +4,7 @@ import { UserCog, Eye, EyeOff } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import { useAuth } from '../../../hooks/useAuth';
 import authService from '../../../services/authService';
+import { isAdminOrSuperAdmin } from '../../../config/roles';
 import { toast } from 'react-hot-toast';
 
 const ProfileSettings = memo(() => {
@@ -33,6 +34,7 @@ const ProfileSettings = memo(() => {
   }, [fetchProfile]);
 
   const isStudent = user?.role?.toLowerCase() === 'student';
+  const isPrivilegedAdmin = isAdminOrSuperAdmin(user);
 
   const buildFormData = useCallback((currentUser) => {
     if (!currentUser) {
@@ -90,8 +92,8 @@ const ProfileSettings = memo(() => {
         // Update profile
         const profileRes = await updateProfile(profileData);
 
-        // Handle password change if requested
-        if (newPassword) {
+        // Handle password change if requested (disabled for Admin & Super Admin)
+        if (!isPrivilegedAdmin && newPassword) {
           if (!currentPassword) {
             toast.error('Current password is required to change password');
             setLoading(false);
@@ -116,7 +118,7 @@ const ProfileSettings = memo(() => {
         setLoading(false);
       }
     },
-    [formData, updateProfile]
+    [formData, updateProfile, changePassword, isPrivilegedAdmin]
   );
 
   const inputClass =
@@ -129,7 +131,11 @@ const ProfileSettings = memo(() => {
     <div className='space-y-6 animate-fade-in pt-0 pb-6'>
       <PageHeader
         title='Edit Profile'
-        subtitle='Update your personal details, contact info, and authentication credentials'
+        subtitle={
+          isPrivilegedAdmin
+            ? 'Update your personal details and contact info'
+            : 'Update your personal details, contact info, and authentication credentials'
+        }
         icon={UserCog}
       />
 
@@ -251,8 +257,8 @@ const ProfileSettings = memo(() => {
             </div>
           </div>
 
-          {/* Change Password */}
-          {user?.role?.toLowerCase() !== 'admin' && (
+          {/* Change Password (disabled for Admin & Super Admin) */}
+          {!isPrivilegedAdmin && (
             <div>
               <h2 className='mb-4 text-lg font-semibold text-slate-900 dark:text-slate-100'>
                 Change Password

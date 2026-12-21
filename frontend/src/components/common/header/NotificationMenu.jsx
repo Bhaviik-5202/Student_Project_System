@@ -1,50 +1,9 @@
 import { Link } from 'react-router-dom';
+import { Bell, Trash2, BellOff, ArrowRight } from 'lucide-react';
 import {
-  Bell,
-  CheckCircle,
-  AlertTriangle,
-  XCircle,
-  Trash2,
-  BellOff,
-  ArrowRight,
-} from 'lucide-react';
-
-/**
- * NotificationMenu Component
- *
- * A sophisticated dropdown menu for displaying user-specific
- * system alerts. Features read/unread state management, bulk
- * dismissal actions, and direct links to the full notification center.
- */
-const getNotificationStyle = (type) => {
-  switch (type) {
-    case 'success':
-      return {
-        icon: CheckCircle,
-        color: 'text-green-600',
-        bgColor: 'bg-green-100 dark:bg-green-900/40',
-      };
-    case 'warning':
-      return {
-        icon: AlertTriangle,
-        color: 'text-yellow-600',
-        bgColor: 'bg-yellow-100 dark:bg-yellow-900/40',
-      };
-    case 'error':
-      return {
-        icon: XCircle,
-        color: 'text-red-600',
-        bgColor: 'bg-red-100 dark:bg-red-900/40',
-      };
-    case 'info':
-    default:
-      return {
-        icon: Bell,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-100 dark:bg-blue-900/40',
-      };
-  }
-};
+  NotificationCard,
+  getNotificationVisualMeta,
+} from '../../ui/AnimatedList';
 
 const formatTime = (dateString) => {
   if (!dateString) return 'Just now';
@@ -58,6 +17,10 @@ const formatTime = (dateString) => {
   return `${Math.floor(diffInSeconds / 86400)}d ago`;
 };
 
+/**
+ * NotificationMenu Component
+ * Header Bell dropdown reusing the Notification Center NotificationCard design.
+ */
 const NotificationMenu = ({
   notifications,
   unreadCount,
@@ -76,6 +39,7 @@ const NotificationMenu = ({
           <div className='flex items-center gap-3'>
             {unreadCount > 0 && (
               <button
+                type='button'
                 onClick={onMarkAllAsRead}
                 className='text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
               >
@@ -88,7 +52,7 @@ const NotificationMenu = ({
                 if (unreadCount > 0 && onMarkAllAsRead) onMarkAllAsRead();
                 if (onClose) onClose();
               }}
-              className='text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700  dark:hover:text-gray-300'
+              className='text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
             >
               View all
             </Link>
@@ -96,60 +60,48 @@ const NotificationMenu = ({
         </div>
       </div>
 
-      <div className='max-h-80 overflow-y-auto'>
+      <div className='max-h-80 space-y-2.5 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-900/40'>
         {notifications.length > 0 ? (
           notifications.slice(0, 5).map((notification) => {
-            const style = getNotificationStyle(notification.type);
+            const id = notification._id || notification.id;
+            const meta = getNotificationVisualMeta(notification.type);
+            const IconComp = meta.Icon;
+
             return (
-              <div
-                key={notification._id || notification.id}
-                className={`group/notifitem cursor-pointer border-l-4 px-4 py-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700/50 ${
-                  notification.read
-                    ? 'border-transparent'
-                    : 'border-blue-500 bg-blue-50/50 dark:bg-blue-900/10'
-                }`}
-              >
-                <div className='flex items-start gap-3'>
-                  <div
-                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${style.bgColor}`}
-                  >
-                    <style.icon
-                      className={`h-4 w-4 ${style.color}`}
-                      aria-hidden='true'
-                    />
-                  </div>
-                  <div className='min-w-0 flex-1'>
-                    <p
-                      className={`text-sm font-medium ${notification.read ? 'text-gray-700 dark:text-gray-300' : 'text-gray-900 dark:text-white'}`}
-                    >
-                      {notification.message || notification.title}
-                    </p>
-                    <p className='mt-0.5 text-xs text-gray-500 dark:text-gray-400'>
-                      {formatTime(notification.createdAt || notification.time)}
-                    </p>
-                  </div>
-                  {!notification.read && (
-                    <div className='mt-1 flex-shrink-0'>
-                      <div className='h-2.5 w-2.5 animate-pulse rounded-full bg-blue-500'></div>
-                    </div>
-                  )}
-                  {onDelete && (
+              <NotificationCard
+                key={id}
+                fullWidth
+                compact
+                hoverScale={false}
+                name={notification.title || meta.label}
+                description={notification.message || notification.title}
+                time={formatTime(notification.createdAt || notification.time)}
+                color={meta.color}
+                unread={!notification.read}
+                icon={
+                  <IconComp
+                    size={16}
+                    strokeWidth={2.2}
+                    aria-hidden='true'
+                  />
+                }
+                actions={
+                  onDelete ? (
                     <button
+                      type='button'
                       onClick={(e) => {
                         e.stopPropagation();
-                        onDelete(notification._id || notification.id);
+                        onDelete(id);
                       }}
-                      className='mt-0.5 opacity-0 transition-opacity hover:text-red-500 group-hover/notifitem:opacity-100'
+                      className='no-touch-target rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400'
                       title='Delete notification'
+                      aria-label='Delete notification'
                     >
-                      <Trash2
-                        className='h-4 w-4 text-gray-400 hover:text-red-500'
-                        aria-hidden='true'
-                      />
+                      <Trash2 size={14} aria-hidden='true' />
                     </button>
-                  )}
-                </div>
-              </div>
+                  ) : null
+                }
+              />
             );
           })
         ) : (

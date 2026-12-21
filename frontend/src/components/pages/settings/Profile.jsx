@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState, memo } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
+import { isAdminOrSuperAdmin } from '../../../config/roles';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../common/PageHeader';
 import toast from 'react-hot-toast';
@@ -34,6 +35,7 @@ import {
 const Profile = memo(() => {
   const { user, updateProfile, changePassword, logout, fetchProfile } =
     useAuth();
+  const isPrivilegedAdmin = isAdminOrSuperAdmin(user);
   const navigate = useNavigate();
 
   const [isEditing, setIsEditing] = useState(false);
@@ -154,6 +156,7 @@ const Profile = memo(() => {
 
   const handleSecuritySubmit = async (e) => {
     e.preventDefault();
+    if (isPrivilegedAdmin) return;
 
     if (securityData.newPassword !== securityData.confirmPassword) {
       toast.error('New passwords do not match');
@@ -222,7 +225,11 @@ const Profile = memo(() => {
     <div className='space-y-6 animate-fade-in pt-0 pb-6'>
       <PageHeader
         title='Profile Settings'
-        subtitle='Manage your account information, security credentials, and preferences'
+        subtitle={
+          isPrivilegedAdmin
+            ? 'Manage your account information and preferences'
+            : 'Manage your account information, security credentials, and preferences'
+        }
         icon={User}
         badge={user?.role?.toUpperCase()}
       />
@@ -436,7 +443,7 @@ const Profile = memo(() => {
             </form>
           </div>
 
-          {user?.role?.toLowerCase() !== 'admin' && (
+          {!isPrivilegedAdmin && (
             <div className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-sm dark:border-slate-800 '>
               <h3 className='mb-6 text-lg font-bold text-slate-900 dark:text-white'>
                 Security

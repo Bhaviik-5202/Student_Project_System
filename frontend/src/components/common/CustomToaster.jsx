@@ -1,64 +1,40 @@
-import React from 'react';
 import { useToaster, toast } from 'react-hot-toast';
+import { useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { X } from 'lucide-react';
 import {
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  Info,
-  Loader2,
-  X,
-} from 'lucide-react';
+  NotificationCard,
+  getNotificationVisualMeta,
+} from '../ui/AnimatedList';
+
+const resolveToastType = (t) => {
+  if (
+    t.type === 'warning' ||
+    t.className?.includes('sps-toast-warning') ||
+    t.icon === '⚠️'
+  ) {
+    return 'warning';
+  }
+  if (t.type === 'success') return 'success';
+  if (t.type === 'error') return 'error';
+  if (t.type === 'loading') return 'loading';
+  return 'info';
+};
 
 /**
  * ToastItem Component
- * Single notification toast card with Close button, custom icons, and theme integration.
+ * Renders each toast using the exact NotificationCenter NotificationCard design
+ * and spring pop-in/out motion physics.
  */
 const ToastItem = ({ t, handlers }) => {
   const { startPause, endPause } = handlers || {};
+  const resolvedType = resolveToastType(t);
+  const meta = getNotificationVisualMeta(resolvedType);
+  const IconComp = meta.Icon;
 
-  const getTypeConfig = (type) => {
-    switch (type) {
-      case 'success':
-        return {
-          border: 'border-emerald-500/40 dark:border-emerald-500/40',
-          iconBg:
-            'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
-          icon: <CheckCircle2 className='h-5 w-5' />,
-        };
-      case 'error':
-        return {
-          border: 'border-rose-500/40 dark:border-rose-500/40',
-          iconBg:
-            'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
-          icon: <AlertCircle className='h-5 w-5' />,
-        };
-      case 'warning':
-        return {
-          border: 'border-amber-500/40 dark:border-amber-500/40',
-          iconBg:
-            'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
-          icon: <AlertTriangle className='h-5 w-5' />,
-        };
-      case 'loading':
-        return {
-          border: 'border-indigo-500/40 dark:border-indigo-500/40',
-          iconBg:
-            'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400',
-          icon: <Loader2 className='h-5 w-5 animate-spin' />,
-        };
-      default:
-        return {
-          border: 'border-blue-500/40 dark:border-blue-500/40',
-          iconBg:
-            'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
-          icon: <Info className='h-5 w-5' />,
-        };
-    }
-  };
+  const customIcon =
+    t.icon && t.icon !== '⚠️' && typeof t.icon !== 'string' ? t.icon : null;
 
-  const config = getTypeConfig(t.type);
-
-  // Render message content dynamically
   const renderMessage = () => {
     if (typeof t.message === 'function') {
       return t.message(t);
@@ -67,63 +43,84 @@ const ToastItem = ({ t, handlers }) => {
   };
 
   return (
-    <div
+    <motion.div
+      layout
+      initial={{ scale: 0, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1, originY: 1 }}
+      exit={{ scale: 0, opacity: 0 }}
+      transition={{ type: 'spring', stiffness: 350, damping: 40 }}
       onMouseEnter={startPause}
       onMouseLeave={endPause}
-      className={`
-        pointer-events-auto relative flex w-full max-w-sm items-start gap-3 rounded-2xl border p-3.5 shadow-xl backdrop-blur-md transition-all duration-300 ease-out
-        bg-white/95 text-slate-900 shadow-slate-900/10
-        dark:bg-slate-900/95 dark:text-slate-100 dark:shadow-black/40
-        ${config.border}
-        ${t.visible ? 'translate-x-0 opacity-100 scale-100' : 'translate-x-6 opacity-0 scale-95'}
-      `}
-      role='alert'
+      role={resolvedType === 'error' ? 'alert' : 'status'}
+      className='pointer-events-auto w-full'
     >
-      {/* Type Icon */}
-      <div
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${config.iconBg}`}
-      >
-        {t.icon || config.icon}
-      </div>
-
-      {/* Message Text */}
-      <div className='min-w-0 flex-1 pt-1 pr-6'>
-        <p className='text-md font-semibold leading-relaxed text-slate-800 dark:text-slate-200 break-words'>
-          {renderMessage()}
-        </p>
-      </div>
-
-      {/* Top-Right Close (X) Button */}
-      <button
-        type='button'
-        onClick={() => toast.dismiss(t.id)}
-        className='absolute top-3 right-3 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors focus:outline-none'
-        aria-label='Close notification'
-        title='Close notification'
-      >
-        <X className='h-3.5 w-3.5' />
-      </button>
-    </div>
+      <NotificationCard
+        fullWidth
+        clampDescription={false}
+        name={meta.label}
+        description={renderMessage()}
+        time='Just now'
+        color={meta.color}
+        hoverScale={false}
+        icon={
+          customIcon || (
+            <IconComp
+              size={18}
+              strokeWidth={2.2}
+              className={meta.spin ? 'animate-spin' : undefined}
+              aria-hidden='true'
+            />
+          )
+        }
+        className='bg-white/95 dark:bg-slate-900/90'
+        actions={
+          <button
+            type='button'
+            onClick={() => toast.dismiss(t.id)}
+            className='no-touch-target rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+            aria-label='Close notification'
+            title='Close notification'
+          >
+            <X className='h-4 w-4' aria-hidden='true' />
+          </button>
+        }
+      />
+    </motion.div>
   );
 };
 
 /**
  * CustomToaster Component
- * Global toast notification container with auto-dismiss duration (2.5s), hover pause, and custom animations.
+ * Global toast notification container matching the Notification Center page.
+ * Positioned in the bottom-right corner on desktop, and cleanly above the
+ * floating BottomNav dock on mobile Dashboard (or bottom safe-area on sub-pages)
+ * so notifications never overlap headers, page titles, or action buttons.
  */
 export const CustomToaster = () => {
   const { toasts, handlers } = useToaster({
-    duration: 2500, // Auto hide after 2.5 seconds
+    duration: 2500,
   });
+  const location = useLocation();
+
+  const isDashboardPage =
+    location.pathname === '/dashboard' || location.pathname === '/';
+
+  const visibleToasts = toasts.filter((t) => t.visible);
 
   return (
     <div
       aria-live='polite'
-      className='fixed top-4 right-4 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-2 sm:px-0 sm:top-6 sm:right-6'
+      className={`sps-toast-viewport pointer-events-none fixed inset-x-3 z-[9999] flex flex-col gap-2.5 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-full sm:max-w-[390px] ${
+        isDashboardPage
+          ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]'
+          : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]'
+      }`}
     >
-      {toasts.map((t) => (
-        <ToastItem key={t.id} t={t} handlers={handlers} />
-      ))}
+      <AnimatePresence mode='popLayout'>
+        {visibleToasts.map((t) => (
+          <ToastItem key={t.id} t={t} handlers={handlers} />
+        ))}
+      </AnimatePresence>
     </div>
   );
 };

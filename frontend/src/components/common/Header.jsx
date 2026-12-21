@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 import { useNotificationsContext } from '../../context/NotificationContext';
 import { useMobileMenu } from '../../context/MobileMenuContext';
+import { isAdminOrSuperAdmin } from '../../config/roles';
 import Calendar from '../ui/Calendar';
 import HeaderIcon from './header/HeaderIcon';
 import SearchBar from './header/SearchBar';
@@ -239,7 +240,9 @@ const Header = memo(
         '/export': 'Export Data',
         '/notifications': 'Notifications',
         '/profile': 'Profile',
-        '/profile-settings': 'Change Password',
+        '/profile-settings': isAdminOrSuperAdmin(user)
+          ? 'Edit Profile'
+          : 'Change Password',
         '/settings': 'Settings',
         '/teams': 'Teams',
         '/help': 'Help Center',
@@ -270,7 +273,7 @@ const Header = memo(
 
       const last = cleanPath.split('/').pop() || 'Dashboard';
       return last.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-    }, [location.pathname]);
+    }, [location.pathname, user]);
 
     const handleMobileBack = useCallback(() => {
       if (window.history.length > 1) {

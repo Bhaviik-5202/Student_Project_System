@@ -1,7 +1,8 @@
 import React, { memo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { ArrowLeft, UploadCloud } from 'lucide-react';
+import { ArrowLeft, UploadCloud, Headphones } from 'lucide-react';
+import PageHeader from '../../common/PageHeader';
 import api from '../../../utils/api';
 
 const SupportTicket = memo(() => {
@@ -44,24 +45,24 @@ const SupportTicket = memo(() => {
   );
 
   return (
-    <div className='min-h-screen bg-slate-50 dark:bg-slate-900'>
-      <div className='container mx-auto px-4 py-8'>
-        <div className='mb-6'>
+    <div className='space-y-6 animate-fade-in pt-0 pb-6'>
+      <PageHeader
+        title='Submit Support Ticket'
+        subtitle='Need help? Submit a ticket and our team will assist you'
+        icon={Headphones}
+        actions={
           <button
+            type='button'
             onClick={() => navigate('/help')}
-            className='mb-4 flex items-center text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300'
+            className='flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
           >
-            <ArrowLeft className='mr-2 inline' size={16} /> Back to Help Center
+            <ArrowLeft size={14} />
+            <span>Back to Help Center</span>
           </button>
-          <h1 className='text-2xl font-bold text-slate-900 dark:text-white'>
-            Submit Support Ticket
-          </h1>
-          <p className='text-slate-600 dark:text-slate-400'>
-            Need help? Submit a ticket and our team will assist you
-          </p>
-        </div>
+        }
+      />
 
-        <div className='max-w-3xl rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-6 dark:border-slate-700 dark:bg-slate-800'>
+      <div className='max-w-3xl rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-6 dark:border-slate-700 dark:bg-slate-800'>
           <form onSubmit={handleSubmit} className='space-y-6'>
             <div>
               <label className='mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300'>
@@ -183,7 +184,6 @@ const SupportTicket = memo(() => {
             </div>
           </form>
         </div>
-      </div>
     </div>
   );
 });

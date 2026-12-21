@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import projectService from '../../../services/projectService';
 import { useAuth } from '../../../hooks/useAuth';
+import PageHeader from '../../common/PageHeader';
 import {
   Card,
   Badge,
@@ -103,26 +104,37 @@ const ProjectDetails = () => {
 
   return (
     <div className='space-y-6 pt-0 pb-6 animate-fade-in'>
-      {/* Top Navigation */}
-      <div className='flex items-center justify-between'>
-        <button
-          onClick={() => navigate('/projects')}
-          className='flex items-center gap-2 text-xs font-bold text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 dark:text-indigo-400 transition-colors'
-        >
-          <ChevronLeft size={16} /> Back to Catalog
-        </button>
-
-        {user?.role === 'admin' && (
-          <SecondaryButton
-            icon={Edit}
-            onClick={() =>
-              navigate(`/projects/${project._id || project.id}/edit`)
-            }
-          >
-            Edit Project
-          </SecondaryButton>
-        )}
-      </div>
+      <PageHeader
+        title={project.title || 'Project Details'}
+        subtitle={
+          [project.code, project.department, project.projectType]
+            .filter(Boolean)
+            .join(' • ') || 'View project overview, team, progress, and reviews'
+        }
+        icon={FolderKanban}
+        badge={`${project.progress || 0}% Complete`}
+        variant='compact'
+        actions={
+          <>
+            <SecondaryButton
+              icon={ChevronLeft}
+              onClick={() => navigate('/projects')}
+            >
+              Back to Catalog
+            </SecondaryButton>
+            {user?.role === 'admin' && (
+              <PrimaryButton
+                icon={Edit}
+                onClick={() =>
+                  navigate(`/projects/${project._id || project.id}/edit`)
+                }
+              >
+                Edit Project
+              </PrimaryButton>
+            )}
+          </>
+        }
+      />
 
       {/* Hero Header Card */}
       <Card className='space-y-4 !p-6'>

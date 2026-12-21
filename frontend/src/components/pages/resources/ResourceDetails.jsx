@@ -19,6 +19,7 @@ import resourceService from '../../../services/resourceService';
 import { PreviewModal, EditModal } from './ResourceModals';
 
 import { useAuth } from '../../../hooks/useAuth';
+import PageHeader from '../../common/PageHeader';
 
 const ResourceDetails = memo(() => {
   const { id } = useParams();
@@ -121,31 +122,41 @@ const ResourceDetails = memo(() => {
 
   return (
     <div className='pt-0 pb-6 space-y-6 animate-fade-in'>
-      {/* Top Header */}
-      <div className='flex items-center justify-between'>
-        <button
-          onClick={() => navigate('/resources')}
-          className='flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600  dark:hover:text-indigo-400 transition-colors'
-        >
-          <ArrowLeft size={16} /> Back to Resource Browser
-        </button>
-        {isAdmin && (
-          <div className='flex items-center gap-2'>
+      <PageHeader
+        title={title || 'Resource Details'}
+        subtitle={`${category} • ${fileSize} • ${downloads} downloads`}
+        icon={FileText}
+        variant='compact'
+        actions={
+          <>
             <button
-              onClick={() => setIsEditOpen(true)}
-              className='flex items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 dark:bg-slate-800 dark:border-slate-600   transition-colors'
+              type='button'
+              onClick={() => navigate('/resources')}
+              className='flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors'
             >
-              <Edit size={14} /> Edit
+              <ArrowLeft size={14} /> Back
             </button>
-            <button
-              onClick={handleDelete}
-              className='flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-400 transition-colors'
-            >
-              <Trash2 size={14} /> Delete
-            </button>
-          </div>
-        )}
-      </div>
+            {isAdmin && (
+              <>
+                <button
+                  type='button'
+                  onClick={() => setIsEditOpen(true)}
+                  className='flex items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 dark:bg-slate-800 dark:border-slate-600 transition-colors'
+                >
+                  <Edit size={14} /> Edit
+                </button>
+                <button
+                  type='button'
+                  onClick={handleDelete}
+                  className='flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-400 transition-colors'
+                >
+                  <Trash2 size={14} /> Delete
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       <div className='grid grid-cols-1 gap-6 lg:grid-cols-3'>
         {/* Left 2 Columns */}

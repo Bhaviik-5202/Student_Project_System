@@ -914,6 +914,27 @@
     flex-shrink: 0;
   }
 
+  .sps-page-header .sps-ph-nav-btns {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.375rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sps-page-header .sps-ph-nav-btns button {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sps-page-header .sps-ph-nav-btns button svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
   /* Toast notifications: above bottom nav */
   [class*='toaster'],
   [class*='Toaster'],

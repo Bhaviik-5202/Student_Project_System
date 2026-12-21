@@ -1,5 +1,7 @@
-import React from 'react';
-import { FolderKanban } from 'lucide-react';
+import React, { useState } from 'react';
+import { FolderKanban, LayoutGrid } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { useMobileMenu } from '../../context/MobileMenuContext';
 
 const BADGE_CONFIGS = {
   info: {
@@ -82,6 +84,22 @@ export const PageHeader = ({
   // Determine effective variant (small prop takes precedence over variant)
   const effectiveVariant = small ? 'small' : variant;
   const styles = VARIANT_STYLES[effectiveVariant] || VARIANT_STYLES.default;
+  const { user } = useAuth();
+  const {
+    isOpen: isAllMenusOpen,
+    openAllMenus,
+    isProfileDrawerOpen,
+    openProfileDrawer,
+  } = useMobileMenu();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+
+  const userInitials = (() => {
+    if (!user?.name) return 'U';
+    const parts = user.name.trim().split(/\s+/);
+    return (parts[0][0] + (parts[1] ? parts[1][0] : ''))
+      .toUpperCase()
+      .slice(0, 2);
+  })();
 
   const subContent = subtitle || description;
   const displayBadgeText =
@@ -190,6 +208,41 @@ export const PageHeader = ({
             </p>
           )}
         </div>
+
+        {/* Mobile-only compact navigation controls (All Menus + Profile) */}
+        {user && (
+          <div className='sps-ph-nav-btns flex md:hidden items-center gap-1.5 shrink-0'>
+            <button
+              type='button'
+              onClick={() => openAllMenus()}
+              aria-label='Open All Menus'
+              aria-expanded={isAllMenusOpen}
+              className='no-touch-target flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-100/90 bg-indigo-50 text-indigo-600 transition-transform active:scale-90 dark:border-indigo-500/25 dark:bg-indigo-500/15 dark:text-indigo-300'
+            >
+              <LayoutGrid className='h-4 w-4 stroke-[2.2]' aria-hidden='true' />
+            </button>
+            <button
+              type='button'
+              onClick={openProfileDrawer}
+              aria-label='Open Profile Menu'
+              aria-expanded={isProfileDrawerOpen}
+              className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 transition-transform active:scale-90 dark:ring-slate-700'
+            >
+              {user?.avatar && failedAvatarUrl !== user.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user?.name || 'User avatar'}
+                  onError={() => setFailedAvatarUrl(user.avatar)}
+                  className='h-full w-full object-cover'
+                />
+              ) : (
+                <span className='flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-extrabold text-white'>
+                  {userInitials}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {actions && (

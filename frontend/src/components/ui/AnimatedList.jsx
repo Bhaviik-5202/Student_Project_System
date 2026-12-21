@@ -1,6 +1,44 @@
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { AnimatePresence, motion } from 'motion/react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Loader2,
+  XCircle,
+} from 'lucide-react';
+
+/**
+ * Shared Notification Center visual metadata (colors, labels, icons).
+ * Used across NotificationsPage, CustomToaster, and NotificationMenu so all
+ * notifications share one consistent visual design.
+ */
+export const getNotificationVisualMeta = (type) => {
+  switch ((type || '').toLowerCase()) {
+    case 'success':
+      return { color: '#00C9A7', label: 'Success', Icon: CheckCircle2 };
+    case 'warning':
+      return { color: '#FFB800', label: 'Warning', Icon: AlertTriangle };
+    case 'error':
+    case 'danger':
+    case 'alert':
+      return { color: '#FF3D71', label: 'Alert', Icon: XCircle };
+    case 'loading':
+      return {
+        color: '#6366F1',
+        label: 'Loading',
+        Icon: Loader2,
+        spin: true,
+      };
+    case 'info':
+    case 'blank':
+    case '':
+      return { color: '#1E86FF', label: 'Info', Icon: Info };
+    default:
+      return { color: '#1E86FF', label: type || 'System', Icon: Info };
+  }
+};
 
 /**
  * AnimatedListItem
@@ -78,7 +116,7 @@ AnimatedList.propTypes = {
 
 /**
  * NotificationCard
- * Glassmorphic light/dark notification card matching the AnimatedList style.
+ * Glassmorphic light/dark notification card matching the Notification Center style.
  */
 export const NotificationCard = memo(
   ({
@@ -89,6 +127,9 @@ export const NotificationCard = memo(
     time = 'Just now',
     unread = false,
     fullWidth = false,
+    clampDescription = true,
+    compact = false,
+    hoverScale = true,
     onClick,
     actions,
     className = '',
@@ -98,15 +139,19 @@ export const NotificationCard = memo(
         onClick={onClick}
         className={`relative mx-auto min-h-fit w-full ${
           fullWidth ? 'max-w-full' : 'max-w-[400px]'
-        } ${
-          onClick ? 'cursor-pointer' : ''
-        } overflow-hidden rounded-2xl p-4 transition-all duration-200 ease-in-out hover:scale-[1.02] bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.04),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)] transform-gpu dark:bg-slate-900/60 dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)] dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] ${
+        } ${onClick ? 'cursor-pointer' : ''} overflow-hidden rounded-2xl ${
+          compact ? 'p-3' : 'p-4'
+        } transition-all duration-200 ease-in-out ${
+          hoverScale ? 'hover:scale-[1.02]' : ''
+        } bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.04),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)] transform-gpu dark:bg-slate-900/60 dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)] dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] ${
           unread ? 'ring-1 ring-blue-500/35 dark:ring-blue-400/35' : ''
         } ${className}`.trim()}
       >
         <div className='flex flex-row items-center gap-3'>
           <div
-            className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm'
+            className={`flex ${
+              compact ? 'h-9 w-9 rounded-xl' : 'h-10 w-10 rounded-2xl'
+            } shrink-0 items-center justify-center text-white shadow-sm`}
             style={{ backgroundColor: color }}
           >
             <span className='flex items-center justify-center text-lg'>
@@ -126,7 +171,11 @@ export const NotificationCard = memo(
               )}
             </figcaption>
             {description && (
-              <p className='mt-0.5 line-clamp-2 text-[13px] font-normal leading-snug text-slate-600 dark:text-white/60'>
+              <p
+                className={`mt-0.5 ${
+                  clampDescription ? 'line-clamp-2' : 'break-words'
+                } text-[13px] font-normal leading-snug text-slate-600 dark:text-white/60`}
+              >
                 {description}
               </p>
             )}
@@ -145,12 +194,15 @@ NotificationCard.displayName = 'NotificationCard';
 
 NotificationCard.propTypes = {
   name: PropTypes.string.isRequired,
-  description: PropTypes.string,
+  description: PropTypes.node,
   icon: PropTypes.node.isRequired,
   color: PropTypes.string,
   time: PropTypes.string,
   unread: PropTypes.bool,
   fullWidth: PropTypes.bool,
+  clampDescription: PropTypes.bool,
+  compact: PropTypes.bool,
+  hoverScale: PropTypes.bool,
   onClick: PropTypes.func,
   actions: PropTypes.node,
   className: PropTypes.string,

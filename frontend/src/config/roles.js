@@ -7,3 +7,21 @@ export const ROLE_COMBINATIONS = Object.freeze({
   FACULTY_STUDENT: ['faculty', 'student'],
   STAFF_ADMIN: ['admin', 'faculty'],
 });
+
+export const SUPER_ADMIN_EMAIL = 'er.bhavik5202@gmail.com';
+
+export const isAdminOrSuperAdmin = (user) => {
+  if (!user) return false;
+  const role = String(user.role || '')
+    .toLowerCase()
+    .trim();
+  const email = String(user.email || '')
+    .toLowerCase()
+    .trim();
+  return (
+    role === 'admin' ||
+    role === 'super_admin' ||
+    role === 'superadmin' ||
+    email === SUPER_ADMIN_EMAIL
+  );
+};
