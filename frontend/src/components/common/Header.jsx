@@ -388,9 +388,11 @@ const Header = memo(
     return (
       <>
         <header
-          className={`sticky md:relative top-0 z-[100] ${
-            isDashboardPage ? 'h-[68px]' : 'h-12'
-          } md:h-16 w-full transition-all duration-300 ${isScrolled
+          className={`${
+            isDashboardPage
+              ? 'sticky h-[68px]'
+              : 'hidden md:block'
+          } md:relative top-0 z-[100] md:h-16 w-full transition-all duration-300 ${isScrolled
               ? 'bg-white/95 backdrop-blur-md shadow-sm dark:bg-slate-900/95'
               : 'bg-white border-b border-gray-200/70 md:border-gray-200/80 dark:bg-slate-900 dark:border-slate-800'
             }`}

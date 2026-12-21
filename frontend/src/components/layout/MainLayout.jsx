@@ -39,7 +39,9 @@ const MainLayout = () => {
         {/* Desktop Secondary Navigation Bar (hidden on mobile < 768px) */}
         <TopNav isScrolled={isScrolled} />
 
-        <div className='flex flex-1 mt-2 md:mt-6'>
+        <div
+          className={`flex flex-1 ${isDashboardPage ? 'mt-2' : 'mt-0'} md:mt-6`}
+        >
           <div className='relative flex w-full min-w-0 flex-1 flex-col'>
             {/* AnimatedBackground is lazy — Three.js loads after main UI is ready */}
             <Suspense fallback={null}>

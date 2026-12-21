@@ -33,8 +33,9 @@ const AnimatedCheck = () => (
 
 /**
  * Login Component
- * Minimal SaaS centered authentication screen in slate-navy, crisp white, and cobalt blue.
- * Preserves full auth flows, validation, Remember Me, OTP redirect, and hidden
+ * Minimal centered SaaS authentication screen in a refined light-black / charcoal theme
+ * with subtle cobalt-blue accents and flex-aligned inputs (zero icon/placeholder overlap).
+ * Preserves all auth flows, validation, Remember Me, OTP redirect, and hidden
  * Super Admin access (Ctrl + Shift + A or /super-admin/login).
  */
 const Login = memo(({ forceAdminMode = false }) => {
@@ -139,56 +140,71 @@ const Login = memo(({ forceAdminMode = false }) => {
   );
 
   return (
-    <div className='sps-login-page relative flex min-h-[100dvh] w-full flex-col bg-[#F8FAFC] text-[#0F172A] overflow-x-clip'>
+    <div className='sps-login-page relative flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-[#111214] text-[#F5F6F8]'>
       <style>{`
         .sps-login-page {
           font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+          color-scheme: dark;
         }
         .sps-login-grid {
           background-image:
-            linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+            linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
           background-size: 44px 44px;
         }
-        .sps-login-input {
-          width: 100% !important;
-          height: 48px !important;
-          min-height: 48px !important;
-          background: #F8FAFC !important;
-          border: 1px solid #E2E8F0 !important;
-          border-radius: 12px !important;
-          padding-top: 0 !important;
-          padding-bottom: 0 !important;
-          padding-left: 44px !important;
-          padding-right: 44px !important;
+        /* Flex container prevents leading/trailing icons from EVER overlapping text */
+        .sps-login-page .sps-login-field {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          height: 48px;
+          width: 100%;
+          padding: 0 14px;
+          border-radius: 12px;
+          background: #1E2026;
+          border: 1px solid #2E323B;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .sps-login-page .sps-login-field:hover {
+          border-color: #3E4452;
+        }
+        .sps-login-page .sps-login-field:focus-within {
+          background: #22252C;
+          border-color: #3B82F6;
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        /* High-specificity reset defeats mobile.css global input padding rules */
+        .sps-login-page input.sps-login-field-input {
+          flex: 1 1 0% !important;
+          min-width: 0 !important;
+          width: auto !important;
+          height: 100% !important;
+          min-height: 0 !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          border: none !important;
+          border-radius: 0 !important;
+          background: transparent !important;
+          box-shadow: none !important;
+          outline: none !important;
           font-size: 14.5px !important;
           font-weight: 500 !important;
-          color: #0F172A !important;
-          transition: all 0.2s ease !important;
-          outline: none !important;
-          box-shadow: none !important;
+          color: #F5F6F8 !important;
+          caret-color: #60A5FA !important;
         }
-        .sps-login-input::placeholder {
-          color: #94A3B8 !important;
+        .sps-login-page input.sps-login-field-input::placeholder {
+          color: #7C828E !important;
           font-weight: 400 !important;
         }
-        .sps-login-input:hover {
-          border-color: #CBD5E1 !important;
-          background: #FFFFFF !important;
+        .sps-login-page input.sps-login-field-input:-webkit-autofill,
+        .sps-login-page input.sps-login-field-input:-webkit-autofill:hover,
+        .sps-login-page input.sps-login-field-input:-webkit-autofill:focus {
+          -webkit-text-fill-color: #F5F6F8 !important;
+          -webkit-box-shadow: 0 0 0 1000px #1E2026 inset !important;
+          box-shadow: 0 0 0 1000px #1E2026 inset !important;
+          transition: background-color 5000s ease-in-out 0s !important;
         }
-        .sps-login-input:focus {
-          background: #FFFFFF !important;
-          border-color: #2563EB !important;
-          box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.14) !important;
-        }
-        .sps-login-input:-webkit-autofill,
-        .sps-login-input:-webkit-autofill:hover,
-        .sps-login-input:-webkit-autofill:focus {
-          -webkit-text-fill-color: #0F172A !important;
-          -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-          box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-        }
-        .sps-login-check {
+        .sps-login-page input.sps-login-check {
           appearance: none;
           -webkit-appearance: none;
           width: 18px !important;
@@ -196,40 +212,41 @@ const Login = memo(({ forceAdminMode = false }) => {
           min-width: 18px !important;
           min-height: 18px !important;
           padding: 0 !important;
+          margin: 0 !important;
           border-radius: 5px !important;
-          border: 1.5px solid #CBD5E1 !important;
-          background: #FFFFFF !important;
+          border: 1.5px solid #4B5160 !important;
+          background: #1E2026 !important;
           cursor: pointer;
           transition: all 0.16s ease;
         }
-        .sps-login-check:checked {
-          background: #2563EB !important;
-          border-color: #2563EB !important;
+        .sps-login-page input.sps-login-check:checked {
+          background: #3B82F6 !important;
+          border-color: #3B82F6 !important;
         }
-        .sps-login-title {
-          font-size: 1.65rem !important;
-          line-height: 1.2 !important;
+        .sps-login-page h1.sps-login-title {
+          font-size: 1.625rem !important;
+          line-height: 1.22 !important;
           letter-spacing: -0.025em !important;
         }
       `}</style>
 
-      {/* Subtle architectural grid & single cool blue glow */}
+      {/* Subtle grid & cool blue charcoal aura */}
       <div className='sps-login-grid pointer-events-none fixed inset-0' />
-      <div className='pointer-events-none fixed -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-blue-600/[0.07] blur-[110px]' />
+      <div className='pointer-events-none fixed -top-44 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-blue-500/[0.09] blur-[120px]' />
 
-      {/* Minimal Top Brand Bar */}
+      {/* Minimal Top Bar */}
       <header className='relative z-10 flex h-16 w-full items-center justify-between px-5 sm:px-8'>
         <Link
           to='/'
-          className='inline-flex items-center gap-2.5 text-[#0F172A] transition-opacity hover:opacity-80'
+          className='inline-flex items-center gap-2.5 text-[#F5F6F8] transition-opacity hover:opacity-85'
         >
           <span
-            className={`flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm ${
-              isAdminLoginMode ? 'bg-[#1E293B]' : 'bg-[#0F172A]'
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#1C1F26] shadow-sm ${
+              isAdminLoginMode ? 'text-amber-400' : 'text-blue-400'
             }`}
           >
             {isAdminLoginMode ? (
-              <Shield className='h-4.5 w-4.5 text-amber-400' />
+              <Shield className='h-4.5 w-4.5' />
             ) : (
               <GraduationCap className='h-4.5 w-4.5' />
             )}
@@ -242,7 +259,7 @@ const Login = memo(({ forceAdminMode = false }) => {
         {!isAdminLoginMode && (
           <Link
             to='/register'
-            className='hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-[13px] font-semibold text-slate-700 shadow-xs transition-all hover:border-blue-300 hover:text-blue-600'
+            className='hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#2E323B] bg-[#181A1F] px-4 py-1.5 text-[13px] font-semibold text-[#D6DAE2] transition-colors hover:border-blue-400/50 hover:text-white'
           >
             Create account
             <ArrowRight className='h-3.5 w-3.5' />
@@ -250,45 +267,45 @@ const Login = memo(({ forceAdminMode = false }) => {
         )}
       </header>
 
-      {/* Centered Minimal SaaS Card */}
+      {/* Centered Charcoal Card */}
       <main className='relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:py-12'>
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className='w-full max-w-[424px] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_20px_50px_-20px_rgba(15,23,42,0.12)]'
+          className='w-full max-w-[428px] overflow-hidden rounded-3xl border border-[#272A32] bg-[#181A1F] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]'
         >
-          {/* Thin top brand accent line */}
+          {/* Thin top accent bar */}
           <div
             className={`h-[3px] w-full ${
               isAdminLoginMode
-                ? 'bg-gradient-to-r from-slate-800 via-amber-500 to-slate-800'
-                : 'bg-gradient-to-r from-[#0F172A] via-[#2563EB] to-[#4F46E5]'
+                ? 'bg-gradient-to-r from-[#272A32] via-amber-400/90 to-[#272A32]'
+                : 'bg-gradient-to-r from-[#272A32] via-[#3B82F6] to-[#6366F1]'
             }`}
           />
 
           <div className='px-6 pb-8 pt-8 sm:px-9 sm:pt-9'>
-            {/* Eyebrow & Minimal Creative Heading */}
+            {/* Eyebrow & Minimal Heading */}
             <div className='mb-7'>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.1em] ${
                   isAdminLoginMode
-                    ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
-                    : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100'
+                    ? 'bg-amber-500/12 text-amber-300 ring-1 ring-inset ring-amber-400/25'
+                    : 'bg-blue-500/12 text-blue-300 ring-1 ring-inset ring-blue-400/25'
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    isAdminLoginMode ? 'bg-amber-500' : 'bg-blue-600'
+                    isAdminLoginMode ? 'bg-amber-400' : 'bg-blue-400'
                   }`}
                 />
                 {isAdminLoginMode ? 'Restricted Console' : 'Academic Workspace'}
               </span>
 
-              <h1 className='sps-login-title mt-3.5 font-bold text-[#0F172A]'>
+              <h1 className='sps-login-title mt-3.5 font-bold text-[#F5F6F8]'>
                 {isAdminLoginMode ? 'Administrator sign in' : 'Sign in to SPS'}
               </h1>
-              <p className='mt-1.5 text-[14px] text-slate-500 leading-relaxed'>
+              <p className='mt-1.5 text-[13.5px] leading-relaxed text-[#9CA3AF]'>
                 {isAdminLoginMode
                   ? 'Authorized personnel credentials required.'
                   : 'Access your projects, schedules, and faculty reviews.'}
@@ -304,26 +321,26 @@ const Login = memo(({ forceAdminMode = false }) => {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.2 }}
                   role='alert'
-                  className='mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-700'
+                  className='mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px] font-medium text-rose-300'
                 >
-                  <AlertCircle className='mt-0.5 h-4 w-4 shrink-0 text-rose-500' />
+                  <AlertCircle className='mt-0.5 h-4 w-4 shrink-0 text-rose-400' />
                   <span>{error}</span>
                 </motion.div>
               )}
             </AnimatePresence>
 
             <form onSubmit={handleSubmit} noValidate className='space-y-4'>
-              {/* Email */}
+              {/* Email Field (Flex row — zero overlap) */}
               <div className='space-y-1.5'>
                 <label
                   htmlFor='login-email'
-                  className='block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-slate-600'
+                  className='block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#A1A6B0]'
                 >
                   Email address
                 </label>
-                <div className='relative flex items-center'>
+                <div className='sps-login-field'>
                   <Mail
-                    className='pointer-events-none absolute left-3.5 h-4.5 w-4.5 text-slate-400'
+                    className='h-[18px] w-[18px] shrink-0 text-[#7C828E]'
                     aria-hidden='true'
                   />
                   <input
@@ -337,30 +354,30 @@ const Login = memo(({ forceAdminMode = false }) => {
                       if (error) setError('');
                     }}
                     placeholder='you@university.edu'
-                    className='sps-login-input'
+                    className='sps-login-field-input'
                   />
                 </div>
               </div>
 
-              {/* Password */}
+              {/* Password Field (Flex row — zero overlap) */}
               <div className='space-y-1.5'>
-                <div className='flex items-center justify-between'>
+                <div className='flex items-center justify-between gap-2'>
                   <label
                     htmlFor='login-password'
-                    className='block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-slate-600'
+                    className='block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#A1A6B0]'
                   >
                     Password
                   </label>
                   <Link
                     to='/forgot-password'
-                    className='text-[12.5px] font-semibold text-blue-600 transition-colors hover:text-blue-700 hover:underline'
+                    className='text-[12.5px] font-semibold text-blue-400 transition-colors hover:text-blue-300 hover:underline'
                   >
                     Forgot password?
                   </Link>
                 </div>
-                <div className='relative flex items-center'>
+                <div className='sps-login-field'>
                   <Lock
-                    className='pointer-events-none absolute left-3.5 h-4.5 w-4.5 text-slate-400'
+                    className='h-[18px] w-[18px] shrink-0 text-[#7C828E]'
                     aria-hidden='true'
                   />
                   <input
@@ -374,18 +391,18 @@ const Login = memo(({ forceAdminMode = false }) => {
                       if (error) setError('');
                     }}
                     placeholder='Enter your password'
-                    className='sps-login-input'
+                    className='sps-login-field-input'
                   />
                   <button
                     type='button'
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className='no-touch-target absolute right-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700'
+                    className='no-touch-target -mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#7C828E] transition-colors hover:bg-white/5 hover:text-[#F5F6F8]'
                   >
                     {showPassword ? (
-                      <EyeOff className='h-4.5 w-4.5' />
+                      <EyeOff className='h-[18px] w-[18px]' />
                     ) : (
-                      <Eye className='h-4.5 w-4.5' />
+                      <Eye className='h-[18px] w-[18px]' />
                     )}
                   </button>
                 </div>
@@ -395,7 +412,7 @@ const Login = memo(({ forceAdminMode = false }) => {
               <div className='pt-1'>
                 <label
                   htmlFor='remember-me'
-                  className='inline-flex cursor-pointer select-none items-center gap-2.5 text-[13px] font-medium text-slate-600'
+                  className='inline-flex cursor-pointer select-none items-center gap-2.5 text-[13px] font-medium text-[#A1A6B0]'
                 >
                   <span className='relative inline-flex h-[18px] w-[18px] items-center justify-center'>
                     <input
@@ -422,11 +439,7 @@ const Login = memo(({ forceAdminMode = false }) => {
                 type='submit'
                 disabled={submitState !== 'idle'}
                 whileTap={submitState === 'idle' ? { scale: 0.985 } : undefined}
-                className={`no-touch-target mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[14.5px] font-semibold text-white shadow-sm transition-all disabled:opacity-90 ${
-                  isAdminLoginMode
-                    ? 'bg-[#0F172A] hover:bg-[#1E293B]'
-                    : 'bg-[#0F172A] hover:bg-[#2563EB]'
-                }`}
+                className='no-touch-target mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#3B82F6] text-[14.5px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(59,130,246,0.55)] transition-all hover:bg-[#2563EB] disabled:opacity-85'
               >
                 <AnimatePresence mode='wait'>
                   {submitState === 'loading' ? (
@@ -469,12 +482,12 @@ const Login = memo(({ forceAdminMode = false }) => {
 
             {/* Footer Link */}
             {!isAdminLoginMode && (
-              <div className='mt-7 border-t border-slate-100 pt-5 text-center'>
-                <p className='text-[13px] text-slate-500'>
+              <div className='mt-7 border-t border-[#272A32] pt-5 text-center'>
+                <p className='text-[13px] text-[#8E94A0]'>
                   New to SPS?{' '}
                   <Link
                     to='/register'
-                    className='font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8] hover:underline'
+                    className='font-semibold text-blue-400 transition-colors hover:text-blue-300 hover:underline'
                   >
                     Create a student account
                   </Link>
@@ -485,7 +498,7 @@ const Login = memo(({ forceAdminMode = false }) => {
         </motion.div>
       </main>
 
-      <footer className='relative z-10 pb-6 text-center text-[12px] text-slate-400'>
+      <footer className='relative z-10 pb-6 text-center text-[12px] text-[#606672]'>
         &copy; {new Date().getFullYear()} Student Project System
       </footer>
     </div>

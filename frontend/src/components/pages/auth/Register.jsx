@@ -60,9 +60,10 @@ const ONBOARDING_STEPS = [
 
 /**
  * Register Component
- * Editorial split-panel onboarding page in midnight-navy, crisp white, and indigo-violet accents.
- * Visually distinct from the centered minimal Login screen while preserving every field,
- * live academic-options API fetch, password strength checker, validation, and OTP redirect.
+ * Light-black / charcoal editorial split-panel onboarding page with indigo accents.
+ * Visually distinct from the centered minimal Login screen while sharing the cohesive
+ * dark charcoal auth aesthetic. Preserves all fields, academic-options API fetch,
+ * password strength checker, validation, and OTP redirect.
  */
 const Register = memo(() => {
   const [formData, setFormData] = useState({
@@ -77,7 +78,9 @@ const Register = memo(() => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [academicOptions, setAcademicOptions] = useState(DEFAULT_ACADEMIC_OPTIONS);
+  const [academicOptions, setAcademicOptions] = useState(
+    DEFAULT_ACADEMIC_OPTIONS
+  );
   const [optionsLoading, setOptionsLoading] = useState(false);
 
   const { register, isLoading: loading } = useAuth();
@@ -136,9 +139,9 @@ const Register = memo(() => {
 
   const strengthColor = useMemo(() => {
     if (passwordStrength === 1) return 'bg-rose-500';
-    if (passwordStrength === 2) return 'bg-amber-500';
-    if (passwordStrength === 3) return 'bg-[#4F46E5]';
-    return 'bg-slate-200';
+    if (passwordStrength === 2) return 'bg-amber-400';
+    if (passwordStrength === 3) return 'bg-indigo-500';
+    return 'bg-[#2E323B]';
   }, [passwordStrength]);
 
   const strengthText = useMemo(() => {
@@ -218,77 +221,119 @@ const Register = memo(() => {
   );
 
   return (
-    <div className='sps-register-page grid min-h-[100dvh] w-full grid-cols-1 bg-white text-[#0F172A] lg:grid-cols-12'>
+    <div className='sps-register-page grid min-h-[100dvh] w-full grid-cols-1 bg-[#111214] text-[#F5F6F8] lg:grid-cols-12'>
       <style>{`
         .sps-register-page {
           font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+          color-scheme: dark;
         }
         .sps-reg-panel-grid {
           background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+            linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
           background-size: 40px 40px;
         }
-        .sps-reg-input,
-        .sps-reg-select {
+        /* High-specificity dark charcoal inputs override mobile.css cleanly */
+        .sps-register-page input.sps-reg-input,
+        .sps-register-page select.sps-reg-select {
           width: 100% !important;
           height: 46px !important;
           min-height: 46px !important;
-          background: #FFFFFF !important;
-          border: 1px solid #E2E8F0 !important;
+          background: #1E2026 !important;
+          border: 1px solid #2E323B !important;
           border-radius: 12px !important;
-          padding-top: 0 !important;
-          padding-bottom: 0 !important;
-          padding-left: 14px !important;
-          padding-right: 14px !important;
+          padding: 0 14px !important;
           font-size: 14px !important;
           font-weight: 500 !important;
-          color: #0F172A !important;
+          color: #F5F6F8 !important;
           outline: none !important;
-          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-          transition: all 0.18s ease !important;
+          box-shadow: none !important;
+          transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
         }
-        .sps-reg-select {
+        .sps-register-page select.sps-reg-select {
           appearance: none !important;
           -webkit-appearance: none !important;
           padding-right: 38px !important;
           cursor: pointer;
         }
-        .sps-reg-pw {
-          padding-right: 42px !important;
+        .sps-register-page select.sps-reg-select option {
+          background: #181A1F;
+          color: #F5F6F8;
         }
-        .sps-reg-input::placeholder {
-          color: #94A3B8 !important;
+        .sps-register-page input.sps-reg-input::placeholder {
+          color: #7C828E !important;
           font-weight: 400 !important;
         }
-        .sps-reg-input:hover,
-        .sps-reg-select:hover {
-          border-color: #CBD5E1 !important;
+        .sps-register-page input.sps-reg-input:hover,
+        .sps-register-page select.sps-reg-select:hover {
+          border-color: #3E4452 !important;
         }
-        .sps-reg-input:focus,
-        .sps-reg-select:focus {
-          border-color: #4F46E5 !important;
-          box-shadow: 0 0 0 3.5px rgba(79, 70, 229, 0.14) !important;
+        .sps-register-page input.sps-reg-input:focus,
+        .sps-register-page select.sps-reg-select:focus {
+          background: #22252C !important;
+          border-color: #6366F1 !important;
+          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2) !important;
         }
-        .sps-reg-input:-webkit-autofill,
-        .sps-reg-input:-webkit-autofill:hover,
-        .sps-reg-input:-webkit-autofill:focus {
-          -webkit-text-fill-color: #0F172A !important;
-          -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-          box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+        /* Flex wrapper for password fields avoids any icon/text collision */
+        .sps-register-page .sps-reg-pw-box {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          height: 46px;
+          width: 100%;
+          padding: 0 8px 0 14px;
+          border-radius: 12px;
+          background: #1E2026;
+          border: 1px solid #2E323B;
+          transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
         }
-        .sps-reg-heading {
-          font-size: 1.55rem !important;
-          line-height: 1.22 !important;
+        .sps-register-page .sps-reg-pw-box:hover {
+          border-color: #3E4452;
+        }
+        .sps-register-page .sps-reg-pw-box:focus-within {
+          background: #22252C;
+          border-color: #6366F1;
+          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        .sps-register-page input.sps-reg-pw-input {
+          flex: 1 1 0% !important;
+          min-width: 0 !important;
+          width: auto !important;
+          height: 100% !important;
+          min-height: 0 !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          border: none !important;
+          border-radius: 0 !important;
+          background: transparent !important;
+          box-shadow: none !important;
+          outline: none !important;
+          font-size: 14px !important;
+          font-weight: 500 !important;
+          color: #F5F6F8 !important;
+        }
+        .sps-register-page input.sps-reg-pw-input::placeholder {
+          color: #7C828E !important;
+          font-weight: 400 !important;
+        }
+        .sps-register-page input.sps-reg-input:-webkit-autofill,
+        .sps-register-page input.sps-reg-pw-input:-webkit-autofill {
+          -webkit-text-fill-color: #F5F6F8 !important;
+          -webkit-box-shadow: 0 0 0 1000px #1E2026 inset !important;
+          box-shadow: 0 0 0 1000px #1E2026 inset !important;
+        }
+        .sps-register-page h1.sps-reg-heading {
+          font-size: 1.52rem !important;
+          line-height: 1.24 !important;
           letter-spacing: -0.025em !important;
         }
       `}</style>
 
-      {/* LEFT EDITORIAL ONBOARDING PANEL (Midnight Navy + Subtle Indigo/Violet Aura) */}
-      <aside className='relative flex flex-col justify-between overflow-hidden bg-[#0B1221] px-6 py-7 text-white lg:col-span-5 lg:px-12 lg:py-12 xl:px-14'>
-        <div className='sps-reg-panel-grid pointer-events-none absolute inset-0 opacity-70' />
-        <div className='pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-500/20 blur-[95px]' />
-        <div className='pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-violet-500/15 blur-[95px]' />
+      {/* LEFT EDITORIAL ONBOARDING PANEL (Deep Charcoal #0C0D10 + Subtle Indigo Aura) */}
+      <aside className='relative flex flex-col justify-between overflow-hidden border-b border-[#242730] bg-[#0C0D10] px-6 py-7 text-[#F5F6F8] lg:col-span-5 lg:border-b-0 lg:border-r lg:px-12 lg:py-12 xl:px-14'>
+        <div className='sps-reg-panel-grid pointer-events-none absolute inset-0 opacity-80' />
+        <div className='pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-500/18 blur-[100px]' />
+        <div className='pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-violet-500/12 blur-[100px]' />
 
         {/* Brand */}
         <div className='relative z-10 flex items-center justify-between'>
@@ -296,17 +341,17 @@ const Register = memo(() => {
             to='/'
             className='inline-flex items-center gap-2.5 transition-opacity hover:opacity-90'
           >
-            <span className='flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 ring-1 ring-inset ring-indigo-400/30'>
+            <span className='flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/15 text-indigo-300'>
               <GraduationCap className='h-5 w-5' />
             </span>
-            <span className='text-[15px] font-bold tracking-tight text-white'>
+            <span className='text-[15px] font-bold tracking-tight text-[#F5F6F8]'>
               SPS Onboarding
             </span>
           </Link>
 
           <Link
             to='/login'
-            className='rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[12px] font-semibold text-slate-200 transition-colors hover:bg-white/10 lg:hidden'
+            className='rounded-full border border-[#2E323B] bg-[#181A1F] px-3.5 py-1.5 text-[12px] font-semibold text-[#D6DAE2] transition-colors hover:border-indigo-400/50 hover:text-white lg:hidden'
           >
             Sign in
           </Link>
@@ -322,33 +367,33 @@ const Register = memo(() => {
           <span className='inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-indigo-300 ring-1 ring-inset ring-indigo-400/25'>
             Student Registration
           </span>
-          <h2 className='mt-4 text-[24px] font-bold leading-[1.2] tracking-[-0.025em] text-white lg:text-[34px]'>
+          <h2 className='mt-4 text-[24px] font-bold leading-[1.2] tracking-[-0.025em] text-[#F5F6F8] lg:text-[34px]'>
             Start building your academic journey.
           </h2>
-          <p className='mt-3 max-w-sm text-[13.5px] leading-relaxed text-slate-400 lg:text-[14.5px]'>
+          <p className='mt-3 max-w-sm text-[13.5px] leading-relaxed text-[#9CA3AF] lg:text-[14.5px]'>
             One structured workspace for project teams, milestone tracking,
             faculty reviews, and final submissions.
           </p>
 
-          {/* 3-Step Onboarding Rail (Desktop & Tablet) */}
+          {/* 3-Step Onboarding Rail (Desktop) */}
           <div className='mt-9 hidden space-y-5 lg:block'>
             {ONBOARDING_STEPS.map((step, idx) => {
               const Icon = step.icon;
               return (
                 <div key={step.title} className='flex items-start gap-4'>
                   <div className='relative flex flex-col items-center'>
-                    <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-indigo-300 ring-1 ring-inset ring-white/10'>
+                    <div className='flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#181A1F] text-indigo-300'>
                       <Icon className='h-4.5 w-4.5' />
                     </div>
                     {idx < ONBOARDING_STEPS.length - 1 && (
-                      <div className='mt-2 h-6 w-px bg-white/12' />
+                      <div className='mt-2 h-6 w-px bg-[#272A32]' />
                     )}
                   </div>
                   <div className='pt-0.5'>
-                    <p className='text-[13.5px] font-semibold text-white'>
+                    <p className='text-[13.5px] font-semibold text-[#F5F6F8]'>
                       {step.title}
                     </p>
-                    <p className='mt-0.5 text-[12.5px] leading-relaxed text-slate-400'>
+                    <p className='mt-0.5 text-[12.5px] leading-relaxed text-[#8E94A0]'>
                       {step.desc}
                     </p>
                   </div>
@@ -359,8 +404,8 @@ const Register = memo(() => {
         </motion.div>
 
         {/* Bottom Switch Hint (Desktop) */}
-        <div className='relative z-10 hidden items-center justify-between border-t border-white/10 pt-6 lg:flex'>
-          <span className='inline-flex items-center gap-2 text-[12px] text-slate-400'>
+        <div className='relative z-10 hidden items-center justify-between border-t border-[#242730] pt-6 lg:flex'>
+          <span className='inline-flex items-center gap-2 text-[12px] text-[#8E94A0]'>
             <ShieldCheck className='h-4 w-4 text-indigo-400' />
             Verified email onboarding
           </span>
@@ -373,19 +418,19 @@ const Register = memo(() => {
         </div>
       </aside>
 
-      {/* RIGHT SPACIOUS REGISTRATION FORM PANEL */}
-      <main className='flex flex-1 items-center justify-center bg-[#F8FAFC] px-4 py-8 sm:px-8 lg:col-span-7 lg:px-14 lg:py-12'>
+      {/* RIGHT CHARCOAL REGISTRATION FORM PANEL */}
+      <main className='flex flex-1 items-center justify-center bg-[#111214] px-4 py-8 sm:px-8 lg:col-span-7 lg:px-14 lg:py-12'>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-          className='w-full max-w-[540px] rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_14px_40px_-20px_rgba(15,23,42,0.08)] sm:p-9'
+          className='w-full max-w-[540px] rounded-3xl border border-[#272A32] bg-[#181A1F] p-6 shadow-[0_24px_60px_-22px_rgba(0,0,0,0.65)] sm:p-9'
         >
           <div className='mb-7'>
-            <h1 className='sps-reg-heading font-bold text-[#0F172A]'>
+            <h1 className='sps-reg-heading font-bold text-[#F5F6F8]'>
               Create your student account
             </h1>
-            <p className='mt-1.5 text-[13.5px] text-slate-500'>
+            <p className='mt-1.5 text-[13.5px] text-[#9CA3AF]'>
               Complete your profile details below. We will email a 6-digit OTP
               to verify your address.
             </p>
@@ -395,22 +440,22 @@ const Register = memo(() => {
             {/* Section 01: Personal Identity */}
             <div className='space-y-4'>
               <div className='flex items-center gap-2.5'>
-                <span className='flex h-5 w-5 items-center justify-center rounded-md bg-indigo-50 text-[10.5px] font-bold text-indigo-600'>
+                <span className='flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/15 text-[10.5px] font-bold text-indigo-300'>
                   1
                 </span>
-                <span className='text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500'>
+                <span className='text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#9CA3AF]'>
                   Personal Details
                 </span>
-                <div className='h-px flex-1 bg-slate-100' />
+                <div className='h-px flex-1 bg-[#272A32]' />
               </div>
 
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
                   <label
                     htmlFor='reg-name'
-                    className='block text-[12px] font-semibold text-slate-700'
+                    className='block text-[12px] font-semibold text-[#C6CAD2]'
                   >
-                    Full Name <span className='text-rose-500'>*</span>
+                    Full Name <span className='text-rose-400'>*</span>
                   </label>
                   <input
                     id='reg-name'
@@ -427,9 +472,9 @@ const Register = memo(() => {
                 <div className='space-y-1.5'>
                   <label
                     htmlFor='reg-email'
-                    className='block text-[12px] font-semibold text-slate-700'
+                    className='block text-[12px] font-semibold text-[#C6CAD2]'
                   >
-                    Email Address <span className='text-rose-500'>*</span>
+                    Email Address <span className='text-rose-400'>*</span>
                   </label>
                   <input
                     id='reg-email'
@@ -449,26 +494,26 @@ const Register = memo(() => {
             {formData.role === 'student' && (
               <div className='space-y-4'>
                 <div className='flex items-center gap-2.5'>
-                  <span className='flex h-5 w-5 items-center justify-center rounded-md bg-indigo-50 text-[10.5px] font-bold text-indigo-600'>
+                  <span className='flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/15 text-[10.5px] font-bold text-indigo-300'>
                     2
                   </span>
-                  <span className='text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500'>
+                  <span className='text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#9CA3AF]'>
                     Academic Profile
                   </span>
                   {optionsLoading && (
-                    <span className='text-[11px] font-medium text-indigo-500'>
+                    <span className='text-[11px] font-medium text-indigo-300'>
                       Syncing...
                     </span>
                   )}
-                  <div className='h-px flex-1 bg-slate-100' />
+                  <div className='h-px flex-1 bg-[#272A32]' />
                 </div>
 
                 <div className='space-y-1.5'>
                   <label
                     htmlFor='reg-department'
-                    className='block text-[12px] font-semibold text-slate-700'
+                    className='block text-[12px] font-semibold text-[#C6CAD2]'
                   >
-                    Department <span className='text-rose-500'>*</span>
+                    Department <span className='text-rose-400'>*</span>
                   </label>
                   <div className='relative'>
                     <select
@@ -486,7 +531,7 @@ const Register = memo(() => {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
+                    <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C828E]' />
                   </div>
                 </div>
 
@@ -494,9 +539,9 @@ const Register = memo(() => {
                   <div className='space-y-1.5'>
                     <label
                       htmlFor='reg-semester'
-                      className='block text-[12px] font-semibold text-slate-700'
+                      className='block text-[12px] font-semibold text-[#C6CAD2]'
                     >
-                      Semester <span className='text-rose-500'>*</span>
+                      Semester <span className='text-rose-400'>*</span>
                     </label>
                     <div className='relative'>
                       <select
@@ -514,16 +559,16 @@ const Register = memo(() => {
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
+                      <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C828E]' />
                     </div>
                   </div>
 
                   <div className='space-y-1.5'>
                     <label
                       htmlFor='reg-academicYear'
-                      className='block text-[12px] font-semibold text-slate-700'
+                      className='block text-[12px] font-semibold text-[#C6CAD2]'
                     >
-                      Academic Year <span className='text-rose-500'>*</span>
+                      Academic Year <span className='text-rose-400'>*</span>
                     </label>
                     <div className='relative'>
                       <select
@@ -541,7 +586,7 @@ const Register = memo(() => {
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
+                      <ChevronDown className='pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C828E]' />
                     </div>
                   </div>
                 </div>
@@ -551,24 +596,24 @@ const Register = memo(() => {
             {/* Section 03: Security */}
             <div className='space-y-4'>
               <div className='flex items-center gap-2.5'>
-                <span className='flex h-5 w-5 items-center justify-center rounded-md bg-indigo-50 text-[10.5px] font-bold text-indigo-600'>
+                <span className='flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/15 text-[10.5px] font-bold text-indigo-300'>
                   3
                 </span>
-                <span className='text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500'>
+                <span className='text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#9CA3AF]'>
                   Account Security
                 </span>
-                <div className='h-px flex-1 bg-slate-100' />
+                <div className='h-px flex-1 bg-[#272A32]' />
               </div>
 
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
                   <label
                     htmlFor='reg-password'
-                    className='block text-[12px] font-semibold text-slate-700'
+                    className='block text-[12px] font-semibold text-[#C6CAD2]'
                   >
-                    Password <span className='text-rose-500'>*</span>
+                    Password <span className='text-rose-400'>*</span>
                   </label>
-                  <div className='relative flex items-center'>
+                  <div className='sps-reg-pw-box'>
                     <input
                       id='reg-password'
                       name='password'
@@ -577,7 +622,7 @@ const Register = memo(() => {
                       value={formData.password}
                       onChange={handleChange}
                       placeholder='Create password'
-                      className='sps-reg-input sps-reg-pw'
+                      className='sps-reg-pw-input'
                     />
                     <button
                       type='button'
@@ -585,7 +630,7 @@ const Register = memo(() => {
                       aria-label={
                         showPassword ? 'Hide password' : 'Show password'
                       }
-                      className='no-touch-target absolute right-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700'
+                      className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#7C828E] transition-colors hover:bg-white/5 hover:text-[#F5F6F8]'
                     >
                       {showPassword ? (
                         <EyeOff className='h-4 w-4' />
@@ -599,11 +644,11 @@ const Register = memo(() => {
                 <div className='space-y-1.5'>
                   <label
                     htmlFor='reg-confirm-password'
-                    className='block text-[12px] font-semibold text-slate-700'
+                    className='block text-[12px] font-semibold text-[#C6CAD2]'
                   >
-                    Confirm Password <span className='text-rose-500'>*</span>
+                    Confirm Password <span className='text-rose-400'>*</span>
                   </label>
-                  <div className='relative flex items-center'>
+                  <div className='sps-reg-pw-box'>
                     <input
                       id='reg-confirm-password'
                       name='confirmPassword'
@@ -612,7 +657,7 @@ const Register = memo(() => {
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       placeholder='Repeat password'
-                      className='sps-reg-input sps-reg-pw'
+                      className='sps-reg-pw-input'
                     />
                     <button
                       type='button'
@@ -620,7 +665,7 @@ const Register = memo(() => {
                       aria-label={
                         showConfirmPassword ? 'Hide password' : 'Show password'
                       }
-                      className='no-touch-target absolute right-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700'
+                      className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#7C828E] transition-colors hover:bg-white/5 hover:text-[#F5F6F8]'
                     >
                       {showConfirmPassword ? (
                         <EyeOff className='h-4 w-4' />
@@ -632,7 +677,7 @@ const Register = memo(() => {
                 </div>
               </div>
 
-              {/* Password Strength Meter (Indigo/Amber/Rose — no green primary) */}
+              {/* Password Strength Meter (Indigo / Amber / Rose — zero green) */}
               <AnimatePresence>
                 {formData.password && (
                   <motion.div
@@ -642,16 +687,16 @@ const Register = memo(() => {
                     transition={{ duration: 0.2 }}
                     className='overflow-hidden'
                   >
-                    <div className='rounded-xl border border-slate-100 bg-slate-50/80 p-3 space-y-2'>
+                    <div className='space-y-2 rounded-xl border border-[#272A32] bg-[#14161A] p-3'>
                       <div className='flex items-center justify-between text-[11px] font-semibold'>
-                        <span className='text-slate-500'>Password strength</span>
+                        <span className='text-[#9CA3AF]'>Password strength</span>
                         <span
                           className={
                             passwordStrength === 3
-                              ? 'text-[#4F46E5]'
+                              ? 'text-indigo-300'
                               : passwordStrength === 2
-                                ? 'text-amber-600'
-                                : 'text-rose-600'
+                                ? 'text-amber-300'
+                                : 'text-rose-300'
                           }
                         >
                           {strengthText}
@@ -664,15 +709,17 @@ const Register = memo(() => {
                             className={`h-full flex-1 rounded-full transition-colors duration-300 ${
                               passwordStrength >= i
                                 ? strengthColor
-                                : 'bg-slate-200'
+                                : 'bg-[#2A2E38]'
                             }`}
                           />
                         ))}
                       </div>
-                      <div className='flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-slate-400'>
+                      <div className='flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-[#7C828E]'>
                         <span
                           className={
-                            passwordChecks.length ? 'text-indigo-600 font-semibold' : ''
+                            passwordChecks.length
+                              ? 'font-semibold text-indigo-300'
+                              : ''
                           }
                         >
                           • 8+ characters
@@ -680,7 +727,7 @@ const Register = memo(() => {
                         <span
                           className={
                             passwordChecks.uppercase && passwordChecks.lowercase
-                              ? 'text-indigo-600 font-semibold'
+                              ? 'font-semibold text-indigo-300'
                               : ''
                           }
                         >
@@ -689,7 +736,7 @@ const Register = memo(() => {
                         <span
                           className={
                             passwordChecks.number && passwordChecks.special
-                              ? 'text-indigo-600 font-semibold'
+                              ? 'font-semibold text-indigo-300'
                               : ''
                           }
                         >
@@ -707,7 +754,7 @@ const Register = memo(() => {
               type='submit'
               disabled={loading}
               whileTap={!loading ? { scale: 0.985 } : undefined}
-              className='no-touch-target flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#4F46E5] text-[14.5px] font-semibold text-white shadow-sm shadow-indigo-500/20 transition-all hover:bg-[#4338CA] disabled:opacity-60'
+              className='no-touch-target flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#6366F1] text-[14.5px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(99,102,241,0.5)] transition-all hover:bg-[#4F46E5] disabled:opacity-60'
             >
               {loading ? (
                 <>
@@ -723,11 +770,11 @@ const Register = memo(() => {
             </motion.button>
           </form>
 
-          <p className='mt-6 text-center text-[13px] text-slate-500'>
+          <p className='mt-6 text-center text-[13px] text-[#8E94A0]'>
             Already have an account?{' '}
             <Link
               to='/login'
-              className='font-semibold text-[#4F46E5] transition-colors hover:text-[#3730A3] hover:underline'
+              className='font-semibold text-indigo-300 transition-colors hover:text-indigo-200 hover:underline'
             >
               Sign in
             </Link>
