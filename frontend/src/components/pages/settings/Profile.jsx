@@ -21,6 +21,7 @@ import {
   X,
   CalendarDays,
   FileText,
+  Trash2,
 } from 'lucide-react';
 
 /**
@@ -73,6 +74,8 @@ const Profile = memo(() => {
   }, []);
 
   const [formData, setFormData] = useState(() => buildFormData(user));
+  const [avatarError, setAvatarError] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
 
   const [securityData, setSecurityData] = useState({
     currentPassword: '',
@@ -114,9 +117,40 @@ const Profile = memo(() => {
         return;
       }
       const imageUrl = URL.createObjectURL(file);
+      setAvatarError(false);
       setFormData((prev) => ({ ...prev, avatar: imageUrl, avatarFile: file }));
     }
   }, []);
+
+  const handleRemoveAvatar = useCallback(async () => {
+    if (!formData.avatar) return;
+    // If only a local unsaved preview was chosen, clear it immediately
+    if (formData.avatarFile && !user?.avatar) {
+      setAvatarError(false);
+      setFormData((prev) => ({ ...prev, avatar: null, avatarFile: null }));
+      toast.success('Profile photo reset to default icon');
+      return;
+    }
+
+    setRemovingAvatar(true);
+    try {
+      const data = new FormData();
+      data.append('avatar', '');
+      const res = await updateProfile(data);
+      if (res?.success) {
+        setAvatarError(false);
+        setFormData((prev) => ({ ...prev, avatar: null, avatarFile: null }));
+        toast.success('Profile photo removed');
+      } else {
+        toast.error(res?.message || 'Failed to remove profile photo');
+      }
+    } catch (error) {
+      console.error('Remove avatar failed:', error);
+      toast.error('Failed to remove profile photo');
+    } finally {
+      setRemovingAvatar(false);
+    }
+  }, [formData.avatar, formData.avatarFile, user?.avatar, updateProfile]);
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -126,7 +160,11 @@ const Profile = memo(() => {
     Object.keys(formData).forEach((key) => {
       if (key === 'avatarFile') {
         if (formData[key]) data.append('avatar', formData[key]);
-      } else if (key !== 'avatar') {
+      } else if (key === 'avatar') {
+        if (formData.avatar === null && !formData.avatarFile) {
+          data.append('avatar', '');
+        }
+      } else {
         data.append(key, formData[key]);
       }
     });
@@ -180,6 +218,7 @@ const Profile = memo(() => {
     if (user) {
       setFormData(buildFormData(user));
     }
+    setAvatarError(false);
     setIsEditing(false);
   }, [user, buildFormData]);
 
@@ -197,14 +236,6 @@ const Profile = memo(() => {
     student:
       'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
   };
-
-  const initials = (() => {
-    if (!user?.name) return 'U';
-    const parts = user.name.trim().split(/\s+/);
-    return (parts[0][0] + (parts[1] ? parts[1][0] : ''))
-      .toUpperCase()
-      .slice(0, 2);
-  })();
 
   const inputBase =
     'w-full rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none transition-all duration-200';
@@ -286,50 +317,78 @@ const Profile = memo(() => {
               <div className='relative -mt-10 mb-3 flex items-end justify-between gap-3 sm:-mt-12'>
                 <div className='relative'>
                   <div className='h-20 w-20 overflow-hidden rounded-2xl border-4 border-white bg-gradient-to-br from-blue-600 to-indigo-600 shadow-lg dark:border-slate-900 sm:h-24 sm:w-24'>
-                    {formData.avatar ? (
+                    {formData.avatar && !avatarError ? (
                       <img
                         src={formData.avatar}
                         alt={formData.name || user.name}
+                        onError={() => setAvatarError(true)}
                         className='h-full w-full object-cover'
                       />
                     ) : (
-                      <div className='flex h-full w-full items-center justify-center text-2xl font-extrabold text-white'>
-                        {initials}
+                      <div className='flex h-full w-full items-center justify-center text-white/95'>
+                        <User
+                          className='h-10 w-10 sm:h-12 sm:w-12'
+                          strokeWidth={1.75}
+                          aria-hidden='true'
+                        />
                       </div>
                     )}
                   </div>
                   {isEditing && (
-                    <label className='no-touch-target absolute -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 shadow-md transition-transform active:scale-90 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300'>
-                      <Camera className='h-4 w-4' aria-hidden='true' />
-                      <input
-                        type='file'
-                        className='hidden'
-                        accept='image/*'
-                        onChange={handleFileChange}
-                      />
-                    </label>
+                    <div className='absolute -bottom-1 -right-1 flex items-center gap-1'>
+                      <label
+                        title='Change profile photo'
+                        className='no-touch-target flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 shadow-md transition-transform active:scale-90 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300'
+                      >
+                        <Camera className='h-4 w-4' aria-hidden='true' />
+                        <input
+                          type='file'
+                          className='hidden'
+                          accept='image/*'
+                          onChange={handleFileChange}
+                        />
+                      </label>
+                    </div>
                   )}
                 </div>
 
-                {!isEditing ? (
-                  <button
-                    type='button'
-                    onClick={() => setIsEditing(true)}
-                    className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 transition-all active:scale-95 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25'
-                  >
-                    <Edit3 className='h-3.5 w-3.5' aria-hidden='true' />
-                    Edit
-                  </button>
-                ) : (
-                  <button
-                    type='button'
-                    onClick={handleCancel}
-                    className='no-touch-target inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-all active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  >
-                    <X className='h-3.5 w-3.5' aria-hidden='true' />
-                    Cancel
-                  </button>
-                )}
+                <div className='flex items-center gap-2'>
+                  {formData.avatar && !avatarError && (
+                    <button
+                      type='button'
+                      onClick={handleRemoveAvatar}
+                      disabled={removingAvatar}
+                      aria-label='Remove profile photo'
+                      className='no-touch-target inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 transition-colors active:bg-rose-100 disabled:opacity-60 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400'
+                    >
+                      {removingAvatar ? (
+                        <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                      ) : (
+                        <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
+                      )}
+                      Remove
+                    </button>
+                  )}
+                  {!isEditing ? (
+                    <button
+                      type='button'
+                      onClick={() => setIsEditing(true)}
+                      className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 transition-all active:scale-95 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25'
+                    >
+                      <Edit3 className='h-3.5 w-3.5' aria-hidden='true' />
+                      Edit
+                    </button>
+                  ) : (
+                    <button
+                      type='button'
+                      onClick={handleCancel}
+                      className='no-touch-target inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-all active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    >
+                      <X className='h-3.5 w-3.5' aria-hidden='true' />
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
 
               <h2 className='truncate text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl'>

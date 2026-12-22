@@ -183,21 +183,16 @@ const StudentSelector = ({
         </div>
       )}
 
-      {/* Search Bar (flex-row — zero icon overlap on mobile) */}
-      <div className='flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 transition-all focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-800/70 dark:focus-within:bg-slate-900'>
-        <Search className='h-4 w-4 shrink-0 text-slate-400' aria-hidden='true' />
+      {/* Search Bar (single clean container, zero double box or overlap) */}
+      <div className='flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 transition-colors focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-800/80 dark:focus-within:border-indigo-400 dark:focus-within:bg-slate-900'>
+        <Search className='h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500' aria-hidden='true' />
         <input
-          type='text'
+          type='search'
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           placeholder={placeholder}
           disabled={disabled}
-          className='w-full min-w-0 bg-transparent text-sm font-medium text-slate-900 placeholder-slate-400 outline-none dark:text-white dark:placeholder-slate-500'
-          style={{
-            border: 'none',
-            minHeight: '42px',
-            padding: '0.5rem 0',
-          }}
+          className='sps-search-bare w-full min-w-0 flex-1 py-2 text-sm font-medium text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
         />
         {query && !disabled && (
           <button

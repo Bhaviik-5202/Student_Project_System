@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ThemeContext, THEMES, THEME_MODES } from './themeContextUtils';
+import { loadPreferences, applyPreferences } from '../utils/preferences';
 
 const THEME_STORAGE_KEY = 'app_theme_mode';
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
@@ -89,6 +90,8 @@ export const ThemeProvider = ({ children }) => {
       }
       root.setAttribute('data-theme', appliedTheme);
       root.setAttribute('data-theme-mode', themeMode);
+      root.style.colorScheme = appliedTheme;
+      applyPreferences(loadPreferences());
 
       const metaThemeColor = document.querySelector('meta[name="theme-color"]');
       if (metaThemeColor) {

@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 
 import { LOCAL_STORAGE_KEYS } from '../utils/constants';
 import authService from '../services/authService';
+import { loadPreferences, savePreferences } from '../utils/preferences';
 
 /**
  * Authentication Context for managing user sessions and permissions
@@ -379,6 +380,9 @@ export const AuthProvider = ({ children }) => {
             STORAGE_KEYS.USER,
             JSON.stringify(updatedUser)
           );
+          if (res.data) {
+            savePreferences({ ...loadPreferences(), ...res.data });
+          }
           toast.success('Settings updated successfully');
           return { success: true, settings: res.data };
         } else {

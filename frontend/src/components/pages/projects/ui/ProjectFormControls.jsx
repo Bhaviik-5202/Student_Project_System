@@ -70,17 +70,20 @@ export const SearchInput = ({
   ...props
 }) => {
   return (
-    <div className={`relative ${className}`}>
+    <div
+      className={`flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-indigo-400 ${className}`}
+    >
       <Search
         size={16}
-        className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400'
+        className='shrink-0 text-slate-400 dark:text-slate-500'
+        aria-hidden='true'
       />
       <input
-        type='text'
+        type='search'
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className='w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-xs font-medium text-gray-900 outline-none transition-all focus:border-indigo-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900 dark:focus:border-indigo-400'
+        className='sps-search-bare w-full min-w-0 flex-1 py-2 text-sm font-medium text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
         {...props}
       />
     </div>

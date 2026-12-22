@@ -139,24 +139,23 @@ const HelpCenter = memo(() => {
 
       {/* Search Bar */}
       <div className='max-w-xl'>
-        <div className='flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900'>
-          <Search size={17} className='shrink-0 text-slate-400' />
+        <div className='flex min-h-[44px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs transition-colors focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-indigo-400'>
+          <Search size={17} className='shrink-0 text-slate-400 dark:text-slate-500' aria-hidden='true' />
           <input
-            type='text'
+            type='search'
             placeholder='Search help topics...'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className='w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none dark:text-white'
-            style={{ border: 'none', minHeight: '42px', padding: '0.625rem 0' }}
+            className='sps-search-bare w-full min-w-0 flex-1 py-2.5 text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
           />
           {searchTerm && (
             <button
               type='button'
               aria-label='Clear search'
               onClick={() => setSearchTerm('')}
-              className='no-touch-target text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+              className='no-touch-target flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200'
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           )}
         </div>

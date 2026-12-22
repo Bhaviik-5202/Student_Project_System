@@ -30,9 +30,9 @@
   }
 
   /* GLOBAL FIX: Ensure all search inputs have enough left padding to clear icons */
-  input[type='text'][placeholder*='Search']:not(.all-menus-search),
-  input[type='search']:not(.all-menus-search),
-  input[placeholder*='search' i]:not(.all-menus-search),
+  input[type='text'][placeholder*='Search']:not(.all-menus-search):not(.sps-search-bare),
+  input[type='search']:not(.all-menus-search):not(.sps-search-bare),
+  input[placeholder*='search' i]:not(.all-menus-search):not(.sps-search-bare),
   .relative>input.pl-8,
   .relative>input.pl-9,
   .relative>input.pl-10 {
@@ -275,10 +275,10 @@
   .input,
   .theme-input,
   .theme-select,
-  input[type='text'],
+  input[type='text']:not(.sps-search-bare):not(.all-menus-search),
   input[type='email'],
   input[type='password'],
-  input[type='search']:not(.all-menus-search),
+  input[type='search']:not(.all-menus-search):not(.sps-search-bare),
   input[type='tel'],
   input[type='url'],
   input[type='number'],
@@ -936,12 +936,20 @@
     margin-top: 0 !important;
   }
 
-  .sps-page-header .sps-ph-actions > div {
+  .sps-page-header .sps-ph-actions > div:not(.hidden) {
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     gap: 0.375rem !important;
     width: 100%;
+  }
+
+  .sps-page-header .sps-ph-actions:has(> div.hidden:only-child) {
+    display: none !important;
+  }
+
+  .sps-page-header .sps-ph-actions > div.hidden {
+    display: none !important;
   }
 
   .sps-page-header .sps-ph-actions button,
@@ -1169,23 +1177,34 @@
   }
 
   /* ------------------------------------------------------------------------
-     24. MINIMAL MOBILE SKELETON LOADER & CONTENT REVEAL (Mobile Only)
+     24. LIGHTWEIGHT 3D ICON LOADER & CONTENT REVEAL (Mobile Only)
      ------------------------------------------------------------------------ */
+  @keyframes sps-mini-3d-float {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) rotateX(6deg) rotateY(-5deg) scale(1);
+    }
+    50% {
+      transform: translate3d(0, -5px, 0) rotateX(2deg) rotateY(5deg) scale(1.03);
+    }
+  }
+
+  @keyframes sps-mini-3d-shadow {
+    0%, 100% {
+      transform: scaleX(1);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scaleX(0.76);
+      opacity: 0.35;
+    }
+  }
+
   @keyframes sps-progress-slide {
     0% {
       transform: translate3d(-100%, 0, 0);
     }
     100% {
       transform: translate3d(260%, 0, 0);
-    }
-  }
-
-  @keyframes sps-skel-sweep {
-    0% {
-      transform: translate3d(-100%, 0, 0);
-    }
-    100% {
-      transform: translate3d(100%, 0, 0);
     }
   }
 
@@ -1204,64 +1223,58 @@
     animation: sps-content-reveal 180ms ease-out both;
   }
 
+  .sps-mini-3d-stage {
+    perspective: 420px;
+  }
+
+  .sps-mini-3d-icon {
+    background: linear-gradient(145deg, #2563eb 0%, #4f46e5 100%);
+    box-shadow:
+      0 4px 0 #1e3a8a,
+      0 10px 18px -6px rgba(37, 99, 235, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    animation: sps-mini-3d-float 2.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .dark .sps-mini-3d-icon {
+    background: linear-gradient(145deg, #3b82f6 0%, #6366f1 100%);
+    box-shadow:
+      0 4px 0 #1e1b4b,
+      0 10px 20px -6px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  .sps-mini-3d-shadow {
+    animation: sps-mini-3d-shadow 2.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
   .sps-thin-progress-track {
     position: relative;
     overflow: hidden;
-    height: 2.5px;
+    height: 2px;
     border-radius: 9999px;
-    background-color: rgba(203, 213, 225, 0.55);
+    background-color: rgba(203, 213, 225, 0.65);
   }
 
   .dark .sps-thin-progress-track {
-    background-color: rgba(51, 65, 85, 0.65);
+    background-color: rgba(51, 65, 85, 0.75);
   }
 
   .sps-thin-progress-bar {
     position: absolute;
     inset-block: 0;
     left: 0;
-    width: 38%;
+    width: 40%;
     border-radius: 9999px;
-    background: linear-gradient(90deg, rgba(79, 70, 229, 0.15) 0%, #4f46e5 45%, #2563eb 75%, rgba(37, 99, 235, 0.15) 100%);
-    animation: sps-progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
+    animation: sps-progress-slide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     will-change: transform;
   }
 
   .dark .sps-thin-progress-bar {
-    background: linear-gradient(90deg, rgba(129, 140, 248, 0.15) 0%, #818cf8 45%, #60a5fa 75%, rgba(96, 165, 250, 0.15) 100%);
-  }
-
-  .sps-skel {
-    position: relative;
-    overflow: hidden;
-    background-color: #e6ecf4;
-  }
-
-  .dark .sps-skel {
-    background-color: #1e293b;
-  }
-
-  .sps-skel::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.68) 50%,
-      transparent 100%
-    );
-    animation: sps-skel-sweep 1.55s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  .dark .sps-skel::after {
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.065) 50%,
-      transparent 100%
-    );
+    background: linear-gradient(90deg, #60a5fa 0%, #818cf8 100%);
   }
 
   /* Smooth transition from loading state to actual page content on mobile */
@@ -1272,8 +1285,9 @@
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .sps-mini-3d-icon,
+  .sps-mini-3d-shadow,
   .sps-thin-progress-bar,
-  .sps-skel::after,
   .sps-loader-root,
   .animate-fade-in,
   #main-content > div {

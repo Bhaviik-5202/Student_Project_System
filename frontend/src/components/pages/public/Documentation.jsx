@@ -200,14 +200,14 @@ const Documentation = () => {
       <div className='grid grid-cols-1 lg:grid-cols-4 gap-8'>
         {/* Sidebar Navigation (horizontal pills on mobile, vertical list on desktop) */}
         <div className='space-y-3 lg:space-y-4 lg:col-span-1'>
-          <div className='relative'>
-            <Search className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4' />
+          <div className='flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-indigo-400'>
+            <Search className='h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500' aria-hidden='true' />
             <input
-              type='text'
+              type='search'
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder='Search docs...'
-              className='w-full pl-10 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500'
+              className='sps-search-bare w-full min-w-0 flex-1 py-2 text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
             />
           </div>
 

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, LogOut, Search, SearchX, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useMobileMenu } from '../../context/MobileMenuContext';
-import { getMobileMenuSections } from '../../config/mobileMenus';
+import { getMobileMenuSections, MENU_TONES } from '../../config/mobileMenus';
 
 const AUTH_ROUTES = [
   '/',
@@ -62,22 +62,6 @@ const TACTILE_STYLE = `
     box-shadow: 0 1px 0 #0F172A, 0 3px 8px -3px rgba(0, 0, 0, 0.45);
   }
 
-  .sps-3d-logout {
-    box-shadow: 0 5px 0 #FECDD3, 0 12px 22px -10px rgba(225, 29, 72, 0.22);
-    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
-  }
-  .sps-3d-logout:active {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 #FECDD3, 0 4px 10px -4px rgba(225, 29, 72, 0.18);
-  }
-  .dark .sps-3d-logout {
-    box-shadow: 0 5px 0 #4C0519, 0 12px 22px -10px rgba(0, 0, 0, 0.6);
-  }
-  .dark .sps-3d-logout:active {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 #4C0519, 0 4px 10px -4px rgba(0, 0, 0, 0.45);
-  }
-
   .sps-3d-search {
     box-shadow: 0 4px 18px -8px rgba(37, 99, 235, 0.14);
   }
@@ -88,14 +72,12 @@ const TACTILE_STYLE = `
   @media (prefers-reduced-motion: reduce) {
     .sps-3d-tile,
     .sps-3d-hero-active,
-    .sps-3d-back,
-    .sps-3d-logout {
+    .sps-3d-back {
       transition: none !important;
     }
     .sps-3d-tile:active,
     .sps-3d-hero-active:active,
-    .sps-3d-back:active,
-    .sps-3d-logout:active {
+    .sps-3d-back:active {
       transform: none !important;
     }
   }
@@ -403,13 +385,13 @@ const AllMenusModal = memo(() => {
                           </div>
                         </div>
                         <div
-                          className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${
+                          className={`relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
                             isDashboardActive
                               ? 'bg-white/18 text-white ring-1 ring-white/25'
-                              : 'border border-slate-200/80 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                              : `${MENU_TONES.blue.tile}`
                           }`}
                         >
-                          <dashboardItem.icon className='h-5 w-5 stroke-[1.9]' />
+                          <dashboardItem.icon className='h-6 w-6 stroke-[2]' />
                         </div>
                       </motion.button>
                     )}
@@ -419,6 +401,7 @@ const AllMenusModal = memo(() => {
                       <div className='grid grid-cols-4 gap-2 pt-0.5'>
                         {otherWorkspaceItems.map((item, idx) => {
                           const Icon = item.icon;
+                          const tone = MENU_TONES[item.tone] || MENU_TONES.blue;
                           const isActive = normalizedPath === item.path;
                           return (
                             <motion.button
@@ -427,23 +410,21 @@ const AllMenusModal = memo(() => {
                               onClick={() => handleSelect(item.path)}
                               aria-current={isActive ? 'page' : undefined}
                               {...cardMotion(0.04 + idx * 0.02)}
-                              className={`sps-3d-tile flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-2.5 text-center backdrop-blur-md ${
+                              className={`sps-3d-tile flex min-h-[98px] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-2.5 text-center backdrop-blur-md ${
                                 isActive
-                                  ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/18 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/20'
-                                  : 'border-white bg-white/70 dark:border-slate-700/70 dark:bg-slate-900/70'
+                                  ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/20 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/25'
+                                  : 'border-white bg-white/75 dark:border-slate-700/70 dark:bg-slate-900/75'
                               }`}
                             >
                               <div
-                                className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] border transition-colors ${
-                                  isActive
-                                    ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
-                                    : 'border-slate-200/75 bg-slate-100/90 text-slate-600 dark:border-slate-700/75 dark:bg-slate-800 dark:text-slate-300'
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${tone.tile} ${
+                                  isActive ? `ring-2 ${tone.ring}` : ''
                                 }`}
                               >
-                                <Icon className='h-[18px] w-[18px] stroke-[1.85]' />
+                                <Icon className='h-[22px] w-[22px] stroke-[2]' />
                               </div>
                               <span
-                                className={`line-clamp-2 w-full text-[10.5px] font-bold leading-[1.2] ${
+                                className={`line-clamp-2 w-full text-[11.5px] font-semibold leading-[1.2] ${
                                   isActive
                                     ? 'text-blue-700 dark:text-blue-300'
                                     : 'text-[#0F172A] dark:text-slate-100'
@@ -468,6 +449,8 @@ const AllMenusModal = memo(() => {
                           <div className='grid grid-cols-3 gap-2.5'>
                             {section.items.map((item, iIdx) => {
                               const Icon = item.icon;
+                              const tone =
+                                MENU_TONES[item.tone] || MENU_TONES.blue;
                               const isActive = normalizedPath === item.path;
                               return (
                                 <motion.button
@@ -478,23 +461,21 @@ const AllMenusModal = memo(() => {
                                   {...cardMotion(
                                     0.06 + Math.min(sIdx * 0.025 + iIdx * 0.01, 0.18)
                                   )}
-                                  className={`sps-3d-tile flex min-h-[104px] flex-col items-center justify-center gap-2.5 rounded-[20px] border px-2 py-3 text-center backdrop-blur-md ${
+                                  className={`sps-3d-tile flex min-h-[116px] flex-col items-center justify-center gap-2.5 rounded-[20px] border px-2 py-3 text-center backdrop-blur-md ${
                                     isActive
-                                      ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/18 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/20'
-                                      : 'border-white bg-white/70 dark:border-slate-700/70 dark:bg-slate-900/70'
+                                      ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/20 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/25'
+                                      : 'border-white bg-white/75 dark:border-slate-700/70 dark:bg-slate-900/75'
                                   }`}
                                 >
                                   <div
-                                    className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] border transition-colors ${
-                                      isActive
-                                        ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
-                                        : 'border-slate-200/75 bg-slate-100/90 text-slate-600 dark:border-slate-700/75 dark:bg-slate-800 dark:text-slate-300'
+                                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone.tile} ${
+                                      isActive ? `ring-2 ${tone.ring}` : ''
                                     }`}
                                   >
-                                    <Icon className='h-[18px] w-[18px] stroke-[1.85]' />
+                                    <Icon className='h-6 w-6 stroke-[2]' />
                                   </div>
                                   <span
-                                    className={`line-clamp-2 w-full text-[11.5px] font-bold leading-[1.22] ${
+                                    className={`line-clamp-2 w-full text-[13px] font-semibold leading-[1.25] ${
                                       isActive
                                         ? 'text-blue-700 dark:text-blue-300'
                                         : 'text-[#0F172A] dark:text-slate-100'
@@ -512,14 +493,14 @@ const AllMenusModal = memo(() => {
                   </>
                 )}
 
-                {/* 6. Sign Out Button */}
+                {/* 6. Simple Clean Sign Out Button */}
                 <div className='pt-3'>
                   <button
                     type='button'
                     onClick={handleLogout}
-                    className='sps-3d-logout flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[20px] border border-rose-200 bg-rose-50/85 px-4 py-3 text-[14px] font-extrabold text-rose-600 backdrop-blur-md dark:border-rose-900/60 dark:bg-rose-950/55 dark:text-rose-300'
+                    className='flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[14px] font-semibold text-rose-600 transition-colors active:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 dark:active:bg-rose-950/50'
                   >
-                    <LogOut className='h-[18px] w-[18px] stroke-[2.1]' />
+                    <LogOut className='h-[18px] w-[18px] stroke-[2]' />
                     Sign Out
                   </button>
                   <p className='mt-4 text-center text-[11px] font-semibold text-slate-500/80 dark:text-slate-500'>

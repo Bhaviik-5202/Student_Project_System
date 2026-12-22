@@ -179,17 +179,18 @@ const TutorialVideos = memo(() => {
         {/* Right Column - Video List */}
         <div className='lg:w-1/3'>
           <div className='mb-4'>
-            <div className='relative'>
+            <div className='flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-indigo-400'>
               <Search
-                className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500'
+                className='shrink-0 text-slate-400 dark:text-slate-500'
                 size={16}
+                aria-hidden='true'
               />
               <input
-                type='text'
+                type='search'
                 placeholder='Search tutorials...'
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className='w-full rounded-lg border border-gray-300 bg-white dark:bg-slate-900 py-2 pl-10 pr-4 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700  dark:focus:ring-blue-400'
+                className='sps-search-bare w-full min-w-0 flex-1 py-2 text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
               />
             </div>
           </div>

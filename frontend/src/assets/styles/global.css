@@ -65,6 +65,77 @@
   color-scheme: dark;
 }
 
+/* Global Font Size & Display Density Preferences (applied via data-* on <html>) */
+html[data-font-size='small'] {
+  font-size: 14.5px;
+}
+html[data-font-size='medium'] {
+  font-size: 16px;
+}
+html[data-font-size='large'] {
+  font-size: 17.5px;
+}
+
+html[data-density='compact'] #main-content {
+  --density-gap: 0.75rem;
+}
+html[data-density='compact'] #main-content .space-y-6 > :not(:last-child) {
+  margin-block-end: 0.875rem;
+}
+html[data-density='spacious'] #main-content .space-y-6 > :not(:last-child) {
+  margin-block-end: 2rem;
+}
+html[data-density='compact'] #main-content table th,
+html[data-density='compact'] #main-content table td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+html[data-density='spacious'] #main-content table th,
+html[data-density='spacious'] #main-content table td {
+  padding-top: 1.05rem;
+  padding-bottom: 1.05rem;
+}
+
+/* Consistent native select/option styling in Light & Dark Mode */
+.dark select,
+.dark select option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* Borderless inner search input for single-container flex search wrappers */
+input.sps-search-bare,
+input.all-menus-search {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+input.sps-search-bare:focus,
+input.all-menus-search:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+input.sps-search-bare::-webkit-search-decoration,
+input.sps-search-bare::-webkit-search-cancel-button,
+input.all-menus-search::-webkit-search-decoration,
+input.all-menus-search::-webkit-search-cancel-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+}
+
 /* Fix Native Date/Time Picker Icons */
 input[type='date'],
 input[type='time'] {
