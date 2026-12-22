@@ -298,8 +298,8 @@ const MobileDashboard = ({
 
     const formattedStatus = statsData.projectStatus
       ? String(statsData.projectStatus)
-          .replace(/_/g, ' ')
-          .replace(/\b\w/g, (l) => l.toUpperCase())
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (l) => l.toUpperCase())
       : 'Pending Allocation';
 
     return {
@@ -367,8 +367,8 @@ const MobileDashboard = ({
         className='pointer-events-none fixed inset-0 z-0 bg-[#F5F6FA] dark:bg-[#0B0F17] md:hidden'
       />
 
-      {/* 1. Signature Deep-Sapphire Command Hero Card (Greeting + Role + Embedded 3-KPI Strip) */}
-      <div className='relative z-10 pt-0.5' style={{ perspective: '1000px' }}>
+      {/* 1. Signature Frosted-Glass 3D Command Hero Card (Greeting + Role + Embedded 3-KPI Strip) */}
+      <div className='relative z-10 pt-0.5' style={{ perspective: '900px' }}>
         <motion.div
           initial={{ opacity: 0, y: 14, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -382,54 +382,41 @@ const MobileDashboard = ({
             if (touch) updateHeroTilt(touch.clientX, touch.clientY, e.currentTarget);
           }}
           onTouchEnd={resetHeroTilt}
+          onTouchCancel={resetHeroTilt}
           style={{
             rotateX,
             rotateY,
             transformStyle: 'preserve-3d',
             willChange: 'transform',
+            touchAction: 'pan-y',
           }}
-          className='relative rounded-[26px] bg-gradient-to-br from-[#0F172A] via-[#1E2952] to-[#1D4ED8] p-4 text-white shadow-[0_20px_42px_-18px_rgba(30,64,175,0.58),inset_0_1px_0_rgba(255,255,255,0.22)] ring-1 ring-white/15 dark:from-[#0B1120] dark:via-[#172146] dark:to-[#1E3A8A] dark:shadow-[0_22px_48px_-18px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.16)]'
+          className='relative rounded-[28px] border border-white/80 bg-white/60 p-4 text-slate-900 shadow-[0_8px_0_-3px_rgba(147,167,214,0.45),0_28px_44px_-20px_rgba(37,61,140,0.45),inset_0_1px_0_#fff] backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/70 dark:text-white dark:shadow-[0_8px_0_-3px_rgba(30,41,82,0.9),0_28px_44px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]'
         >
-          {/* Clipped liquid-glow layer inside card */}
+          {/* Colour behind the glass, clipped to the card */}
           <div
             aria-hidden='true'
-            className='pointer-events-none absolute inset-0 overflow-hidden rounded-[26px]'
+            className='pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]'
           >
-            <motion.div
-              animate={{ x: [0, 22, 0], y: [0, -14, 0] }}
-              transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-              className='absolute -right-12 -top-12 h-44 w-44 rounded-full bg-sky-400/28 blur-3xl'
-            />
-            <motion.div
-              animate={{ x: [0, -18, 0], y: [0, 12, 0] }}
-              transition={{
-                duration: 11,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: 0.8,
-              }}
-              className='absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-violet-500/28 blur-3xl'
-            />
-            <motion.div
-              className='absolute inset-0'
-              style={{ background: heroSheen }}
-            />
+            <div className='absolute -right-10 -top-14 h-48 w-48 rounded-full bg-blue-500/35 blur-3xl' />
+            <div className='absolute -left-14 top-16 h-40 w-40 rounded-full bg-cyan-300/40 blur-3xl dark:bg-cyan-500/20' />
+            <div className='absolute -bottom-16 right-6 h-44 w-44 rounded-full bg-indigo-400/35 blur-3xl' />
+            {/* Glass rings */}
+            <div className='absolute -right-16 -top-16 h-52 w-52 rounded-full border border-white/70 dark:border-white/10' />
+            <div className='absolute -right-8 -top-8 h-36 w-36 rounded-full border border-white/70 dark:border-white/10' />
+            <motion.div className='absolute inset-0' style={{ background: heroSheen }} />
           </div>
 
-          {/* Top Bar: Role Badge + Date + Glass Refresh */}
+          {/* Top bar: role, date, refresh */}
           <div
             className='relative z-10 flex items-center justify-between gap-2'
             style={{ transform: 'translateZ(18px)' }}
           >
-            <div className='flex min-w-0 items-center gap-2'>
-              <span className='inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur-md'>
-                <span className='relative flex h-2 w-2'>
-                  <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75' />
-                  <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-400' />
-                </span>
+            <div className='flex min-w-0 items-center gap-2.5'>
+              <span className='inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-white dark:text-slate-900'>
+                <span className='h-1.5 w-1.5 rounded-full bg-emerald-400' />
                 {roleBadge}
               </span>
-              <span className='truncate text-[11px] font-medium text-blue-100/80'>
+              <span className='truncate text-[11.5px] font-medium text-slate-600 dark:text-slate-300'>
                 {formattedDateLine}
               </span>
             </div>
@@ -440,7 +427,7 @@ const MobileDashboard = ({
               onClick={handleRefresh}
               disabled={isLoading}
               aria-label='Refresh Dashboard'
-              className='no-touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/12 text-white backdrop-blur-md transition-colors active:bg-white/25 disabled:opacity-50'
+              className='no-touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white bg-white/70 text-slate-700 shadow-[0_3px_0_rgba(148,163,184,0.35)] disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-white dark:shadow-none'
             >
               <RefreshCw
                 className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
@@ -449,70 +436,58 @@ const MobileDashboard = ({
             </motion.button>
           </div>
 
-          {/* Greeting + Name */}
-          <div
-            className='relative z-10 mt-4 flex items-center justify-between gap-3'
-            style={{ transform: 'translateZ(26px)' }}
-          >
-            <div className='min-w-0 flex-1'>
-              <p className='text-[11.5px] font-medium text-blue-100/85'>
-                {greetingLabel},
-              </p>
-              <h1 className='mobile-dash-heading mt-0.5 truncate font-extrabold tracking-tight text-white'>
-                {firstName} {lastName}
-              </h1>
-            </div>
-            <button
-              type='button'
-              onClick={() => navigate(spotlight.path)}
-              aria-label={spotlight.title}
-              className='no-touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-sky-200 backdrop-blur-md transition-transform active:scale-90'
-            >
-              <SpotlightIcon className='h-4.5 w-4.5' aria-hidden='true' />
-            </button>
+          {/* Greeting + name */}
+          <div className='relative z-10 mt-4' style={{ transform: 'translateZ(32px)' }}>
+            <p className='text-[12px] font-medium text-slate-600 dark:text-slate-300'>
+              {greetingLabel},
+            </p>
+            <h1 className='mobile-dash-heading mt-0.5 truncate font-extrabold tracking-tight text-slate-900 dark:text-white'>
+              {firstName} {lastName}
+            </h1>
           </div>
 
-          {/* Embedded Active Workspace Banner + 3-Column Live Metrics */}
+          {/* Raised metric tiles */}
           <div
-            className='relative z-10 mt-4 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.09] backdrop-blur-md'
-            style={{ transform: 'translateZ(20px)' }}
+            className='relative z-10 mt-4 grid grid-cols-3 gap-2'
+            style={{ transform: 'translateZ(24px)' }}
           >
+            {spotlight.metrics.map((m, idx) => (
+              <button
+                key={idx}
+                type='button'
+                onClick={m.onClick || (() => navigate(spotlight.path))}
+                className='no-touch-target flex min-w-0 flex-col items-start rounded-2xl border border-white bg-white/65 px-3 py-2.5 text-left shadow-[0_4px_0_rgba(148,163,184,0.3),0_10px_18px_-10px_rgba(30,58,138,0.35)] backdrop-blur-md transition-transform active:translate-y-1 active:shadow-none dark:border-white/10 dark:bg-white/[0.08] dark:shadow-[0_4px_0_rgba(0,0,0,0.35)]'
+              >
+                <span className='text-[22px] font-extrabold leading-none tabular-nums'>
+                  {m.value}
+                </span>
+                <span className='mt-1.5 w-full truncate text-[11px] font-medium capitalize text-slate-600 dark:text-slate-300'>
+                  {String(m.label).toLowerCase()}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Workspace action */}
+          <div className='relative z-10 mt-4' style={{ transform: 'translateZ(28px)' }}>
             <button
               type='button'
               onClick={() => navigate(spotlight.path)}
-              className='flex w-full items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5 text-left transition-colors active:bg-white/10'
+              className='flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#4338CA] p-3 text-left text-white shadow-[0_5px_0_#1E2A6E,0_14px_22px_-12px_rgba(29,78,216,0.8),inset_0_1px_0_rgba(255,255,255,0.3)] transition-all active:translate-y-1 active:shadow-[0_1px_0_#1E2A6E]'
             >
-              <div className='min-w-0 flex-1'>
-                <p className='truncate text-[12.5px] font-bold text-white'>
+              <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15'>
+                <SpotlightIcon className='h-5 w-5' aria-hidden='true' />
+              </span>
+              <span className='min-w-0 flex-1'>
+                <span className='block truncate text-[13px] font-bold'>
                   {spotlight.title}
-                </p>
-                <p className='truncate text-[10.5px] font-medium text-blue-100/75'>
+                </span>
+                <span className='block truncate text-[11px] font-medium text-blue-100'>
                   {spotlight.subtitle}
-                </p>
-              </div>
-              <ArrowUpRight
-                className='h-4 w-4 shrink-0 text-sky-200'
-                aria-hidden='true'
-              />
+                </span>
+              </span>
+              <ArrowUpRight className='h-4 w-4 shrink-0' aria-hidden='true' />
             </button>
-
-            <div className='grid grid-cols-3 divide-x divide-white/12 py-2.5'>
-              {spotlight.metrics.map((m, idx) => (
-                <button
-                  key={idx}
-                  type='button'
-                  onClick={m.onClick || (() => navigate(spotlight.path))}
-                  className='no-touch-target flex flex-col items-center justify-center px-2 py-0.5 text-center transition-opacity active:opacity-75'
-                >
-                  <span className='font-mono text-[17px] font-extrabold leading-none tabular-nums text-white'>
-                    {m.value}
-                  </span>
-                  <span className='mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-100/75'>
-                    {m.label}
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
         </motion.div>
       </div>
