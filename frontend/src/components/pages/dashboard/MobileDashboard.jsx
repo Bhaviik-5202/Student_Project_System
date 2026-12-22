@@ -115,45 +115,29 @@ MobileAlerts.propTypes = {
   navigate: PropTypes.func.isRequired,
 };
 
-// 4 distinct soft light gradient card surfaces paired with vibrant gradient icon badges
-const QUICK_CARD_THEMES = {
-  blue: {
-    card: 'bg-gradient-to-br from-blue-50/95 via-white/90 to-sky-100/75 dark:from-blue-500/18 dark:via-slate-900/75 dark:to-sky-900/20',
-    icon: 'bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_6px_14px_-4px_rgba(37,99,235,0.48)]',
-    arrow: 'bg-blue-100/80 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300',
+// 4 clearly distinct flat light pastel backgrounds (Light & Dark modes)
+const QUICK_CARD_PALETTE = [
+  {
+    card: 'border-sky-200/80 bg-[#EFF6FF] active:bg-sky-100/80 dark:border-sky-500/25 dark:bg-sky-500/12 dark:active:bg-sky-500/20',
+    icon: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+    arrow: 'text-sky-500 dark:text-sky-300',
   },
-  emerald: {
-    card: 'bg-gradient-to-br from-emerald-50/95 via-white/90 to-teal-100/70 dark:from-emerald-500/18 dark:via-slate-900/75 dark:to-teal-900/20',
-    icon: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.48)]',
-    arrow:
-      'bg-emerald-100/80 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300',
+  {
+    card: 'border-emerald-200/80 bg-[#ECFDF5] active:bg-emerald-100/80 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:active:bg-emerald-500/20',
+    icon: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+    arrow: 'text-emerald-500 dark:text-emerald-300',
   },
-  amber: {
-    card: 'bg-gradient-to-br from-amber-50/95 via-white/90 to-orange-100/70 dark:from-amber-500/18 dark:via-slate-900/75 dark:to-orange-900/20',
-    icon: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-[0_6px_14px_-4px_rgba(245,158,11,0.48)]',
-    arrow:
-      'bg-amber-100/80 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300',
+  {
+    card: 'border-amber-200/80 bg-[#FFFBEB] active:bg-amber-100/80 dark:border-amber-500/25 dark:bg-amber-500/12 dark:active:bg-amber-500/20',
+    icon: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+    arrow: 'text-amber-500 dark:text-amber-300',
   },
-  rose: {
-    card: 'bg-gradient-to-br from-rose-50/95 via-white/90 to-pink-100/70 dark:from-rose-500/18 dark:via-slate-900/75 dark:to-pink-900/20',
-    icon: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-[0_6px_14px_-4px_rgba(244,63,94,0.48)]',
-    arrow: 'bg-rose-100/80 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300',
+  {
+    card: 'border-violet-200/80 bg-[#F5F3FF] active:bg-violet-100/80 dark:border-violet-500/25 dark:bg-violet-500/12 dark:active:bg-violet-500/20',
+    icon: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+    arrow: 'text-violet-500 dark:text-violet-300',
   },
-  purple: {
-    card: 'bg-gradient-to-br from-purple-50/95 via-white/90 to-violet-100/70 dark:from-purple-500/18 dark:via-slate-900/75 dark:to-violet-900/20',
-    icon: 'bg-gradient-to-br from-purple-500 to-violet-600 text-white shadow-[0_6px_14px_-4px_rgba(168,85,247,0.48)]',
-    arrow:
-      'bg-purple-100/80 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300',
-  },
-  indigo: {
-    card: 'bg-gradient-to-br from-indigo-50/95 via-white/90 to-blue-100/70 dark:from-indigo-500/18 dark:via-slate-900/75 dark:to-blue-900/20',
-    icon: 'bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-[0_6px_14px_-4px_rgba(99,102,241,0.48)]',
-    arrow:
-      'bg-indigo-100/80 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300',
-  },
-};
-
-const FALLBACK_QUICK_ORDER = ['blue', 'emerald', 'amber', 'rose'];
+];
 
 const MobileDashboard = ({
   user,
@@ -492,7 +476,7 @@ const MobileDashboard = ({
         </motion.div>
       </div>
 
-      {/* 2. Quick Access — Soft Tinted 2×2 Bento Tiles (4 Distinct Light Colors) */}
+      {/* 2. Quick Access — Flat 2×2 Grid with 4 Distinct Light Pastel Backgrounds */}
       <section className='relative z-10 space-y-2.5'>
         <div className='px-1'>
           <h2 className='text-[12px] font-bold tracking-[0.02em] text-slate-800 dark:text-slate-100'>
@@ -500,45 +484,42 @@ const MobileDashboard = ({
           </h2>
         </div>
 
-        <div className='grid grid-cols-2 gap-3'>
+        <div className='grid grid-cols-2 gap-2.5'>
           {quickShortcuts.map((item, idx) => {
             const Icon = item.icon;
-            const theme =
-              QUICK_CARD_THEMES[item.tone] ||
-              QUICK_CARD_THEMES[FALLBACK_QUICK_ORDER[idx % 4]];
+            const theme = QUICK_CARD_PALETTE[idx % QUICK_CARD_PALETTE.length];
             return (
               <motion.button
                 key={item.path}
                 type='button'
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  duration: 0.28,
-                  delay: idx * 0.045,
+                  duration: 0.24,
+                  delay: idx * 0.04,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => navigate(item.path)}
-                className={`no-touch-target flex flex-col items-start gap-3.5 rounded-[22px] p-4 text-left shadow-[0_10px_24px_-14px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] ring-1 ring-white/75 backdrop-blur-lg dark:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] dark:ring-white/10 ${theme.card}`}
+                className={`no-touch-target flex flex-col items-start gap-3 rounded-lg border p-3.5 text-left transition-colors ${theme.card}`}
               >
                 <div className='flex w-full items-center justify-between'>
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-[14px] ${theme.icon}`}
+                    className={`flex h-9 w-9 items-center justify-center rounded-md ${theme.icon}`}
                   >
-                    <Icon className='h-5 w-5 stroke-[2.1]' aria-hidden='true' />
+                    <Icon className='h-[18px] w-[18px] stroke-[1.75]' aria-hidden='true' />
                   </div>
-                  <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full ${theme.arrow}`}
-                  >
-                    <ChevronRight className='h-3.5 w-3.5' aria-hidden='true' />
-                  </span>
+                  <ChevronRight
+                    className={`h-4 w-4 shrink-0 ${theme.arrow}`}
+                    aria-hidden='true'
+                  />
                 </div>
                 <div className='min-w-0 w-full'>
-                  <p className='truncate text-[13.5px] font-bold leading-tight text-slate-900 dark:text-white'>
+                  <p className='truncate text-[13.5px] font-semibold leading-tight text-slate-900 dark:text-white'>
                     {item.label}
                   </p>
                   {item.subtitle && (
-                    <p className='mt-0.5 truncate text-[11px] font-medium text-slate-600/85 dark:text-slate-300/75'>
+                    <p className='mt-0.5 truncate text-[11px] font-normal text-slate-600 dark:text-slate-300/80'>
                       {item.subtitle}
                     </p>
                   )}
