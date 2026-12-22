@@ -1,17 +1,21 @@
-import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   ArrowLeft,
   Calendar,
   Clock,
   MapPin,
-  Users,
   Video,
   FileText,
   Paperclip,
   User,
   Briefcase,
+  Trash2,
+  Copy,
+  Check,
+  Edit2,
 } from 'lucide-react';
 import meetingService from '../../../services/meetingService';
 import PageHeader from '../../common/PageHeader';
@@ -70,6 +74,7 @@ const MeetingDetails = memo(() => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [joining, setJoining] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const fetchMeeting = useCallback(async () => {
     setLoading(true);
@@ -156,20 +161,34 @@ const MeetingDetails = memo(() => {
     const res = await meetingService.deleteMeeting(id);
     if (res.success) {
       toast.success('Meeting cancelled successfully');
-      navigate('/meetings/list');
+      navigate('/meetings');
     } else {
       toast.error(res.message || 'Failed to cancel meeting');
     }
   }, [id, navigate]);
 
+  const handleCopyLink = useCallback(() => {
+    if (!meetingLink) return;
+    navigator.clipboard.writeText(meetingLink);
+    setCopiedLink(true);
+    toast.success('Meeting link copied');
+    setTimeout(() => setCopiedLink(false), 2000);
+  }, [meetingLink]);
+
   if (loading) {
     return (
-      <div className='flex min-h-[60vh] flex-col items-center justify-center gap-4'>
-        <div className='h-12 w-12 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-500' />
-        <p className='animate-pulse text-sm font-medium text-gray-400'>
-          Loading meeting details...
-        </p>
-      </div>
+      <>
+        <Mobile3DLoader
+          variant='meetings'
+          message='Loading meeting details...'
+        />
+        <div className='hidden md:flex min-h-[60vh] flex-col items-center justify-center gap-4'>
+          <div className='h-12 w-12 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-500' />
+          <p className='animate-pulse text-sm font-medium text-gray-400'>
+            Loading meeting details...
+          </p>
+        </div>
+      </>
     );
   }
 
@@ -184,10 +203,10 @@ const MeetingDetails = memo(() => {
         </h3>
         <p className='mb-6 text-sm text-gray-500 dark:text-gray-400'>{error}</p>
         <button
-          onClick={() => navigate('/meetings/list')}
+          onClick={() => navigate('/meetings')}
           className='meeting-btn meeting-btn-primary px-8'
         >
-          Back to Meeting Management
+          Back to Meetings
         </button>
       </div>
     );
@@ -204,60 +223,73 @@ const MeetingDetails = memo(() => {
   const guide = project?.guide;
 
   return (
-    <div className='meeting-page animate-fade-in'>
-      <div className='meeting-container'>
+    <div className='meeting-page !p-0 md:!p-8 animate-fade-in pb-6'>
+      <div className='meeting-container space-y-4 md:space-y-6'>
         <PageHeader
           title={meeting.title}
           subtitle={`Type: ${typeLabel}`}
           icon={Calendar}
           badge={status.replace('_', ' ')}
           actions={
-            <>
+            <div className='flex flex-wrap items-center gap-2'>
               <button
-                onClick={() => navigate('/meetings/list')}
-                className='flex items-center gap-2 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:border-slate-700 dark:bg-slate-800  transition-all'
+                type='button'
+                onClick={() => navigate('/meetings')}
+                className='no-touch-target flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-xs hover:bg-gray-50 dark:hover:bg-slate-800 dark:border-slate-700 transition-all'
               >
-                <ArrowLeft size={16} />
-                Back to Meeting Management
+                <ArrowLeft size={15} />
+                <span>Meetings</span>
               </button>
-              {(user?.role === 'student' || isReviewMeeting(meeting.type)) && (
+              {meetingLink && (user?.role === 'student' || isReviewMeeting(meeting.type)) && (
                 <button
+                  type='button'
                   onClick={handleJoin}
                   disabled={joining}
-                  className='flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-indigo-700 transition-all disabled:opacity-50'
+                  className='no-touch-target flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition-all disabled:opacity-50'
                 >
-                  <Video size={16} />
-                  {joining ? 'Joining...' : 'Join Meeting'}
+                  <Video size={15} />
+                  <span>{joining ? 'Joining...' : 'Join Meeting'}</span>
                 </button>
               )}
               {canManage && (
-                <button
-                  onClick={() => navigate(`/meetings/${id}/edit`)}
-                  className='rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:border-slate-700 dark:bg-slate-800  transition-all'
-                >
-                  Edit
-                </button>
+                <>
+                  <button
+                    type='button'
+                    onClick={() => navigate(`/meetings/${id}/edit`)}
+                    className='no-touch-target flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-xs hover:bg-gray-50 dark:border-slate-700 transition-all'
+                  >
+                    <Edit2 size={14} />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={handleDelete}
+                    className='no-touch-target flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400 transition-all'
+                  >
+                    <Trash2 size={14} />
+                    <span>Cancel</span>
+                  </button>
+                </>
               )}
-            </>
+            </div>
           }
         />
 
-        <br />
-        <div className='grid grid-cols-1 gap-6 lg:grid-cols-3'>
-          <div className='space-y-6 lg:col-span-2'>
-            <div className='meeting-card'>
-              <div className='meeting-card-body'>
-                <h2 className='meeting-subtitle mb-4'>Description</h2>
-                <p className='leading-relaxed text-gray-600 dark:text-gray-400'>
+        <div className='grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3'>
+          <div className='space-y-4 md:space-y-6 lg:col-span-2'>
+            <div className='meeting-card !rounded-2xl md:!rounded-lg'>
+              <div className='meeting-card-body !p-4 md:!p-6'>
+                <h2 className='meeting-subtitle mb-3'>Description</h2>
+                <p className='text-xs sm:text-sm leading-relaxed text-gray-600 dark:text-gray-400'>
                   {meeting.description || 'No description provided.'}
                 </p>
               </div>
             </div>
 
-            <div className='meeting-card'>
-              <div className='meeting-card-body'>
-                <h2 className='meeting-subtitle mb-4'>Schedule</h2>
-                <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+            <div className='meeting-card !rounded-2xl md:!rounded-lg'>
+              <div className='meeting-card-body !p-4 md:!p-6'>
+                <h2 className='meeting-subtitle mb-3 md:mb-4'>Schedule</h2>
+                <div className='grid grid-cols-2 gap-3 sm:gap-4'>
                   <div className='flex items-start gap-3'>
                     <Calendar className='mt-0.5 h-5 w-5 text-indigo-500' />
                     <div>
@@ -317,17 +349,27 @@ const MeetingDetails = memo(() => {
             </div>
 
             {meetingLink && (
-              <div className='meeting-card'>
-                <div className='meeting-card-body'>
-                  <h2 className='meeting-subtitle mb-4'>Meeting Link</h2>
+              <div className='meeting-card !rounded-2xl md:!rounded-lg'>
+                <div className='meeting-card-body !p-4 md:!p-6'>
+                  <div className='flex items-center justify-between gap-2 mb-3'>
+                    <h2 className='meeting-subtitle'>Meeting Link</h2>
+                    <button
+                      type='button'
+                      onClick={handleCopyLink}
+                      className='no-touch-target inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                    >
+                      {copiedLink ? <Check size={12} className='text-emerald-500' /> : <Copy size={12} />}
+                      {copiedLink ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
                   <a
                     href={meetingLink}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-400'
+                    className='inline-flex items-center gap-2 break-all text-xs sm:text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-400'
                   >
-                    <Video size={16} />
-                    {meetingLink}
+                    <Video size={16} className='shrink-0' />
+                    <span>{meetingLink}</span>
                   </a>
                 </div>
               </div>

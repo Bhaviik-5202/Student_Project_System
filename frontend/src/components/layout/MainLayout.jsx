@@ -7,6 +7,7 @@ import Footer from '../common/Footer';
 import BackToTop from '../common/BackToTop';
 import PageTransition from '../common/PageTransition';
 import ErrorBoundary from '../common/ErrorBoundary';
+import Mobile3DLoader from '../common/Mobile3DLoader';
 import Skeleton, { DashboardSkeleton, TableSkeleton } from '../common/Skeleton';
 
 // Lazy-load Three.js animated background — defers the 888 kB vendor-three chunk
@@ -63,29 +64,35 @@ const MainLayout = () => {
               <ErrorBoundary>
                 <Suspense
                   fallback={
-                    <div className='animate-fade-in p-4 md:p-6'>
-                      {location.pathname.includes('dashboard') ? (
-                        <DashboardSkeleton />
-                      ) : location.pathname.includes('list') ||
-                        location.pathname.includes('audit') ||
-                        location.pathname.includes('projects') ? (
-                        <TableSkeleton />
-                      ) : (
-                        <div className='space-y-6'>
-                          <Skeleton
-                            height='40px'
-                            width='300px'
-                            className='mb-8'
-                          />
-                          <div className='grid grid-cols-1 gap-6 md:grid-cols-3'>
-                            <Skeleton height='200px' />
-                            <Skeleton height='200px' />
-                            <Skeleton height='200px' />
+                    <>
+                      <Mobile3DLoader
+                        message='Loading page...'
+                        fullScreen
+                      />
+                      <div className='hidden md:block animate-fade-in p-4 md:p-6'>
+                        {location.pathname.includes('dashboard') ? (
+                          <DashboardSkeleton />
+                        ) : location.pathname.includes('list') ||
+                          location.pathname.includes('audit') ||
+                          location.pathname.includes('projects') ? (
+                          <TableSkeleton />
+                        ) : (
+                          <div className='space-y-6'>
+                            <Skeleton
+                              height='40px'
+                              width='300px'
+                              className='mb-8'
+                            />
+                            <div className='grid grid-cols-1 gap-6 md:grid-cols-3'>
+                              <Skeleton height='200px' />
+                              <Skeleton height='200px' />
+                              <Skeleton height='200px' />
+                            </div>
+                            <Skeleton height='400px' />
                           </div>
-                          <Skeleton height='400px' />
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
+                    </>
                   }
                 >
                   <PageTransition pathname={location.pathname}>

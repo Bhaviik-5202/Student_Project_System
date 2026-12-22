@@ -2,7 +2,7 @@
  * GuideAllocation Component
  * Dedicated Faculty Guide Workload & Allocation View.
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { Award, AlertTriangle } from 'lucide-react';
@@ -27,11 +27,11 @@ const GuideAllocation = () => {
   const [selectedProject, setSelectedProject] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async (query = '') => {
     try {
       setLoading(true);
       const [facData, projData] = await Promise.all([
-        projectService.getActiveFaculty(search),
+        projectService.getActiveFaculty(query),
         projectService.getAllProjects({ limit: 100 }),
       ]);
       setFacultyList(facData || []);
@@ -42,17 +42,23 @@ const GuideAllocation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, [search]);
+    const timer = setTimeout(() => {
+      loadData(search);
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [search, loadData]);
 
-  // Unassigned projects list
-  const unassignedProjects = projects.filter((p) => !p.guide);
+  const unassignedProjects = useMemo(
+    () => projects.filter((p) => !p.guide),
+    [projects]
+  );
+  const assignedCount = projects.length - unassignedProjects.length;
 
   return (
-    <div className='space-y-6 pt-0 pb-6 animate-fade-in'>
+    <div className='space-y-4 md:space-y-6 pt-0 pb-6 animate-fade-in'>
       <PageHeader
         title='Faculty Guide Allocation & Workload'
         subtitle='Manage faculty mentor assignments across student project groups'
@@ -60,51 +66,78 @@ const GuideAllocation = () => {
         iconColor='text-purple-600 dark:text-purple-400'
       />
 
+      {/* Compact Mobile Summary Strip */}
+      <div className='grid grid-cols-3 gap-2 md:hidden'>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-slate-900 dark:text-white'>
+            {facultyList.length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Faculty
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400'>
+            {assignedCount}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Assigned
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-amber-600 dark:text-amber-400'>
+            {unassignedProjects.length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Pending
+          </div>
+        </div>
+      </div>
+
       {/* Unassigned Projects Alert Banner */}
       {unassignedProjects.length > 0 && (
-        <div className='rounded-2xl border border-amber-200/80 bg-amber-50/70 p-5 shadow-xs transition-all dark:border-amber-800/60 dark:bg-amber-950/30'>
-          <div className='flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
-            <div className='flex items-start gap-3.5'>
-              <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'>
-                <AlertTriangle size={22} />
+        <div className='rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3.5 md:p-5 shadow-xs transition-all dark:border-amber-800/60 dark:bg-amber-950/30'>
+          <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+            <div className='flex items-start gap-3'>
+              <div className='flex h-9 w-9 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'>
+                <AlertTriangle size={18} />
               </div>
               <div>
-                <div className='flex items-center gap-2'>
-                  <h3 className='text-sm font-bold text-amber-900 dark:text-amber-200'>
+                <div className='flex flex-wrap items-center gap-1.5'>
+                  <h3 className='text-xs md:text-sm font-bold text-amber-900 dark:text-amber-200'>
                     {unassignedProjects.length} Projects Pending Guide
-                    Allocation
                   </h3>
-                  <span className='inline-flex items-center rounded-full bg-amber-200/60 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'>
-                    Action Required
+                  <span className='inline-flex items-center rounded-full bg-amber-200/60 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'>
+                    Action
                   </span>
                 </div>
-                <p className='mt-0.5 text-xs text-amber-700 dark:text-amber-300/90'>
-                  The following project teams require an assigned faculty
-                  mentor:
+                <p className='mt-0.5 text-[11px] md:text-xs text-amber-700 dark:text-amber-300/90'>
+                  Tap a project to assign a faculty mentor:
                 </p>
               </div>
             </div>
           </div>
 
-          <div className='mt-4 flex flex-wrap gap-2 pt-3 border-t border-amber-200/60 dark:border-amber-800/40'>
-            {unassignedProjects.slice(0, 5).map((proj) => (
+          <div className='mt-3 flex flex-nowrap md:flex-wrap overflow-x-auto no-scrollbar gap-2 pt-2.5 border-t border-amber-200/60 dark:border-amber-800/40'>
+            {unassignedProjects.slice(0, 6).map((proj) => (
               <button
                 key={proj._id || proj.id}
+                type='button'
                 onClick={() => {
                   setSelectedProject(proj);
                   setIsModalOpen(true);
                 }}
-                className='inline-flex items-center gap-2 rounded-xl border border-amber-300/80 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-2xs transition hover:bg-amber-100/60 hover:shadow-xs dark:border-amber-800  dark:text-amber-200 dark:hover:bg-amber-900/40'
+                className='no-touch-target shrink-0 inline-flex items-center gap-2 rounded-xl border border-amber-300/80 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-2xs transition hover:bg-amber-100/60 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-900/40'
               >
-                <span>{proj.title}</span>
+                <span className='max-w-[160px] truncate'>{proj.title}</span>
                 <span className='rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'>
-                  Assign Guide
+                  Assign
                 </span>
               </button>
             ))}
-            {unassignedProjects.length > 5 && (
-              <span className='self-center text-xs font-medium text-amber-700 dark:text-amber-400 dark:text-amber-500'>
-                +{unassignedProjects.length - 5} more
+            {unassignedProjects.length > 6 && (
+              <span className='shrink-0 self-center text-xs font-medium text-amber-700 dark:text-amber-400'>
+                +{unassignedProjects.length - 6} more
               </span>
             )}
           </div>
@@ -274,7 +307,7 @@ const GuideAllocation = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         project={selectedProject}
-        onSuccess={loadData}
+        onSuccess={() => loadData(search)}
       />
     </div>
   );

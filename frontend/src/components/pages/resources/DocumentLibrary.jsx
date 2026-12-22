@@ -1,22 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   FileText,
-  Upload,
-  Search,
   Download,
   Eye,
-  Info,
-  Edit,
   Trash2,
-  Share2,
   Grid,
   List,
-  Filter,
   RefreshCw,
-  HardDrive,
-  Calendar,
-  User,
   Plus,
+  SlidersHorizontal,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import StatisticsCard from '../../ui/StatisticsCard';
@@ -28,7 +20,7 @@ import EmptyState from '../../ui/EmptyState';
 import ErrorState from '../../ui/ErrorState';
 import resourceService from '../../../services/resourceService';
 import useNotification from '../../../hooks/useNotification';
-import { PreviewModal, DetailsModal, EditModal } from './ResourceModals';
+import { PreviewModal, DetailsModal } from './ResourceModals';
 
 import { useAuth } from '../../../hooks/useAuth';
 
@@ -43,13 +35,13 @@ export const DocumentLibrary = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [formatFilter, setFormatFilter] = useState('all');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState('table');
 
   // Modals
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   // Upload state
@@ -83,7 +75,10 @@ export const DocumentLibrary = () => {
   }, [searchTerm]);
 
   useEffect(() => {
-    fetchDocuments();
+    const timer = setTimeout(() => {
+      fetchDocuments();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchDocuments]);
 
   const filteredDocs = useMemo(() => {
@@ -164,8 +159,11 @@ export const DocumentLibrary = () => {
     }
   };
 
+  const activeFilterCount =
+    (categoryFilter !== 'all' ? 1 : 0) + (formatFilter !== 'all' ? 1 : 0);
+
   return (
-    <div className='space-y-6 pb-12'>
+    <div className='space-y-4 md:space-y-6 pb-6 md:pb-12'>
       <PageHeader
         title='Document Library'
         subtitle='Official academic guidelines, project rubrics, policy documents, and user manuals.'
@@ -195,7 +193,36 @@ export const DocumentLibrary = () => {
         }
       />
 
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
+      {/* Mobile Compact 3-Col Stats Strip */}
+      <div className='grid grid-cols-3 gap-2 md:hidden'>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-indigo-600 dark:text-indigo-400'>
+            {documents.length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Total
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-blue-600 dark:text-blue-400'>
+            {documents.filter((d) => d.fileType === 'pdf').length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            PDF
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400'>
+            {documents.filter((d) => ['docx', 'doc'].includes(d.fileType)).length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Editable
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Stats */}
+      <div className='hidden md:grid grid-cols-1 gap-4 sm:grid-cols-3'>
         <StatisticsCard
           title='Total Documents'
           value={documents.length}
@@ -221,13 +248,41 @@ export const DocumentLibrary = () => {
         />
       </div>
 
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 shadow-sm dark:border-slate-800 '>
-        <div className='flex flex-col w-full sm:w-auto sm:flex-row flex-1 sm:items-center gap-3'>
+      <div className='flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-3 md:p-4 shadow-xs md:shadow-sm dark:border-slate-800'>
+        <div className='flex items-center gap-2 md:hidden'>
+          <SearchInput
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder='Search document title...'
+            className='flex-1 min-w-0'
+          />
+          <button
+            type='button'
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className={`no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-all ${
+              showMobileFilters || activeFilterCount > 0
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <SlidersHorizontal size={14} />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9.5px] font-bold text-white'>
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div
+          className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex flex-col w-full sm:w-auto sm:flex-row flex-1 sm:items-center gap-2.5 md:gap-3`}
+        >
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}
             placeholder='Search document title or keywords...'
-            className='w-full sm:max-w-md'
+            className='hidden md:block w-full sm:max-w-md'
           />
           <Select
             value={categoryFilter}
@@ -290,8 +345,10 @@ export const DocumentLibrary = () => {
           title='No Documents Found'
           description='There are currently no documents matching your search filters.'
           icon={FileText}
-          actionText='Upload Document'
-          onAction={() => setIsUploadOpen(true)}
+          {...(isAdmin && {
+            actionText: 'Upload Document',
+            onAction: () => setIsUploadOpen(true),
+          })}
         />
       ) : (
         <>
@@ -441,8 +498,8 @@ export const DocumentLibrary = () => {
 
       {/* Upload Modal */}
       {isUploadOpen && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs'>
-          <div className='w-full max-w-lg rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xl dark:border-slate-800 '>
+        <div className='fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs'>
+          <div className='w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xl dark:border-slate-800'>
             <h3 className='text-lg font-bold text-slate-900 dark:text-white'>
               Upload New Document
             </h3>

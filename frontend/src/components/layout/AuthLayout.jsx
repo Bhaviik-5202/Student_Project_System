@@ -1,6 +1,7 @@
 import { memo, useState, useEffect, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
+import Mobile3DLoader from '../common/Mobile3DLoader';
 import {
   GraduationCap,
   Users,
@@ -311,9 +312,12 @@ const AuthLayout = ({ children }) => {
         >
           <Suspense
             fallback={
-              <div className='flex h-64 items-center justify-center'>
-                <div className='border-indigo-650 h-8 w-8 animate-spin rounded-full border-4 border-t-transparent'></div>
-              </div>
+              <>
+                <Mobile3DLoader message='Loading...' compact />
+                <div className='hidden md:flex h-64 items-center justify-center'>
+                  <div className='border-indigo-650 h-8 w-8 animate-spin rounded-full border-4 border-t-transparent'></div>
+                </div>
+              </>
             }
           >
             {children}

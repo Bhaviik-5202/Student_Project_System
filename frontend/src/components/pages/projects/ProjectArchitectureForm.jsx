@@ -1,4 +1,4 @@
-import React, { memo, useState, useEffect, useCallback } from 'react';
+import { memo, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { ChevronLeft, FolderKanban, Save } from 'lucide-react';
@@ -15,6 +15,18 @@ import {
   LoadingState,
   SectionHeader,
 } from './ui';
+
+const BASE_CATEGORIES = [
+  'Software Development',
+  'Data Science',
+  'Security & Networks',
+  'Infrastructure',
+  'Hardware & Systems',
+  'Internal',
+  'External',
+  'Research',
+  'Industry',
+];
 
 const ProjectArchitectureForm = memo(() => {
   const { id } = useParams();
@@ -33,91 +45,47 @@ const ProjectArchitectureForm = memo(() => {
   });
 
   useEffect(() => {
-    if (isEditing) {
-      const fetchArchitecture = async () => {
-        try {
-          setLoading(true);
-
-          // Prevent hitting the API with dummy IDs (1-6) from DEFAULT_ARCHITECTURES
-          // MongoDB ObjectIds are 24 hex characters.
-          if (id && id.length < 10) {
-            // Provide some default dummy data for these templates
-            const templates = {
-              1: {
-                name: 'Web Application Architecture',
-                category: 'Software Development',
-                duration: '12 Weeks',
-              },
-              2: {
-                name: 'Data Pipeline & Analytics',
-                category: 'Data Science',
-                duration: '14 Weeks',
-              },
-              3: {
-                name: 'Mobile App Ecosystem',
-                category: 'Software Development',
-                duration: '12 Weeks',
-              },
-              4: {
-                name: 'AI/ML Model Deployment',
-                category: 'Data Science',
-                duration: '16 Weeks',
-              },
-              5: {
-                name: 'Cloud & DevOps',
-                category: 'Infrastructure',
-                duration: '16 Weeks',
-              },
-              6: {
-                name: 'IoT & Embedded Systems',
-                category: 'Hardware & Systems',
-                duration: '18 Weeks',
-              },
-            };
-
-            const template = templates[id];
-            if (template) {
-              setFormData({
-                name: template.name || '',
-                description: 'Default architecture template description.',
-                duration: template.duration || '12 Weeks',
-                maxStudents: 4,
-                category: template.category || 'Internal',
-                status: 'Active',
-              });
-              setLoading(false);
-              return;
-            }
-          }
-
-          const response = await api.get(`/projects/types/${id}`);
-          const data = response.data || response;
-          if (data) {
-            setFormData({
-              name: data.name || '',
-              description: data.description || '',
-              duration: data.duration || '',
-              maxStudents: data.maxStudents || 3,
-              category: data.category || 'Internal',
-              status: data.status || 'Active',
-            });
-          }
-        } catch (error) {
-          toast.error('Failed to load architecture data');
+    if (!isEditing) return;
+    const fetchArchitecture = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get(`/projects/types/${id}`);
+        const data = response?.data ?? response;
+        if (data && (data._id || data.id || data.name)) {
+          setFormData({
+            name: data.name || '',
+            description: data.description || '',
+            duration: data.duration || '',
+            maxStudents: data.maxStudents || 3,
+            category: data.category || 'Internal',
+            status: data.status || 'Active',
+          });
+        } else {
+          toast.error('Project type not found');
           navigate('/project-types');
-        } finally {
-          setLoading(false);
         }
-      };
-      fetchArchitecture();
-    }
+      } catch {
+        toast.error('Failed to load project type details');
+        navigate('/project-types');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchArchitecture();
   }, [id, isEditing, navigate]);
+
+  const categoryOptions = useMemo(() => {
+    if (formData.category && !BASE_CATEGORIES.includes(formData.category)) {
+      return [formData.category, ...BASE_CATEGORIES];
+    }
+    return BASE_CATEGORIES;
+  }, [formData.category]);
 
   const handleInputChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'maxStudents' ? parseInt(value) || 0 : value,
+      [name]: name === 'maxStudents' ? parseInt(value, 10) || 1 : value,
     }));
   }, []);
 
@@ -127,38 +95,28 @@ const ProjectArchitectureForm = memo(() => {
     const toastId = toast.loading(isEditing ? 'Updating...' : 'Creating...');
 
     try {
-      // Prevent backend 500 error on dummy templates by simulating success or redirecting to POST
-      if (isEditing && id && id.length < 10) {
-        // Simulate a successful update for the mock templates since the backend doesn't have them
-        setTimeout(() => {
-          toast.success('Architecture template updated (Mock)', {
-            id: toastId,
-          });
-          navigate('/project-types');
-        }, 800);
-        return;
-      }
-
       const res = isEditing
         ? await api.put(`/projects/types/${id}`, formData)
         : await api.post('/projects/types', formData);
 
       if (
-        res.success ||
-        res.id ||
-        res._id ||
-        (res.data && (res.data.id || res.data._id))
+        res?.success ||
+        res?.id ||
+        res?._id ||
+        (res?.data && (res.data.id || res.data._id))
       ) {
         toast.success(
-          isEditing ? 'Architecture updated' : 'Architecture created',
+          isEditing ? 'Project type updated' : 'Project type created',
           { id: toastId }
         );
         navigate('/project-types');
       } else {
-        toast.error(res.message || 'Operation failed', { id: toastId });
+        toast.error(res?.message || 'Operation failed', { id: toastId });
       }
-    } catch (error) {
-      toast.error('Error occurred', { id: toastId });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Error occurred', {
+        id: toastId,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -169,9 +127,9 @@ const ProjectArchitectureForm = memo(() => {
   }
 
   return (
-    <div className='space-y-6 pt-0 pb-6 animate-fade-in'>
+    <div className='space-y-4 md:space-y-6 pt-0 pb-6 animate-fade-in'>
       <PageHeader
-        title={isEditing ? 'Edit Architecture' : 'New Architecture'}
+        title={isEditing ? 'Edit Project Type' : 'New Project Type'}
         subtitle='Define the blueprint for project classification'
         icon={FolderKanban}
         actions={
@@ -186,10 +144,10 @@ const ProjectArchitectureForm = memo(() => {
 
       <form
         onSubmit={handleSubmit}
-        className='grid grid-cols-1 gap-6 lg:grid-cols-3'
+        className='grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3'
       >
-        <div className='space-y-6 lg:col-span-2'>
-          <Card className='space-y-4'>
+        <div className='space-y-4 md:space-y-6 lg:col-span-2'>
+          <Card className='space-y-4 !p-4 md:!p-6'>
             <SectionHeader title='General Information' />
 
             <FormGroup label='Architecture Name' required>
@@ -203,21 +161,21 @@ const ProjectArchitectureForm = memo(() => {
               />
             </FormGroup>
 
-            <FormGroup label='Description / Manifesto' required>
+            <FormGroup label='Description' required>
               <TextArea
                 name='description'
                 value={formData.description}
                 onChange={handleInputChange}
                 rows={5}
-                placeholder='Define scope, objectives, and limitations...'
+                placeholder='Define scope, objectives, and guidelines...'
                 required
               />
             </FormGroup>
           </Card>
         </div>
 
-        <div className='space-y-6'>
-          <Card className='space-y-4'>
+        <div className='space-y-4 md:space-y-6'>
+          <Card className='space-y-4 !p-4 md:!p-6'>
             <SectionHeader title='Operational Data' />
 
             <FormGroup label='Category'>
@@ -226,10 +184,11 @@ const ProjectArchitectureForm = memo(() => {
                 value={formData.category}
                 onChange={handleInputChange}
               >
-                <option value='Internal'>Internal</option>
-                <option value='External'>External</option>
-                <option value='Research'>Research</option>
-                <option value='Industry'>Industry</option>
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </Select>
             </FormGroup>
 
@@ -277,8 +236,8 @@ const ProjectArchitectureForm = memo(() => {
               {isSubmitting
                 ? 'Saving...'
                 : isEditing
-                  ? 'Update Architecture'
-                  : 'Create Architecture'}
+                  ? 'Update Project Type'
+                  : 'Create Project Type'}
             </PrimaryButton>
           </Card>
         </div>

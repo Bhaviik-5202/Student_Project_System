@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
-  Users,
   UserPlus,
   ArrowLeft,
   Save,
@@ -15,10 +15,27 @@ import {
   Hash,
   CheckCircle2,
   User as UserIcon,
+  ChevronDown,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
-import Input from '../../ui/Input';
 import staffService from '../../../services/staffService';
+
+const FieldShell = ({ icon: Icon, children, trailing }) => (
+  <div className='flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3 transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900'>
+    <Icon className='h-4 w-4 shrink-0 text-slate-400' aria-hidden='true' />
+    <div className='relative flex-1 min-w-0'>{children}</div>
+    {trailing}
+  </div>
+);
+
+const innerInputStyle = {
+  border: 'none',
+  padding: '0.625rem 0',
+  minHeight: '42px',
+  background: 'transparent',
+  width: '100%',
+  outline: 'none',
+};
 
 const StaffForm = () => {
   const { id } = useParams();
@@ -50,7 +67,7 @@ const StaffForm = () => {
 
       if (!staffData) {
         const listRes = await staffService.getAllStaff();
-        if (listRes.success && Array.isArray(listRes.data)) {
+        if (listRes?.success && Array.isArray(listRes.data)) {
           staffData = listRes.data.find(
             (s) => s._id === id || s.id === id || s.staffId === id
           );
@@ -82,9 +99,11 @@ const StaffForm = () => {
   }, [id, navigate]);
 
   useEffect(() => {
-    if (isEditMode) {
+    if (!isEditMode) return;
+    const timer = setTimeout(() => {
       fetchStaff();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isEditMode, fetchStaff]);
 
   const handleChange = (e) => {
@@ -115,12 +134,9 @@ const StaffForm = () => {
         payload.facultyId = formData.staffId.trim();
       }
 
-      let res;
-      if (isEditMode) {
-        res = await staffService.updateStaff(id, payload);
-      } else {
-        res = await staffService.createStaff(payload);
-      }
+      const res = isEditMode
+        ? await staffService.updateStaff(id, payload)
+        : await staffService.createStaff(payload);
 
       if (res && res.success !== false) {
         toast.success(
@@ -141,7 +157,7 @@ const StaffForm = () => {
   };
 
   return (
-    <div className='animate-fade-in space-y-6 pt-0 pb-6 max-w-4xl mx-auto'>
+    <div className='animate-fade-in space-y-4 md:space-y-6 pt-0 pb-6 max-w-4xl mx-auto'>
       <PageHeader
         title={isEditMode ? 'Edit Staff Profile' : 'Enroll Staff Member'}
         subtitle={
@@ -154,89 +170,139 @@ const StaffForm = () => {
           <button
             type='button'
             onClick={() => navigate('/staff')}
-            className='flex items-center gap-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-700   transition-all'
+            className='no-touch-target flex items-center gap-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:border-slate-700 transition-all'
           >
-            <ArrowLeft size={16} />
-            <span>Back to Staff Management</span>
+            <ArrowLeft size={15} />
+            <span>Back to Staff</span>
           </button>
         }
       />
 
       {loading ? (
-        <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-          <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
-            Loading staff profile details...
-          </p>
-        </div>
+        <>
+          <Mobile3DLoader
+            variant='users'
+            message='Loading staff profile details...'
+          />
+          <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-xs dark:border-slate-800'>
+            <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
+            <p className='mt-3 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400'>
+              Loading staff profile details...
+            </p>
+          </div>
+        </>
       ) : (
-        <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <form onSubmit={handleSubmit} className='space-y-6'>
-            {/* Name & Staff ID */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-              <Input
-                label='Full Name'
-                name='name'
-                type='text'
-                icon={UserIcon}
-                placeholder='e.g. Dr. Sarah Connor'
-                value={formData.name}
-                onChange={handleChange}
-                required
-              />
+        <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 shadow-xs md:shadow-sm dark:border-slate-800'>
+          <form onSubmit={handleSubmit} className='space-y-5 md:space-y-6'>
+            <div className='border-b border-slate-100 pb-2 dark:border-slate-800'>
+              <h3 className='text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
+                Staff Identity
+              </h3>
+            </div>
 
-              <Input
-                label='Staff / Faculty ID'
-                name='staffId'
-                type='text'
-                icon={Hash}
-                placeholder='e.g. FAC-2026-001 (Leave blank for auto-generation)'
-                value={formData.staffId}
-                onChange={handleChange}
-                helperText='Leave blank to auto-generate a unique ID'
-              />
+            {/* Name & Staff ID */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6'>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Full Name <span className='text-rose-500'>*</span>
+                </label>
+                <FieldShell icon={UserIcon}>
+                  <input
+                    name='name'
+                    type='text'
+                    placeholder='e.g. Dr. Sarah Connor'
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    style={innerInputStyle}
+                    className='text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
+                  />
+                </FieldShell>
+              </div>
+
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Staff / Faculty ID
+                </label>
+                <FieldShell icon={Hash}>
+                  <input
+                    name='staffId'
+                    type='text'
+                    placeholder='e.g. FAC-2026-001'
+                    value={formData.staffId}
+                    onChange={handleChange}
+                    style={innerInputStyle}
+                    className='text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
+                  />
+                </FieldShell>
+                <p className='mt-1 text-[11px] text-slate-500 dark:text-slate-400'>
+                  Leave blank to auto-generate a unique ID
+                </p>
+              </div>
             </div>
 
             {/* Email & Phone */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-              <Input
-                label='Email Address'
-                name='email'
-                type='email'
-                icon={Mail}
-                placeholder='e.g. sarah@university.edu'
-                value={formData.email}
-                onChange={handleChange}
-                required
-              />
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6'>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Email Address <span className='text-rose-500'>*</span>
+                </label>
+                <FieldShell icon={Mail}>
+                  <input
+                    name='email'
+                    type='email'
+                    placeholder='e.g. sarah@university.edu'
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    style={innerInputStyle}
+                    className='text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
+                  />
+                </FieldShell>
+              </div>
 
-              <Input
-                label='Phone Number'
-                name='phone'
-                type='text'
-                icon={Phone}
-                placeholder='e.g. +91 98765 43210'
-                value={formData.phone}
-                onChange={handleChange}
-              />
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Phone Number
+                </label>
+                <FieldShell icon={Phone}>
+                  <input
+                    name='phone'
+                    type='tel'
+                    placeholder='e.g. +91 98765 43210'
+                    value={formData.phone}
+                    onChange={handleChange}
+                    style={innerInputStyle}
+                    className='text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
+                  />
+                </FieldShell>
+              </div>
+            </div>
+
+            <div className='border-b border-slate-100 pb-2 pt-1 dark:border-slate-800'>
+              <h3 className='text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
+                Role & Department
+              </h3>
             </div>
 
             {/* Role, Department, Status */}
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6'>
               <div>
                 <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
-                  Designation / Role <span className='text-red-500'>*</span>
+                  Designation / Role <span className='text-rose-500'>*</span>
                 </label>
-                <div className='relative'>
-                  <Shield
-                    size={16}
-                    className='pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
-                  />
+                <FieldShell
+                  icon={Shield}
+                  trailing={
+                    <ChevronDown className='h-4 w-4 shrink-0 text-slate-400 pointer-events-none' />
+                  }
+                >
                   <select
                     name='role'
-                    className='w-full appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
                     value={formData.role}
                     onChange={handleChange}
+                    style={innerInputStyle}
+                    className='appearance-none text-sm text-slate-900 dark:text-white dark:bg-slate-900'
                   >
                     <option value='Faculty'>Faculty</option>
                     <option value='Assistant Professor'>
@@ -248,23 +314,25 @@ const StaffForm = () => {
                     <option value='HOD'>HOD</option>
                     <option value='Admin Staff'>Admin Staff</option>
                   </select>
-                </div>
+                </FieldShell>
               </div>
 
               <div>
                 <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
                   Department
                 </label>
-                <div className='relative'>
-                  <Building
-                    size={16}
-                    className='pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
-                  />
+                <FieldShell
+                  icon={Building}
+                  trailing={
+                    <ChevronDown className='h-4 w-4 shrink-0 text-slate-400 pointer-events-none' />
+                  }
+                >
                   <select
                     name='department'
-                    className='w-full appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
                     value={formData.department}
                     onChange={handleChange}
+                    style={innerInputStyle}
+                    className='appearance-none text-sm text-slate-900 dark:text-white dark:bg-slate-900'
                   >
                     <option value='Computer Engineering'>
                       Computer Engineering
@@ -280,44 +348,46 @@ const StaffForm = () => {
                     </option>
                     <option value='Civil Engineering'>Civil Engineering</option>
                   </select>
-                </div>
+                </FieldShell>
               </div>
 
               <div>
                 <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
                   Account Status
                 </label>
-                <div className='relative'>
-                  <CheckCircle2
-                    size={16}
-                    className='pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
-                  />
+                <FieldShell
+                  icon={CheckCircle2}
+                  trailing={
+                    <ChevronDown className='h-4 w-4 shrink-0 text-slate-400 pointer-events-none' />
+                  }
+                >
                   <select
                     name='status'
-                    className='w-full appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
                     value={formData.status}
                     onChange={handleChange}
+                    style={innerInputStyle}
+                    className='appearance-none text-sm text-slate-900 dark:text-white dark:bg-slate-900'
                   >
                     <option value='Active'>Active</option>
                     <option value='Inactive'>Inactive</option>
                   </select>
-                </div>
+                </FieldShell>
               </div>
             </div>
 
             {/* Actions */}
-            <div className='flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-slate-100 pt-6 dark:border-slate-700'>
+            <div className='flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-slate-100 pt-5 dark:border-slate-800'>
               <button
                 type='button'
                 onClick={() => navigate('/staff')}
-                className='w-full sm:w-auto justify-center rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:bg-slate-700  transition-colors'
+                className='no-touch-target w-full sm:w-auto justify-center rounded-xl border border-slate-200 bg-white dark:bg-slate-800 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:border-slate-700 transition-colors'
               >
                 Cancel
               </button>
               <button
                 type='submit'
                 disabled={submitting}
-                className='w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-100 dark:shadow-none disabled:opacity-50'
+                className='no-touch-target w-full sm:w-auto justify-center flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors shadow-xs disabled:opacity-50'
               >
                 {submitting ? (
                   <>

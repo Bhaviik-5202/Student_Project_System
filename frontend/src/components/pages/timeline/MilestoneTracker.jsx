@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, memo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   Flag,
   Plus,
@@ -13,11 +14,32 @@ import {
   Save,
   AlertCircle,
   RefreshCw,
+  Compass,
+  Kanban,
+  Edit,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import timelineService from '../../../services/timelineService';
 import projectService from '../../../services/projectService';
 import { useAuth } from '../../../hooks/useAuth';
+
+const formatMilestoneDate = (raw) => {
+  if (!raw) return 'TBD';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return 'TBD';
+  return d.toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+};
+
+const toDateInput = (raw) => {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().split('T')[0];
+};
 
 /* ─── Milestone Form Modal ────────────────────────────────────── */
 const MilestoneModal = ({
@@ -27,19 +49,11 @@ const MilestoneModal = ({
   milestone = null,
   saving,
 }) => {
-  const [form, setForm] = useState({ title: '', description: '', dueDate: '' });
-
-  useEffect(() => {
-    if (isOpen) {
-      setForm({
-        title: milestone?.name || milestone?.title || '',
-        description: milestone?.description || '',
-        dueDate: milestone?.rawDueDate
-          ? new Date(milestone.rawDueDate).toISOString().split('T')[0]
-          : '',
-      });
-    }
-  }, [isOpen, milestone]);
+  const [form, setForm] = useState(() => ({
+    title: milestone?.name || milestone?.title || '',
+    description: milestone?.description || '',
+    dueDate: toDateInput(milestone?.rawDueDate),
+  }));
 
   if (!isOpen) return null;
 
@@ -54,35 +68,35 @@ const MilestoneModal = ({
 
   return (
     <div
-      className='fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm'
+      className='fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-sm'
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className='w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 shadow-2xl dark:bg-slate-800'>
-        {/* Header */}
-        <div className='flex items-center justify-between rounded-t-2xl border-b border-gray-100 bg-indigo-600 px-6 py-4 dark:border-slate-700'>
-          <h3 className='flex items-center gap-2 text-base font-bold text-white'>
+      <div className='w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden'>
+        <div className='flex items-center justify-between border-b border-gray-100 bg-indigo-600 px-5 py-4 dark:border-slate-700'>
+          <h3 className='flex items-center gap-2 text-sm sm:text-base font-bold text-white'>
             <Flag size={16} />
             {milestone ? 'Edit Milestone' : 'New Milestone'}
           </h3>
           <button
             onClick={onClose}
             type='button'
-            className='text-white/80 hover:text-white'
+            aria-label='Close dialog'
+            className='no-touch-target text-white/80 hover:text-white p-1'
           >
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className='space-y-4 p-6'>
+        <form onSubmit={handleSubmit} className='space-y-4 p-5 sm:p-6'>
           <div>
             <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
               Title <span className='text-rose-500'>*</span>
             </label>
             <input
               type='text'
-              className='w-full rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-700 '
+              className='w-full rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700'
               placeholder='e.g. Literature Review Submission'
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -96,7 +110,7 @@ const MilestoneModal = ({
             </label>
             <textarea
               rows={3}
-              className='w-full rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-700 '
+              className='w-full rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700'
               placeholder='Brief description of this milestone...'
               value={form.description}
               onChange={(e) =>
@@ -111,24 +125,24 @@ const MilestoneModal = ({
             </label>
             <input
               type='date'
-              className='w-full rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-700 '
+              className='w-full rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700'
               value={form.dueDate}
               onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
             />
           </div>
 
-          <div className='flex justify-end gap-3 border-t border-slate-100 pt-4 dark:border-slate-700'>
+          <div className='flex flex-col-reverse sm:flex-row justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800'>
             <button
               type='button'
               onClick={onClose}
-              className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:bg-slate-700 '
+              className='no-touch-target rounded-xl border border-slate-200 bg-white dark:bg-slate-800 px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:border-slate-700'
             >
               Cancel
             </button>
             <button
               type='submit'
               disabled={saving}
-              className='flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60'
+              className='no-touch-target flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60'
             >
               {saving ? (
                 <RefreshCw size={14} className='animate-spin' />
@@ -149,33 +163,35 @@ const DeleteModal = ({ isOpen, onClose, onConfirm, saving }) => {
   if (!isOpen) return null;
   return (
     <div
-      className='fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm'
+      className='fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-sm'
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className='w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl dark:bg-slate-800'>
-        <div className='mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/30'>
-          <AlertCircle size={24} className='text-rose-600 dark:text-rose-400' />
+      <div className='w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl'>
+        <div className='mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/30'>
+          <AlertCircle size={22} className='text-rose-600 dark:text-rose-400' />
         </div>
-        <h3 className='mb-2 text-base font-bold text-slate-900 dark:text-white'>
+        <h3 className='mb-1.5 text-base font-bold text-slate-900 dark:text-white'>
           Delete Milestone?
         </h3>
-        <p className='mb-6 text-sm text-slate-500 dark:text-slate-400'>
+        <p className='mb-5 text-xs sm:text-sm text-slate-500 dark:text-slate-400'>
           This action cannot be undone. The milestone will be permanently
           removed.
         </p>
-        <div className='flex justify-end gap-3'>
+        <div className='flex flex-col-reverse sm:flex-row justify-end gap-2.5'>
           <button
+            type='button'
             onClick={onClose}
-            className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:bg-slate-700 '
+            className='no-touch-target rounded-xl border border-slate-200 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:border-slate-700'
           >
             Cancel
           </button>
           <button
+            type='button'
             onClick={onConfirm}
             disabled={saving}
-            className='flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60'
+            className='no-touch-target flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60'
           >
             {saving && <RefreshCw size={14} className='animate-spin' />}
             Delete
@@ -194,25 +210,23 @@ const MilestoneTracker = memo(() => {
 
   const [projects, setProjects] = useState([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
-  const [timelineId, setTimelineId] = useState(null); // The DB timeline _id
+  const [timelineId, setTimelineId] = useState(null);
   const [milestones, setMilestones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Modal states
   const [showModal, setShowModal] = useState(false);
   const [editingMilestone, setEditingMilestone] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const isStaff = user?.role === 'admin';
 
-  /* ── Load all projects ───────────────────────────────────────── */
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const res = await projectService.getAllProjects();
-        const list = res?.success ? res.data || [] : [];
+        const res = await projectService.getAllProjects({ limit: 100 });
+        const list = Array.isArray(res?.projects) ? res.projects : [];
         setProjects(list);
 
         if (list.length === 0) {
@@ -220,7 +234,6 @@ const MilestoneTracker = memo(() => {
           return;
         }
 
-        // Resolve initial project from URL param or first in list
         if (id) {
           const found = list.find(
             (p) => (p._id || p.id) === id || p.slug === id
@@ -240,15 +253,12 @@ const MilestoneTracker = memo(() => {
     fetchProjects();
   }, [id]);
 
-  /* ── Load milestones for selected project ────────────────────── */
   const fetchMilestones = useCallback(async (projectId) => {
     if (!projectId) return;
     setLoading(true);
     setError(null);
     try {
       const res = await timelineService.getByProject(projectId);
-      // api.js interceptor: response.data already unwrapped → { success, data }
-      // timelineService returns api response directly → { success, data, message }
       const dataArr = res?.success && Array.isArray(res.data) ? res.data : [];
 
       if (dataArr.length > 0) {
@@ -261,14 +271,8 @@ const MilestoneTracker = memo(() => {
           name: m.title,
           description: m.description || '',
           rawDueDate: m.dueDate || null,
-          dueDate: m.dueDate
-            ? new Date(m.dueDate).toLocaleDateString(undefined, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-              })
-            : 'TBD',
-          completed: !!m.completed,
+          dueDate: formatMilestoneDate(m.dueDate),
+          completed: Boolean(m.completed),
         }));
         setMilestones(mapped);
       } else {
@@ -285,10 +289,13 @@ const MilestoneTracker = memo(() => {
   }, []);
 
   useEffect(() => {
-    if (selectedProjectId) fetchMilestones(selectedProjectId);
+    if (!selectedProjectId) return;
+    const timer = setTimeout(() => {
+      fetchMilestones(selectedProjectId);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [selectedProjectId, fetchMilestones]);
 
-  /* ── Dropdown change ─────────────────────────────────────────── */
   const handleProjectChange = useCallback(
     (e) => {
       const newId = e.target.value;
@@ -300,80 +307,64 @@ const MilestoneTracker = memo(() => {
     [projects, navigate]
   );
 
-  /* ── Save milestones array to backend ────────────────────────── */
   const persistMilestones = useCallback(
     async (updatedMilestones) => {
-      // Build payload matching schema: array of { title, description, dueDate, completed }
       const payload = updatedMilestones.map((m) => ({
-        ...(m.id ? { _id: m.id } : {}),
+        ...(m.id && /^[0-9a-fA-F]{24}$/.test(String(m.id))
+          ? { _id: m.id }
+          : {}),
         title: m.name,
         description: m.description || '',
         dueDate: m.rawDueDate || null,
-        completed: !!m.completed,
+        completed: Boolean(m.completed),
       }));
 
       if (timelineId) {
-        // Update existing timeline
         const res = await timelineService.update(timelineId, {
           milestones: payload,
         });
         if (!res?.success) throw new Error(res?.message || 'Update failed');
         return res;
-      } else {
-        // Create new timeline
-        const res = await timelineService.create({
-          project: selectedProjectId,
-          milestones: payload,
-        });
-        if (!res?.success) throw new Error(res?.message || 'Create failed');
-        return res;
       }
+      const res = await timelineService.create({
+        project: selectedProjectId,
+        milestones: payload,
+      });
+      if (!res?.success) throw new Error(res?.message || 'Create failed');
+      return res;
     },
     [timelineId, selectedProjectId]
   );
 
-  /* ── Create / Edit milestone ─────────────────────────────────── */
   const handleSaveMilestone = useCallback(
     async (form) => {
       setSaving(true);
       try {
         let updated;
         if (editingMilestone) {
-          // Edit existing
           updated = milestones.map((m) =>
             m.id === editingMilestone.id
               ? {
                   ...m,
-                  name: form.title,
-                  description: form.description,
+                  name: form.title.trim(),
+                  description: form.description.trim(),
                   rawDueDate: form.dueDate || null,
-                  dueDate: form.dueDate
-                    ? new Date(form.dueDate).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })
-                    : 'TBD',
+                  dueDate: formatMilestoneDate(form.dueDate),
                 }
               : m
           );
         } else {
-          // Add new (temporary id will be replaced after refetch)
-          const newItem = {
-            id: null,
-            name: form.title,
-            description: form.description,
-            rawDueDate: form.dueDate || null,
-            dueDate: form.dueDate
-              ? new Date(form.dueDate).toLocaleDateString(undefined, {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                })
-              : 'TBD',
-            completed: false,
-          };
-          updated = [...milestones, newItem];
+          updated = [
+            ...milestones,
+            {
+              id: null,
+              name: form.title.trim(),
+              description: form.description.trim(),
+              rawDueDate: form.dueDate || null,
+              dueDate: formatMilestoneDate(form.dueDate),
+              completed: false,
+            },
+          ];
         }
 
         await persistMilestones(updated);
@@ -382,7 +373,6 @@ const MilestoneTracker = memo(() => {
         );
         setShowModal(false);
         setEditingMilestone(null);
-        // Refetch to get real DB ids
         await fetchMilestones(selectedProjectId);
       } catch (err) {
         console.error(err);
@@ -400,7 +390,6 @@ const MilestoneTracker = memo(() => {
     ]
   );
 
-  /* ── Toggle complete ─────────────────────────────────────────── */
   const handleToggleComplete = useCallback(
     async (milestoneId) => {
       const updated = milestones.map((m) =>
@@ -413,13 +402,12 @@ const MilestoneTracker = memo(() => {
       } catch (err) {
         console.error(err);
         toast.error('Failed to update status');
-        setMilestones(milestones); // revert
+        setMilestones(milestones);
       }
     },
     [milestones, persistMilestones]
   );
 
-  /* ── Delete milestone ────────────────────────────────────────── */
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;
     setSaving(true);
@@ -437,7 +425,6 @@ const MilestoneTracker = memo(() => {
     }
   }, [deleteTarget, milestones, persistMilestones]);
 
-  /* ── Stats ───────────────────────────────────────────────────── */
   const stats = useMemo(() => {
     const completed = milestones.filter((m) => m.completed).length;
     const pending = milestones.length - completed;
@@ -453,9 +440,10 @@ const MilestoneTracker = memo(() => {
     [projects, selectedProjectId]
   );
 
-  /* ── Render ──────────────────────────────────────────────────── */
+  const projectRouteKey = selectedProject?.slug || selectedProjectId;
+
   return (
-    <div className='animate-fade-in space-y-6 pt-0 pb-6'>
+    <div className='animate-fade-in space-y-4 md:space-y-6 pt-0 pb-6'>
       <PageHeader
         title='Milestone Tracker'
         subtitle='Track and evaluate key project deliverables and target deadlines'
@@ -466,18 +454,18 @@ const MilestoneTracker = memo(() => {
             : undefined
         }
         actions={
-          <div className='flex flex-wrap items-center gap-3'>
-            {/* Project Selector */}
-            <div className='flex items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto'>
+            <div className='flex items-center gap-2 flex-1 sm:flex-none min-w-[160px]'>
               <span className='hidden text-xs font-semibold text-slate-500 dark:text-slate-400 sm:block'>
                 Project:
               </span>
               <div className='relative w-full sm:w-auto'>
                 <select
+                  aria-label='Select Project'
                   value={selectedProjectId}
                   onChange={handleProjectChange}
                   disabled={projects.length === 0}
-                  className='appearance-none w-full sm:w-auto rounded-xl border border-gray-200 bg-white dark:bg-slate-900 py-2 pl-3 pr-10 text-xs font-semibold text-indigo-600 shadow-sm transition-all focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-400 disabled:opacity-50'
+                  className='appearance-none w-full sm:w-auto truncate rounded-xl border border-gray-200 bg-white dark:bg-slate-900 py-2 pl-3 pr-9 text-xs font-semibold text-indigo-600 shadow-xs transition-all focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-400 disabled:opacity-50'
                 >
                   {projects.length === 0 ? (
                     <option value=''>No project found</option>
@@ -491,52 +479,90 @@ const MilestoneTracker = memo(() => {
                 </select>
                 <ChevronDown
                   size={14}
-                  className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400'
+                  className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400'
                 />
               </div>
             </div>
 
-            {/* New Milestone button (staff only) */}
             {isStaff && selectedProjectId && (
               <button
+                type='button'
                 onClick={() => {
                   setEditingMilestone(null);
                   setShowModal(true);
                 }}
-                className='flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-100 hover:bg-indigo-700 transition-all dark:shadow-none'
+                className='no-touch-target flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition-all'
               >
                 <Plus size={15} />
-                New Milestone
+                <span>New Milestone</span>
               </button>
             )}
           </div>
         }
       />
 
-      {/* Progress bar (when milestones exist) */}
+      {/* Mobile Quick Navigation Chips */}
+      <div className='flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-0.5'>
+        <button
+          type='button'
+          onClick={() => navigate('/timeline')}
+          className='no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+        >
+          <Clock size={12} /> Timeline
+        </button>
+        {isStaff && (
+          <>
+            <button
+              type='button'
+              onClick={() => navigate('/roadmap')}
+              className='no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+            >
+              <Compass size={12} /> Roadmap
+            </button>
+            <button
+              type='button'
+              onClick={() => navigate('/sprint-planner')}
+              className='no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+            >
+              <Kanban size={12} /> Sprints
+            </button>
+            {projectRouteKey && (
+              <button
+                type='button'
+                onClick={() => navigate(`/timeline-editor/${projectRouteKey}`)}
+                className='no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/50 dark:text-indigo-300'
+              >
+                <Edit size={12} /> Editor
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Progress Summary Card */}
       {milestones.length > 0 && (
-        <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
+        <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-3.5 md:p-4 shadow-xs md:shadow-sm dark:border-slate-800'>
           <div className='mb-2 flex items-center justify-between'>
-            <span className='text-xs font-semibold text-slate-500 dark:text-slate-400'>
+            <span className='text-xs font-semibold text-slate-600 dark:text-slate-300'>
               Overall Progress
             </span>
-            <span className='text-xs font-bold text-indigo-600 dark:text-indigo-400'>
+            <span className='font-mono text-xs font-extrabold text-indigo-600 dark:text-indigo-400'>
               {stats.pct}%
             </span>
           </div>
-          <div className='h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-900'>
+          <div className='h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800'>
             <div
-              className='h-full rounded-full bg-indigo-500 transition-all duration-700'
+              className='h-full rounded-full bg-indigo-600 transition-all duration-700'
               style={{ width: `${stats.pct}%` }}
             />
           </div>
-          <div className='mt-3 flex gap-4 text-xs text-slate-500 dark:text-slate-400'>
-            <span className='flex items-center gap-1'>
-              <CheckCircle2 size={12} className='text-emerald-500' />{' '}
+          <div className='mt-2.5 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400'>
+            <span className='flex items-center gap-1.5'>
+              <CheckCircle2 size={13} className='text-emerald-500' />{' '}
               {stats.completed} completed
             </span>
-            <span className='flex items-center gap-1'>
-              <Clock size={12} className='text-amber-500' /> {stats.pending}{' '}
+            <span className='flex items-center gap-1.5'>
+              <Clock size={13} className='text-amber-500' /> {stats.pending}{' '}
               pending
             </span>
           </div>
@@ -545,29 +571,36 @@ const MilestoneTracker = memo(() => {
 
       {/* Content */}
       {loading ? (
-        <div className='flex flex-col items-center gap-3 rounded-2xl border border-gray-200 bg-white dark:bg-slate-900 p-20 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <RefreshCw className='h-8 w-8 animate-spin text-indigo-500' />
-          <p className='text-sm italic text-gray-400'>
-            Synchronizing milestone archives...
-          </p>
-        </div>
+        <>
+          <Mobile3DLoader
+            variant='timeline'
+            message='Loading milestones...'
+          />
+          <div className='hidden md:flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-14 md:p-20 text-center shadow-xs dark:border-slate-800'>
+            <RefreshCw className='h-7 w-7 animate-spin text-indigo-500' />
+            <p className='text-xs sm:text-sm text-slate-500 dark:text-slate-400'>
+              Loading milestones...
+            </p>
+          </div>
+        </>
       ) : error ? (
-        <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-20 text-center dark:border-rose-900/30 dark:bg-rose-900/10'>
+        <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-10 md:p-20 text-center dark:border-rose-900/30 dark:bg-rose-950/20'>
           <AlertCircle className='h-8 w-8 text-rose-500' />
           <p className='text-sm font-medium text-rose-600 dark:text-rose-400'>
             {error}
           </p>
           <button
+            type='button'
             onClick={() => fetchMilestones(selectedProjectId)}
-            className='rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700'
+            className='no-touch-target rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700'
           >
             Retry
           </button>
         </div>
       ) : milestones.length === 0 ? (
-        <div className='flex flex-col items-center gap-4 rounded-2xl border border-dashed border-gray-200 bg-white dark:bg-slate-900 p-16 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <div className='flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-900/20'>
-            <Flag size={28} className='text-indigo-400' />
+        <div className='flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white dark:bg-slate-900 p-10 md:p-16 text-center shadow-xs dark:border-slate-700'>
+          <div className='flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-900/20'>
+            <Flag size={24} className='text-indigo-500' />
           </div>
           <div>
             <h3 className='mb-1 text-base font-bold text-gray-900 dark:text-white'>
@@ -575,7 +608,7 @@ const MilestoneTracker = memo(() => {
                 ? 'No Projects Found'
                 : 'No Milestones Yet'}
             </h3>
-            <p className='text-sm text-gray-500 dark:text-slate-400'>
+            <p className='text-xs sm:text-sm text-gray-500 dark:text-slate-400'>
               {projects.length === 0
                 ? 'Create a project first to start tracking milestones.'
                 : isStaff
@@ -585,65 +618,64 @@ const MilestoneTracker = memo(() => {
           </div>
           {isStaff && projects.length > 0 && (
             <button
+              type='button'
               onClick={() => {
                 setEditingMilestone(null);
                 setShowModal(true);
               }}
-              className='flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700'
+              className='no-touch-target mt-1 flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-indigo-700'
             >
-              <Plus size={16} /> Create First Milestone
+              <Plus size={15} /> Create First Milestone
             </button>
           )}
         </div>
       ) : (
-        <div className='space-y-4'>
+        <div className='space-y-3 md:space-y-4'>
           {milestones.map((milestone) => (
             <div
               key={milestone.id || milestone.name}
-              className={`group relative rounded-2xl border bg-white dark:bg-slate-900 p-6 shadow-sm transition-all hover:shadow-md dark:bg-slate-800 ${
+              className={`group relative overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 p-3.5 md:p-6 shadow-xs md:shadow-sm transition-all hover:shadow-md ${
                 milestone.completed
-                  ? 'border-emerald-200 dark:border-emerald-900/40'
-                  : 'border-slate-200 dark:border-slate-700'
+                  ? 'border-emerald-200 dark:border-emerald-900/50'
+                  : 'border-slate-200 dark:border-slate-800'
               }`}
             >
-              {/* Status stripe */}
               <div
-                className={`absolute left-0 top-0 h-full w-1 rounded-l-2xl ${
+                className={`absolute left-0 top-0 h-full w-1 ${
                   milestone.completed
-                    ? 'bg-emerald-400'
-                    : 'bg-slate-300 dark:bg-slate-600'
+                    ? 'bg-emerald-500'
+                    : 'bg-indigo-300 dark:bg-slate-600'
                 }`}
               />
 
-              <div className='ml-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
-                {/* Left content */}
-                <div className='flex-1'>
-                  <div className='mb-1 flex items-center gap-2'>
+              <div className='pl-2.5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+                <div className='flex-1 min-w-0'>
+                  <div className='mb-1 flex flex-wrap items-center gap-2'>
                     <span className='text-[10px] font-bold uppercase tracking-wider text-indigo-500 dark:text-indigo-400'>
-                      Phase Milestone
+                      Milestone
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         milestone.completed
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200  dark:text-slate-300'
+                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
                       {milestone.completed ? 'Completed' : 'Pending'}
                     </span>
                   </div>
 
-                  <h3 className='text-base font-bold text-gray-900 dark:text-white'>
+                  <h3 className='text-sm md:text-base font-bold text-gray-900 dark:text-white leading-snug'>
                     {milestone.name}
                   </h3>
 
                   {milestone.description && (
-                    <p className='mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400'>
+                    <p className='mt-1 text-xs md:text-sm leading-relaxed text-slate-500 dark:text-slate-400'>
                       {milestone.description}
                     </p>
                   )}
 
-                  <div className='mt-3 flex items-center gap-1.5 text-xs text-slate-400'>
+                  <div className='mt-2 flex items-center gap-1.5 text-[11px] md:text-xs text-slate-500 dark:text-slate-400'>
                     <Clock size={12} />
                     <span>
                       Due:{' '}
@@ -654,60 +686,64 @@ const MilestoneTracker = memo(() => {
                   </div>
                 </div>
 
-                {/* Action buttons */}
-                <div className='flex shrink-0 items-center gap-2'>
-                  {/* View Project */}
+                <div className='flex shrink-0 items-center justify-between sm:justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 sm:pt-0 sm:border-0'>
                   <button
+                    type='button'
                     onClick={() =>
-                      navigate(
-                        `/projects/${selectedProject?.slug || selectedProjectId}`
-                      )
+                      navigate(`/projects/${projectRouteKey}`)
                     }
-                    className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:bg-slate-700 '
+                    className='no-touch-target rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 md:py-2 text-[11px] md:text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:border-slate-700'
                   >
                     View Project
                   </button>
 
                   {isStaff && (
-                    <>
-                      {/* Toggle complete */}
+                    <div className='flex items-center gap-1.5'>
                       <button
+                        type='button'
                         onClick={() => handleToggleComplete(milestone.id)}
+                        aria-label={
+                          milestone.completed
+                            ? 'Mark as Pending'
+                            : 'Mark as Complete'
+                        }
                         title={
                           milestone.completed
                             ? 'Mark as Pending'
                             : 'Mark as Complete'
                         }
-                        className={`rounded-xl p-2 transition-colors ${
+                        className={`no-touch-target flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
                           milestone.completed
                             ? 'bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400'
-                            : 'border border-slate-200 bg-white dark:bg-slate-900 text-slate-400 hover:border-emerald-300 hover:text-emerald-500 dark:border-slate-600 dark:bg-slate-700'
+                            : 'border border-slate-200 bg-white dark:bg-slate-800 text-slate-400 hover:border-emerald-300 hover:text-emerald-500 dark:border-slate-700'
                         }`}
                       >
-                        <CheckCircle2 size={16} />
+                        <CheckCircle2 size={15} />
                       </button>
 
-                      {/* Edit */}
                       <button
+                        type='button'
                         onClick={() => {
                           setEditingMilestone(milestone);
                           setShowModal(true);
                         }}
+                        aria-label='Edit milestone'
                         title='Edit milestone'
-                        className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 p-2 text-slate-500 dark:text-slate-400 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-600 dark:bg-slate-700 '
+                        className='no-touch-target flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700'
                       >
-                        <Edit2 size={15} />
+                        <Edit2 size={14} />
                       </button>
 
-                      {/* Delete */}
                       <button
+                        type='button'
                         onClick={() => setDeleteTarget(milestone.id)}
+                        aria-label='Delete milestone'
                         title='Delete milestone'
-                        className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 p-2 text-slate-500 dark:text-slate-400 hover:border-rose-300 hover:text-rose-600 dark:border-slate-600 dark:bg-slate-700 '
+                        className='no-touch-target flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:border-rose-300 hover:text-rose-600 dark:border-slate-700'
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
@@ -716,20 +752,22 @@ const MilestoneTracker = memo(() => {
         </div>
       )}
 
-      {/* Modals */}
-      <MilestoneModal
-        isOpen={showModal}
-        onClose={() => {
-          setShowModal(false);
-          setEditingMilestone(null);
-        }}
-        onSave={handleSaveMilestone}
-        milestone={editingMilestone}
-        saving={saving}
-      />
+      {showModal && (
+        <MilestoneModal
+          key={editingMilestone?.id || 'new-milestone'}
+          isOpen={showModal}
+          onClose={() => {
+            setShowModal(false);
+            setEditingMilestone(null);
+          }}
+          onSave={handleSaveMilestone}
+          milestone={editingMilestone}
+          saving={saving}
+        />
+      )}
 
       <DeleteModal
-        isOpen={!!deleteTarget}
+        isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
         saving={saving}

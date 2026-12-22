@@ -1,14 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Database,
   RefreshCw,
   Plus,
   RotateCcw,
   Trash2,
-  Download,
-  HardDrive,
   ShieldCheck,
-  CheckCircle,
   Clock,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
@@ -21,12 +18,14 @@ import ErrorState from '../../ui/ErrorState';
 import EmptyState from '../../ui/EmptyState';
 import StatusBadge from '../../ui/StatusBadge';
 import adminService from '../../../services/adminService';
+import api from '../../../utils/api';
 import useNotification from '../../../hooks/useNotification';
 
 export const BackupRestore = () => {
   const [backups, setBackups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [serviceStatus, setServiceStatus] = useState('Checking...');
 
   const [backupType, setBackupType] = useState('Full');
   const [creating, setCreating] = useState(false);
@@ -38,22 +37,35 @@ export const BackupRestore = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await adminService.getBackups();
-      if (res.success || res.data) {
-        setBackups(
-          Array.isArray(res.data) ? res.data : res.data?.backups || []
-        );
+      const [res, health] = await Promise.allSettled([
+        adminService.getBackups(),
+        api.get('/health'),
+      ]);
+      if (res.status === 'fulfilled' && (res.value?.success || res.value?.data)) {
+        const payload = res.value.data;
+        setBackups(Array.isArray(payload) ? payload : payload?.backups || []);
+      } else if (res.status === 'rejected') {
+        setError('Unable to fetch backup history.');
       }
+      setServiceStatus(
+        health.status === 'fulfilled' && health.value?.success
+          ? 'Online'
+          : 'Check API'
+      );
     } catch (err) {
       console.error('Fetch backups error:', err);
       setError('Unable to fetch backup history.');
+      setServiceStatus('Unavailable');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchBackups();
+    const timer = setTimeout(() => {
+      fetchBackups();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchBackups]);
 
   const handleCreateBackup = async () => {
@@ -137,8 +149,36 @@ export const BackupRestore = () => {
         }
       />
 
-      {/* Summary Cards */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
+      {/* Mobile Compact 3-Col Stats Strip */}
+      <div className='grid grid-cols-3 gap-2 md:hidden'>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-indigo-600 dark:text-indigo-400'>
+            {backups.length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Snapshots
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='truncate text-xs font-extrabold text-emerald-600 dark:text-emerald-400 leading-7'>
+            {backups[0]?.date || 'None'}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Latest
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='truncate text-xs font-extrabold text-blue-600 dark:text-blue-400 leading-7'>
+            {serviceStatus}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            API Status
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Summary Cards */}
+      <div className='hidden md:grid grid-cols-1 gap-4 sm:grid-cols-3'>
         <StatisticsCard
           title='Total Backups'
           value={backups.length}
@@ -148,17 +188,17 @@ export const BackupRestore = () => {
         />
         <StatisticsCard
           title='Last Backup Created'
-          value={backups.length > 0 ? backups[0].date : 'Today'}
+          value={backups[0]?.date || 'None'}
           icon={Clock}
           color='emerald'
-          description='Automated daily schedule'
+          description='Most recent snapshot'
         />
         <StatisticsCard
-          title='Database Status'
-          value='Healthy'
+          title='Service Status'
+          value={serviceStatus}
           icon={ShieldCheck}
           color='blue'
-          description='In-memory Mongo DB active'
+          description='Live health check'
         />
       </div>
 
@@ -241,8 +281,8 @@ export const BackupRestore = () => {
                           {b.name || bId}
                         </p>
                         <p className='mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400'>
-                          {b.type || 'Full'} • {b.size || '12.4MB'} •{' '}
-                          {b.date || 'Today'}
+                          {b.type || 'Full'} • {b.size || '—'} •{' '}
+                          {b.date || '—'}
                         </p>
                       </div>
                       <StatusBadge status='completed' label='Completed' />
@@ -310,10 +350,10 @@ export const BackupRestore = () => {
                           {b.type || 'Full'}
                         </td>
                         <td className='px-6 py-4 font-semibold text-slate-700 dark:text-slate-300'>
-                          {b.size || '12.4MB'}
+                          {b.size || '—'}
                         </td>
                         <td className='px-6 py-4 text-xs text-slate-500 dark:text-slate-400'>
-                          {b.date || 'Today'}
+                          {b.date || '—'}
                         </td>
                         <td className='px-6 py-4'>
                           <StatusBadge status='completed' label='Completed' />

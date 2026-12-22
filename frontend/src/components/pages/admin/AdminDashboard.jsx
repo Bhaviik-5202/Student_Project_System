@@ -220,16 +220,6 @@ export const AdminDashboard = () => {
 
   return (
     <div className='relative space-y-4 sm:space-y-6 pb-8 animate-fade-in'>
-      {/* Soft Aurora Mesh Background (mobile only — zero grid lines) */}
-      <div
-        aria-hidden='true'
-        className='pointer-events-none fixed inset-0 z-0 overflow-hidden md:hidden'
-      >
-        <div className='absolute -left-24 -top-20 h-72 w-72 rounded-full bg-blue-400/18 blur-[90px] dark:bg-blue-600/18' />
-        <div className='absolute -right-24 top-32 h-80 w-80 rounded-full bg-indigo-400/18 blur-[100px] dark:bg-indigo-600/18' />
-        <div className='absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-cyan-300/16 blur-[95px] dark:bg-cyan-600/14' />
-      </div>
-
       <div className='relative z-10'>
         <PageHeader
           title='Admin Control Center'
@@ -320,7 +310,7 @@ export const AdminDashboard = () => {
               subtitle='Frequently used administrative controls'
               dotClass='bg-indigo-500'
             />
-            <div className='mt-3.5 grid grid-cols-4 gap-2 sm:gap-3'>
+            <div className='mt-3.5 grid grid-cols-4 gap-1.5 sm:gap-3'>
               {quickActions.map((action) => {
                 const Icon = action.icon;
                 return (
@@ -329,14 +319,14 @@ export const AdminDashboard = () => {
                     type='button'
                     whileTap={{ scale: 0.93 }}
                     onClick={() => navigate(action.path)}
-                    className='no-touch-target flex flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-2 py-3 text-center transition-all hover:border-indigo-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500/30 sm:py-4'
+                    className='no-touch-target flex flex-col items-center gap-1.5 sm:gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-1.5 py-2.5 text-center transition-all hover:border-indigo-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-indigo-500/30 sm:px-2 sm:py-4'
                   >
                     <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${QUICK_ACTION_TONES[action.tone]}`}
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${QUICK_ACTION_TONES[action.tone]}`}
                     >
-                      <Icon className='h-5 w-5' aria-hidden='true' />
+                      <Icon className='h-4.5 w-4.5 sm:h-5 sm:w-5' aria-hidden='true' />
                     </span>
-                    <span className='truncate text-[11px] font-bold text-slate-700 dark:text-slate-200 sm:text-xs'>
+                    <span className='w-full truncate text-[10.5px] font-bold text-slate-700 dark:text-slate-200 sm:text-xs'>
                       {action.label}
                     </span>
                   </motion.button>

@@ -19,6 +19,7 @@ import {
   Trash2,
   Edit,
   ExternalLink,
+  SlidersHorizontal,
 } from 'lucide-react';
 import useProjects from '../../../hooks/useProjects';
 import { useAuth } from '../../../hooks/useAuth';
@@ -54,7 +55,6 @@ const ProjectList = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const isFaculty = user?.role === 'faculty';
   const isStudent = user?.role === 'student';
   const canManageProjects = isAdmin;
   const canAssignGuide = isAdmin;
@@ -70,6 +70,7 @@ const ProjectList = () => {
   } = useProjects();
 
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [selectedProjectForModal, setSelectedProjectForModal] = useState(null);
   const [activeModal, setActiveModal] = useState(null); // 'students' | 'guide' | 'progress' | null
   const [confirmDialog, setConfirmDialog] = useState({
@@ -100,35 +101,14 @@ const ProjectList = () => {
     allAccessibleProjects.forEach((p) => {
       if (p.department) set.add(p.department);
     });
-    if (set.size === 0 && isAdmin) {
-      return [
-        'Computer Science',
-        'Information Technology',
-        'Electronics',
-        'Mechanical',
-        'Civil',
-        'Electrical',
-        'AI & DS',
-      ];
-    }
     return Array.from(set).sort();
-  }, [allAccessibleProjects, isAdmin]);
+  }, [allAccessibleProjects]);
 
   const dynamicStatuses = useMemo(() => {
     const set = new Set();
     allAccessibleProjects.forEach((p) => {
       if (p.status) set.add(p.status);
     });
-    if (set.size === 0) {
-      return [
-        'assigned',
-        'in_progress',
-        'under_review',
-        'completed',
-        'approved',
-        'rejected',
-      ];
-    }
     return Array.from(set).sort();
   }, [allAccessibleProjects]);
 
@@ -137,18 +117,16 @@ const ProjectList = () => {
     allAccessibleProjects.forEach((p) => {
       if (p.projectType) set.add(p.projectType);
     });
-    if (set.size === 0) {
-      return [
-        'Major Project',
-        'Minor Project',
-        'Research Project',
-        'UDP',
-        'IDP',
-        'Industry Project',
-      ];
-    }
     return Array.from(set).sort();
   }, [allAccessibleProjects]);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (!isStudent && filters.department !== 'All') count += 1;
+    if (filters.status !== 'All') count += 1;
+    if (filters.projectType !== 'All') count += 1;
+    return count;
+  }, [isStudent, filters.department, filters.status, filters.projectType]);
 
   // Lock department filter to student's own department on mount
   useEffect(() => {
@@ -214,7 +192,7 @@ const ProjectList = () => {
   };
 
   return (
-    <div className='space-y-6 pt-0 pb-6 animate-fade-in'>
+    <div className='space-y-4 md:space-y-6 pt-0 pb-4 md:pb-6 animate-fade-in'>
       {/* Top Bar Header */}
       <PageHeader
         title='Project Management Catalog'
@@ -224,23 +202,25 @@ const ProjectList = () => {
           <>
             {/* Active / Archived Tab Toggle – hidden for Students */}
             {!isStudent && (
-              <div className='flex rounded-xl bg-gray-100 dark:bg-gray-800 p-1 dark:bg-slate-800'>
+              <div className='flex rounded-xl bg-gray-100 dark:bg-gray-800 p-1'>
                 <button
+                  type='button'
                   onClick={() => setFilter('isArchived', false)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                  className={`no-touch-target rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                     !filters.isArchived
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow dark:bg-slate-700 dark:text-indigo-400 dark:text-indigo-300'
-                      : 'text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 '
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                 >
                   Active
                 </button>
                 <button
+                  type='button'
                   onClick={() => setFilter('isArchived', true)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                  className={`no-touch-target rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                     filters.isArchived
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow dark:bg-slate-700 dark:text-indigo-400 dark:text-indigo-300'
-                      : 'text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 '
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                   }`}
                 >
                   Archived
@@ -277,14 +257,42 @@ const ProjectList = () => {
       />
 
       {/* Filter and Search Bar Card */}
-      <Card className='space-y-4 !p-4'>
-        <div className='grid grid-cols-1 gap-3 md:grid-cols-4 lg:grid-cols-6'>
-          {/* Search */}
+      <Card className='space-y-3 md:space-y-4 !p-3 md:!p-4'>
+        <div className='flex items-center gap-2 md:hidden'>
+          <SearchInput
+            value={filters.search}
+            onChange={(e) => setFilter('search', e.target.value)}
+            placeholder='Search title, code, tech...'
+            className='flex-1 min-w-0'
+          />
+          <button
+            type='button'
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className={`no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-all ${
+              showMobileFilters || activeFilterCount > 0
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <SlidersHorizontal size={14} />
+            <span>Filters</span>
+            {activeFilterCount > 0 && (
+              <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9.5px] font-bold text-white'>
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div
+          className={`${showMobileFilters ? 'grid' : 'hidden'} md:grid grid-cols-1 gap-2.5 md:gap-3 md:grid-cols-4 lg:grid-cols-6`}
+        >
+          {/* Search (desktop) */}
           <SearchInput
             value={filters.search}
             onChange={(e) => setFilter('search', e.target.value)}
             placeholder='Search by title, code, techs...'
-            className='md:col-span-2'
+            className='hidden md:block md:col-span-2'
           />
 
           {/* Department Filter – locked for Students */}
@@ -349,7 +357,7 @@ const ProjectList = () => {
           title='No Projects Found'
           description='No projects match the specified search query or filter criteria.'
           icon={FolderKanban}
-          {...(!isStudent && {
+          {...(canManageProjects && {
             actionText: 'Create New Project',
             onAction: () => navigate('/projects/new'),
           })}
@@ -358,12 +366,12 @@ const ProjectList = () => {
         <>
           {/* GRID VIEW */}
           <div
-            className={`${viewMode === 'table' ? 'hidden md:grid' : 'grid'} grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3`}
+            className={`${viewMode === 'table' ? 'hidden md:grid' : 'grid'} grid-cols-1 gap-3.5 md:gap-6 md:grid-cols-2 lg:grid-cols-3`}
           >
             {projects.map((project) => (
               <Card
                 key={project._id || project.id}
-                className='flex flex-col justify-between !p-5'
+                className='flex flex-col justify-between !p-4 md:!p-5'
               >
                 <div>
                   {/* Header Badge */}

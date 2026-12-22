@@ -1,9 +1,17 @@
 import { useState, useCallback, useEffect, memo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { Shield } from 'lucide-react';
+import { Shield, Save } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import api from '../../../utils/api';
+
+const PERMISSION_ITEMS = [
+  ['userManagement', 'Manage users and access rights'],
+  ['projectManagement', 'Create, edit, and manage projects'],
+  ['courseManagement', 'Manage courses and materials'],
+  ['systemSettings', 'Configure system settings'],
+  ['reporting', 'Access and generate reports'],
+  ['backupRestore', 'Perform backup and restore operations'],
+];
 
 const formatLabel = (str) =>
   str
@@ -11,7 +19,6 @@ const formatLabel = (str) =>
     : '';
 
 const PermissionsManager = memo(() => {
-  const navigate = useNavigate();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,7 +40,7 @@ const PermissionsManager = memo(() => {
   const [permissions, setPermissions] = useState({});
   const [permissionsLoading, setPermissionsLoading] = useState(false);
 
-  const [selectedRole, setSelectedRole] = useState('Admin');
+  const [selectedRole, setSelectedRole] = useState('admin');
 
   useEffect(() => {
     const fetchPermissions = async () => {
@@ -51,16 +58,12 @@ const PermissionsManager = memo(() => {
     fetchPermissions();
   }, [selectedRole]);
 
-  const togglePermission = useCallback(
-    async (permission, role) => {
-      const newValue = !permissions[permission];
-      setPermissions((prev) => ({
-        ...prev,
-        [permission]: newValue,
-      }));
-    },
-    [permissions]
-  );
+  const togglePermission = useCallback((permission) => {
+    setPermissions((prev) => ({
+      ...prev,
+      [permission]: !prev[permission],
+    }));
+  }, []);
 
   const savePermissions = useCallback(async () => {
     try {
@@ -75,55 +78,83 @@ const PermissionsManager = memo(() => {
   const allowAll = useCallback(() => {
     setPermissions((prev) => {
       const updated = { ...prev };
-      Object.keys(updated).forEach((key) => {
-        updated[key] = { ...updated[key], [selectedRole]: true };
+      PERMISSION_ITEMS.forEach(([key]) => {
+        updated[key] = true;
       });
       return updated;
     });
-  }, [selectedRole]);
+  }, []);
 
   const denyAll = useCallback(() => {
     setPermissions((prev) => {
       const updated = { ...prev };
-      Object.keys(updated).forEach((key) => {
-        updated[key] = { ...updated[key], [selectedRole]: false };
+      PERMISSION_ITEMS.forEach(([key]) => {
+        updated[key] = false;
       });
       return updated;
     });
-  }, [selectedRole]);
+  }, []);
 
   const setAsFaculty = useCallback(() => {
-    setPermissions((prev) => {
-      const updated = { ...prev };
-      ['userManagement', 'systemSettings', 'backupRestore'].forEach((key) => {
-        updated[key] = { ...updated[key], [selectedRole]: false };
-      });
-      ['projectManagement', 'courseManagement', 'reporting'].forEach((key) => {
-        updated[key] = { ...updated[key], [selectedRole]: true };
-      });
-      return updated;
-    });
-  }, [selectedRole]);
+    setPermissions((prev) => ({
+      ...prev,
+      userManagement: false,
+      systemSettings: false,
+      backupRestore: false,
+      projectManagement: true,
+      courseManagement: true,
+      reporting: true,
+    }));
+  }, []);
 
   return (
-    <div className='space-y-6 animate-fade-in pt-0 pb-6'>
+    <div className='space-y-4 md:space-y-6 animate-fade-in pt-0 pb-6'>
       <PageHeader
         title='Permissions Manager'
         subtitle='Configure role-based access control and system permissions'
         icon={Shield}
         actions={
           <button
+            type='button'
             onClick={savePermissions}
-            className='rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-indigo-700 transition-all'
+            className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 md:px-4 md:py-2.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition-all'
           >
+            <Save size={14} />
             Save Changes
           </button>
         }
       />
 
-      <div className='grid grid-cols-1 gap-6 lg:grid-cols-4'>
-        {/* Roles List */}
-        <div className='lg:col-span-1'>
+      {/* Mobile Horizontal Role Pill Switcher */}
+      <div className='flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-0.5'>
+        {loading ? (
+          <span className='text-xs text-slate-500 px-2'>Loading roles...</span>
+        ) : (
+          roles.map((role) => {
+            const key = String(role.name || '').toLowerCase();
+            const isSelected = selectedRole === key;
+            return (
+              <button
+                key={role.id || role._id}
+                type='button'
+                onClick={() => setSelectedRole(key)}
+                className={`no-touch-target shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition-all ${
+                  isSelected
+                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                {role.name}
+                {typeof role.users === 'number' ? ` (${role.users})` : ''}
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      <div className='grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-4'>
+        {/* Desktop Roles List */}
+        <div className='hidden lg:block lg:col-span-1'>
           <div className='rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-6 dark:border-slate-700 dark:bg-slate-800'>
             <h3 className='mb-4 text-lg font-semibold text-slate-900 dark:text-white'>
               Roles

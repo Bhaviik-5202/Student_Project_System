@@ -10,6 +10,7 @@
  */
 import { memo } from 'react';
 import PropTypes from 'prop-types';
+import Mobile3DLoader from './Mobile3DLoader';
 
 /* ─── Inline keyframe styles (pure CSS, no Tailwind JIT dependency) ───────── */
 const STYLE = `
@@ -157,17 +158,19 @@ const LoadingSpinner = ({
   fullPage = false,
   size = 'medium',
   message,
+  variant,
   className = '',
 }) => {
   const config = SIZE[size] ?? SIZE.medium;
+  const useMobile3D = size !== 'small';
 
-  const spinner = (
+  const desktopSpinner = (
     <>
       {/* Inject keyframes once (idempotent — browsers de-dup identical <style> text) */}
       <style>{STYLE}</style>
 
       <div
-        className={`flex flex-col items-center justify-center gap-4 ${className}`}
+        className={`${useMobile3D ? 'hidden md:flex' : 'flex'} flex-col items-center justify-center gap-4 ${className}`}
         role='status'
         aria-live='polite'
         aria-label={message ?? 'Loading'}
@@ -196,29 +199,45 @@ const LoadingSpinner = ({
     </>
   );
 
+  const mobileLoader = useMobile3D ? (
+    <Mobile3DLoader
+      variant={variant}
+      message={message ?? 'Loading…'}
+      fullScreen={fullPage}
+      className={className}
+    />
+  ) : null;
+
   /* ── Full-page overlay ── */
   if (fullPage) {
     return (
       <div
-        className='fixed inset-0 z-[9999] flex items-center justify-center bg-white dark:bg-slate-900/70 backdrop-blur-md dark:bg-slate-950/75'
+        className='fixed inset-0 z-[9999] flex items-center justify-center bg-white/85 backdrop-blur-md dark:bg-slate-950/85'
         role='dialog'
         aria-modal='true'
         aria-label='Loading'
       >
-        <div className='flex flex-col items-center gap-5 rounded-2xl border border-slate-200/60 bg-white dark:bg-slate-900/90 px-10 py-8 shadow-2xl shadow-slate-300/30 dark:border-slate-700/60  dark:shadow-black/40'>
-          {spinner}
+        <div className='hidden md:flex flex-col items-center gap-5 rounded-2xl border border-slate-200/60 bg-white/90 px-10 py-8 shadow-2xl shadow-slate-300/30 dark:border-slate-700/60 dark:bg-slate-900/90 dark:shadow-black/40'>
+          {desktopSpinner}
         </div>
+        {mobileLoader}
       </div>
     );
   }
 
-  return spinner;
+  return (
+    <>
+      {mobileLoader}
+      {desktopSpinner}
+    </>
+  );
 };
 
 LoadingSpinner.propTypes = {
   fullPage: PropTypes.bool,
   size: PropTypes.oneOf(['small', 'medium', 'large', 'lg']),
   message: PropTypes.string,
+  variant: PropTypes.string,
   className: PropTypes.string,
 };
 

@@ -1,32 +1,199 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, LogOut } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowLeft, LogOut, Search, SearchX, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useMobileMenu } from '../../context/MobileMenuContext';
-import { getMobileMenuSections, MENU_TONES } from '../../config/mobileMenus';
+import { getMobileMenuSections } from '../../config/mobileMenus';
+
+// Distinct solid icon-square colors per menu route so every tile has its own crisp identity
+const SOLID_ICON_BY_PATH = {
+  // Workspace
+  '/admin-dashboard': '#5B4DF0',
+  '/notifications': '#E11D48',
+  '/profile': '#0E7490',
+  '/settings': '#475569',
+  // Projects & Teams
+  '/projects': '#2563EB',
+  '/projects/dashboard': '#4F46E5',
+  '/projects/new': '#047857',
+  '/project-groups': '#9333EA',
+  '/teams': '#0F766E',
+  '/guide-allocation': '#B45309',
+  '/project-types': '#0E7490',
+  // Timeline & Progress
+  '/timeline': '#4338CA',
+  '/milestones': '#D97706',
+  '/gantt': '#0284C7',
+  '/roadmap': '#059669',
+  '/sprint-planner': '#7C3AED',
+  // Meetings & Schedule
+  '/meetings': '#E11D48',
+  '/meetings/calendar': '#2563EB',
+  '/meetings/new': '#15803D',
+  // Resources & Library
+  '/resources': '#0D9488',
+  '/documents': '#1D4ED8',
+  '/templates': '#7E22CE',
+  '/resources/tutorials': '#DC2626',
+  '/resource-upload': '#059669',
+  // People & Access
+  '/students': '#059669',
+  '/staff': '#7C3AED',
+  '/user-management': '#4F46E5',
+  '/permissions': '#C2410C',
+  // Analytics & Reports
+  '/analytics': '#2563EB',
+  '/analytics/performance': '#047857',
+  '/analytics/progress': '#4338CA',
+  '/analytics/usage': '#0891B2',
+  '/analytics/visualizations': '#9333EA',
+  '/grade': '#CA8A04',
+  '/reports': '#0F766E',
+  '/export': '#334155',
+  // System Administration
+  '/system-settings': '#475569',
+  '/audit-log': '#1E40AF',
+  '/backup': '#0E7490',
+  '/batch-operations': '#BE123C',
+  // Help & Support
+  '/help': '#059669',
+  '/faq': '#2563EB',
+  '/user-guide': '#0D9488',
+  '/feedback': '#D97706',
+  '/status': '#0284C7',
+  '/contact': '#E11D48',
+  '/about': '#475569',
+  '/privacy': '#4F46E5',
+  '/terms': '#334155',
+};
+
+const TONE_FALLBACK_HEX = {
+  blue: '#2563EB',
+  indigo: '#4F46E5',
+  emerald: '#059669',
+  amber: '#D97706',
+  rose: '#E11D48',
+  purple: '#7C3AED',
+  cyan: '#0891B2',
+  teal: '#0F766E',
+  slate: '#475569',
+};
+
+const getIconBg = (item) =>
+  SOLID_ICON_BY_PATH[item.path] || TONE_FALLBACK_HEX[item.tone] || '#2563EB';
+
+// Tactile 3D floating card styles (5px solid bottom edge that shrinks to 1px on tap)
+const TACTILE_STYLE = `
+  .sps-3d-tile {
+    box-shadow: 0 5px 0 #C7D4F2, 0 12px 24px -10px rgba(37, 99, 235, 0.24);
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out, border-color 150ms ease;
+  }
+  .sps-3d-tile:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #C7D4F2, 0 4px 10px -4px rgba(37, 99, 235, 0.22);
+  }
+  .dark .sps-3d-tile {
+    box-shadow: 0 5px 0 #0F172A, 0 12px 26px -10px rgba(0, 0, 0, 0.65);
+  }
+  .dark .sps-3d-tile:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #0F172A, 0 4px 12px -4px rgba(0, 0, 0, 0.55);
+  }
+
+  .sps-3d-hero {
+    background: linear-gradient(135deg, #1D4ED8 0%, #3730A3 58%, #4338CA 100%);
+    box-shadow: 0 5px 0 #172554, 0 18px 34px -12px rgba(29, 78, 216, 0.55);
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  }
+  .sps-3d-hero:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #172554, 0 6px 16px -6px rgba(29, 78, 216, 0.45);
+  }
+
+  .sps-3d-back {
+    box-shadow: 0 4px 0 #C7D4F2, 0 8px 18px -6px rgba(37, 99, 235, 0.22);
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  }
+  .sps-3d-back:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #C7D4F2, 0 3px 8px -3px rgba(37, 99, 235, 0.18);
+  }
+  .dark .sps-3d-back {
+    box-shadow: 0 4px 0 #0F172A, 0 8px 18px -6px rgba(0, 0, 0, 0.55);
+  }
+  .dark .sps-3d-back:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #0F172A, 0 3px 8px -3px rgba(0, 0, 0, 0.45);
+  }
+
+  .sps-3d-logout {
+    box-shadow: 0 5px 0 #FECDD3, 0 12px 22px -10px rgba(225, 29, 72, 0.28);
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  }
+  .sps-3d-logout:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #FECDD3, 0 4px 10px -4px rgba(225, 29, 72, 0.2);
+  }
+  .dark .sps-3d-logout {
+    box-shadow: 0 5px 0 #4C0519, 0 12px 22px -10px rgba(0, 0, 0, 0.6);
+  }
+  .dark .sps-3d-logout:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #4C0519, 0 4px 10px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  .sps-3d-search {
+    box-shadow: 0 4px 18px -8px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .dark .sps-3d-search {
+    box-shadow: 0 4px 18px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sps-3d-tile,
+    .sps-3d-hero,
+    .sps-3d-back,
+    .sps-3d-logout {
+      transition: none !important;
+    }
+    .sps-3d-tile:active,
+    .sps-3d-hero:active,
+    .sps-3d-back:active,
+    .sps-3d-logout:active {
+      transform: none !important;
+    }
+  }
+`;
 
 /**
  * AllMenusModal
  *
- * Full-screen mobile menus overlay opened from the bottom navigation
- * "All Menus" button with a smooth, polished transition animation.
+ * Full-screen mobile All Menus overlay styled with tactile 3D floating frosted-glass cards.
+ * Strictly preserves existing menu configuration, icons, routes, role checks, and logout handler.
  */
 const AllMenusModal = memo(() => {
   const { user, logout } = useAuth();
   const { isOpen, closeAllMenus } = useMobileMenu();
   const navigate = useNavigate();
   const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
   const scrollContainerRef = useRef(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const userRole = user?.role || 'student';
 
-  // Always start All Menus at the exact same scroll position on every page
+  // Always start at the top and reset search when reopened
   useEffect(() => {
-    if (isOpen && scrollContainerRef.current) {
+    if (!isOpen) return undefined;
+    if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
+    const timer = setTimeout(() => {
+      setSearchQuery('');
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
   // Close on route change
@@ -58,6 +225,34 @@ const AllMenusModal = memo(() => {
     [sections]
   );
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredSections = useMemo(() => {
+    if (!normalizedQuery) return sections;
+    return sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => {
+          const haystack = `${item.label} ${item.keywords || ''} ${section.title}`.toLowerCase();
+          return haystack.includes(normalizedQuery);
+        }),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [sections, normalizedQuery]);
+
+  const workspaceSection = filteredSections.find((s) => s.id === 'workspace');
+  const dashboardItem = workspaceSection?.items.find(
+    (item) => item.path === '/dashboard'
+  );
+  const otherWorkspaceItems =
+    workspaceSection?.items.filter((item) => item.path !== '/dashboard') || [];
+  const otherSections = filteredSections.filter((s) => s.id !== 'workspace');
+
+  const hasResults =
+    Boolean(dashboardItem) ||
+    otherWorkspaceItems.length > 0 ||
+    otherSections.length > 0;
+
   const handleSelect = (path) => {
     closeAllMenus();
     navigate(path);
@@ -75,133 +270,274 @@ const AllMenusModal = memo(() => {
         ? 'Faculty'
         : 'Student';
 
+  const cardMotion = (delay = 0) =>
+    prefersReducedMotion
+      ? { initial: false, animate: { opacity: 1, y: 0 } }
+      : {
+          initial: { opacity: 0, y: 12 },
+          animate: { opacity: 1, y: 0 },
+          transition: {
+            duration: 0.28,
+            delay: Math.min(delay, 0.26),
+            ease: [0.22, 1, 0.36, 1],
+          },
+        };
+
   const modalContent = (
     <AnimatePresence>
       {isOpen && (
         <motion.div
           key='all-menus-backdrop'
-          initial={{ opacity: 0 }}
+          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className='fixed inset-0 z-[400] flex h-[100dvh] w-screen md:hidden bg-[#F6F8FC] dark:bg-slate-950'
+          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+          className='fixed inset-0 z-[400] flex h-[100dvh] w-screen md:hidden bg-[#F1F5F9] dark:bg-slate-950'
           role='dialog'
           aria-modal='true'
-          aria-label='All Menus'
+          aria-label='All menus'
         >
+          <style>{TACTILE_STYLE}</style>
+
           <motion.div
             key='all-menus-panel'
-            initial={{ opacity: 0, scale: 0.92, y: 42 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 28 }}
-            transition={{
-              type: 'spring',
-              stiffness: 340,
-              damping: 32,
-              mass: 0.85,
-            }}
-            className='flex h-[100dvh] w-full flex-col bg-[#F6F8FC] dark:bg-slate-950 origin-bottom'
-            style={{ willChange: 'transform, opacity' }}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 0, y: 24, scale: 0.97 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 18, scale: 0.98 }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 360, damping: 32, mass: 0.85 }
+            }
+            className='relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F1F5F9] dark:bg-slate-950'
           >
-            {/* Clean Minimal Top Header (no search bar) */}
+            {/* Ambient Soft Blurred Blue / Cyan / Indigo Glows */}
             <div
-              className='sticky top-0 z-20 border-b border-slate-200/75 bg-white/95 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/95'
-              style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+              className='pointer-events-none fixed inset-0 overflow-hidden'
+              aria-hidden='true'
             >
-              <div className='flex items-center justify-between px-4 py-3.5'>
-                <div className='flex items-center gap-2.5'>
-                  <button
-                    type='button'
-                    onClick={closeAllMenus}
-                    aria-label='Close Menus'
-                    className='no-touch-target flex h-10 w-10 items-center justify-center rounded-full text-slate-800 transition-transform active:scale-90 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800'
-                  >
-                    <ArrowLeft className='h-5 w-5 stroke-[2.2]' />
-                  </button>
-                  <div className='flex items-baseline gap-2'>
-                    <h2 className='mobile-dash-heading font-bold tracking-tight text-slate-900 dark:text-white leading-none'>
-                      All Menus
-                    </h2>
-                    <span className='text-[11px] font-semibold text-slate-400 dark:text-slate-500'>
-                      {totalCount} items
-                    </span>
-                  </div>
-                </div>
-
-                <span className='inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-600 ring-1 ring-inset ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30'>
-                  {roleBadgeLabel}
-                </span>
-              </div>
+              <div className='absolute -right-24 -top-20 h-72 w-72 rounded-full bg-indigo-400/30 blur-[85px] dark:bg-indigo-600/25' />
+              <div className='absolute -left-24 top-[36%] h-72 w-72 rounded-full bg-cyan-300/35 blur-[85px] dark:bg-cyan-500/18' />
+              <div className='absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-blue-400/25 blur-[95px] dark:bg-blue-600/22' />
             </div>
 
-            {/* Scrollable Categorized Icon Tile Grid */}
+            {/* Scrollable All Menus Content */}
             <div
               ref={scrollContainerRef}
-              className='no-scrollbar flex-1 overflow-y-auto px-4 pt-5'
+              className='no-scrollbar relative z-10 flex-1 overflow-y-auto px-4'
               style={{
+                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)',
                 paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
               }}
             >
-              <div className='space-y-6'>
-                {sections.map((section, sIdx) => (
-                  <motion.section
-                    key={section.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.3,
-                      delay: 0.05 + Math.min(sIdx * 0.04, 0.24),
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
+              <div className='space-y-4'>
+                {/* 1. Header: Raised Back Button, "All menus" Title, Dark Role Badge */}
+                <header className='sps-page-header flex items-center justify-between gap-3 pt-1'>
+                  <div className='flex min-w-0 items-center gap-3'>
+                    <button
+                      type='button'
+                      onClick={closeAllMenus}
+                      aria-label='Close all menus'
+                      className='sps-3d-back flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white bg-white/85 text-[#0F172A] backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/85 dark:text-white'
+                    >
+                      <ArrowLeft className='h-5 w-5 stroke-[2.3]' />
+                    </button>
+                    <h2 className='truncate text-[22px] font-extrabold tracking-[-0.02em] text-[#0F172A] dark:text-white leading-none'>
+                      All menus
+                    </h2>
+                  </div>
+
+                  <span className='inline-flex shrink-0 items-center rounded-full bg-[#0F172A] px-3.5 py-1.5 text-[11px] font-extrabold tracking-wide text-white shadow-sm dark:bg-white/15 dark:text-white dark:ring-1 dark:ring-white/25'>
+                    {roleBadgeLabel}
+                  </span>
+                </header>
+
+                {/* 2. Search Box */}
+                <div className='sps-3d-search flex h-[48px] items-center gap-2.5 rounded-[16px] border border-white bg-white/75 px-3.5 backdrop-blur-md transition-colors focus-within:border-blue-300 dark:border-slate-700/70 dark:bg-slate-900/70 dark:focus-within:border-indigo-500/60'>
+                  <Search
+                    className='h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500'
+                    aria-hidden='true'
+                  />
+                  <input
+                    type='search'
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={`Search ${totalCount} menus`}
+                    aria-label={`Search ${totalCount} menus`}
+                    className='all-menus-search min-h-0 flex-1 border-0 bg-transparent p-0 text-[14px] font-medium text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white dark:placeholder:text-slate-500'
+                  />
+                  {searchQuery && (
+                    <button
+                      type='button'
+                      onClick={() => setSearchQuery('')}
+                      aria-label='Clear search'
+                      className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-slate-600 active:scale-95 dark:bg-slate-800 dark:text-slate-300'
+                    >
+                      <X className='h-3.5 w-3.5' />
+                    </button>
+                  )}
+                </div>
+
+                {/* Empty Result State */}
+                {!hasResults ? (
+                  <motion.div
+                    {...cardMotion(0)}
+                    className='sps-3d-tile flex flex-col items-center justify-center rounded-[20px] border border-white bg-white/70 px-6 py-10 text-center backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/70'
                   >
-                    <h3 className='mb-3 px-1 text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400'>
-                      {section.title}
-                    </h3>
-
-                    <div className='grid grid-cols-3 gap-2.5'>
-                      {section.items.map((item) => {
-                        const Icon = item.icon;
-                        const tone = MENU_TONES[item.tone] || MENU_TONES.blue;
-                        const isActive = location.pathname === item.path;
-
-                        return (
-                          <motion.button
-                            key={`${section.id}-${item.path}`}
-                            type='button'
-                            whileTap={{ scale: 0.92 }}
-                            onClick={() => handleSelect(item.path)}
-                            className={`flex min-h-[100px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-white p-3 text-center shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition-colors dark:bg-slate-900 dark:shadow-none ${
-                              isActive
-                                ? `ring-2 ${tone.ring} border border-transparent`
-                                : 'border border-slate-200/70 hover:border-slate-300 dark:border-slate-800'
-                            }`}
-                          >
-                            <div
-                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tone.tile}`}
-                            >
-                              <Icon className='h-5 w-5 stroke-[2]' />
-                            </div>
-                            <span className='line-clamp-2 text-[11.5px] font-semibold leading-[1.25] text-slate-800 dark:text-slate-100'>
-                              {item.label}
-                            </span>
-                          </motion.button>
-                        );
-                      })}
+                    <div className='mb-3 flex h-12 w-12 items-center justify-center rounded-[14px] bg-blue-600 text-white shadow-md'>
+                      <SearchX className='h-6 w-6' />
                     </div>
-                  </motion.section>
-                ))}
+                    <p className='text-[15px] font-extrabold text-[#0F172A] dark:text-white'>
+                      No menus found
+                    </p>
+                    <p className='mt-1 text-[12.5px] font-medium text-slate-500 dark:text-slate-400'>
+                      Nothing matches &ldquo;{searchQuery.trim()}&rdquo;. Try a different keyword.
+                    </p>
+                    <button
+                      type='button'
+                      onClick={() => setSearchQuery('')}
+                      className='mt-4 min-h-[44px] rounded-[14px] bg-[#0F172A] px-5 text-[12.5px] font-bold text-white active:scale-95 dark:bg-indigo-600'
+                    >
+                      Clear search
+                    </button>
+                  </motion.div>
+                ) : (
+                  <>
+                    {/* 3. Large 3D Blue Gradient Dashboard Button */}
+                    {dashboardItem && (
+                      <motion.button
+                        type='button'
+                        onClick={() => handleSelect(dashboardItem.path)}
+                        {...cardMotion(0.02)}
+                        className={`sps-3d-hero relative flex min-h-[76px] w-full items-center justify-between overflow-hidden rounded-[20px] border border-blue-400/40 px-5 py-4 text-left text-white ${
+                          location.pathname === dashboardItem.path
+                            ? 'ring-2 ring-white/80'
+                            : ''
+                        }`}
+                      >
+                        <div
+                          className='pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/15 blur-xl'
+                          aria-hidden='true'
+                        />
+                        <div className='relative z-10 min-w-0'>
+                          <div className='text-[18px] font-extrabold tracking-[-0.02em] leading-tight'>
+                            {dashboardItem.label}
+                          </div>
+                          <div className='mt-0.5 text-[12.5px] font-medium text-blue-100/95'>
+                            Your workspace home
+                          </div>
+                        </div>
+                        <div className='relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-white/18 backdrop-blur-sm ring-1 ring-white/25'>
+                          <dashboardItem.icon className='h-5 w-5 text-white stroke-[2.2]' />
+                        </div>
+                      </motion.button>
+                    )}
 
-                {/* Account Sign Out Action */}
-                <div className='pt-2'>
+                    {/* 4. Other Workspace Menus in a 4-Column Row */}
+                    {otherWorkspaceItems.length > 0 && (
+                      <div className='grid grid-cols-4 gap-2 pt-0.5'>
+                        {otherWorkspaceItems.map((item, idx) => {
+                          const Icon = item.icon;
+                          const isActive = location.pathname === item.path;
+                          return (
+                            <motion.button
+                              key={`ws-${item.path}`}
+                              type='button'
+                              onClick={() => handleSelect(item.path)}
+                              {...cardMotion(0.05 + idx * 0.025)}
+                              className={`sps-3d-tile flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-2.5 text-center backdrop-blur-md ${
+                                isActive
+                                  ? 'border-blue-500 bg-white/90 ring-2 ring-blue-500/35 dark:border-indigo-400 dark:bg-slate-800/85'
+                                  : 'border-white bg-white/70 dark:border-slate-700/70 dark:bg-slate-900/70'
+                              }`}
+                            >
+                              <div
+                                className='flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] text-white'
+                                style={{
+                                  backgroundColor: getIconBg(item),
+                                  boxShadow:
+                                    'inset 0 1px 0 rgba(255,255,255,0.32), 0 4px 10px -4px rgba(15,23,42,0.28)',
+                                }}
+                              >
+                                <Icon className='h-[19px] w-[19px] stroke-[2.15]' />
+                              </div>
+                              <span className='line-clamp-2 w-full text-[10.5px] font-bold leading-[1.2] text-[#0F172A] dark:text-slate-100'>
+                                {item.label}
+                              </span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* 5. Every Other Section as Heading + 3-Column Floating Tile Grid */}
+                    <div className='space-y-5 pt-2'>
+                      {otherSections.map((section, sIdx) => (
+                        <section key={section.id} className='space-y-3'>
+                          <h3 className='px-0.5 text-[15px] font-extrabold tracking-[-0.015em] text-[#0F172A] dark:text-white'>
+                            {section.title}
+                          </h3>
+
+                          <div className='grid grid-cols-3 gap-2.5'>
+                            {section.items.map((item, iIdx) => {
+                              const Icon = item.icon;
+                              const isActive = location.pathname === item.path;
+                              return (
+                                <motion.button
+                                  key={`${section.id}-${item.path}`}
+                                  type='button'
+                                  onClick={() => handleSelect(item.path)}
+                                  {...cardMotion(
+                                    0.08 + Math.min(sIdx * 0.03 + iIdx * 0.012, 0.22)
+                                  )}
+                                  className={`sps-3d-tile flex min-h-[104px] flex-col items-center justify-center gap-2.5 rounded-[20px] border px-2 py-3 text-center backdrop-blur-md ${
+                                    isActive
+                                      ? 'border-blue-500 bg-white/90 ring-2 ring-blue-500/35 dark:border-indigo-400 dark:bg-slate-800/85'
+                                      : 'border-white bg-white/70 dark:border-slate-700/70 dark:bg-slate-900/70'
+                                  }`}
+                                >
+                                  <div
+                                    className='flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] text-white'
+                                    style={{
+                                      backgroundColor: getIconBg(item),
+                                      boxShadow:
+                                        'inset 0 1px 0 rgba(255,255,255,0.32), 0 4px 10px -4px rgba(15,23,42,0.28)',
+                                    }}
+                                  >
+                                    <Icon className='h-[19px] w-[19px] stroke-[2.15]' />
+                                  </div>
+                                  <span className='line-clamp-2 w-full text-[11.5px] font-bold leading-[1.22] text-[#0F172A] dark:text-slate-100'>
+                                    {item.label}
+                                  </span>
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* 6. Sign Out Button */}
+                <div className='pt-3'>
                   <button
                     type='button'
                     onClick={handleLogout}
-                    className='flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/90 py-3.5 text-[14px] font-bold text-rose-600 transition-transform active:scale-[0.98] dark:border-rose-900/40 dark:bg-rose-500/10 dark:text-rose-400'
+                    className='sps-3d-logout flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[20px] border border-rose-200 bg-rose-50/85 px-4 py-3 text-[14px] font-extrabold text-rose-600 backdrop-blur-md dark:border-rose-900/60 dark:bg-rose-950/55 dark:text-rose-300'
                   >
-                    <LogOut className='h-4.5 w-4.5' />
+                    <LogOut className='h-[18px] w-[18px] stroke-[2.25]' />
                     Sign Out
                   </button>
-                  <p className='mt-4 text-center text-[11px] font-semibold text-slate-400 dark:text-slate-500'>
+                  <p className='mt-4 text-center text-[11px] font-semibold text-slate-500/80 dark:text-slate-500'>
                     Student Project System • {roleBadgeLabel} Access
                   </p>
                 </div>

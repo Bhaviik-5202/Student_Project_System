@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   Users,
   ArrowLeft,
@@ -33,8 +34,8 @@ const UserForm = () => {
     confirmPassword: '',
     role: 'student',
     department: 'Computer Engineering',
-    semester: 'Sem 1',
-    academicYear: '2024-25',
+    semester: 'Semester 1',
+    academicYear: '2025-26',
     status: 'active',
     phone: '',
     avatar: '',
@@ -74,6 +75,10 @@ const UserForm = () => {
           navigate('/user-management');
           return;
         }
+        const rawSem = String(userData.semester || '').trim();
+        const normalizedSem = rawSem
+          ? rawSem.replace(/^Sem\s*(\d+)$/i, 'Semester $1')
+          : 'Semester 1';
         setFormData({
           name: userData.name || '',
           email: userData.email || '',
@@ -81,8 +86,8 @@ const UserForm = () => {
           confirmPassword: '',
           role: userData.role || 'student',
           department: userData.department || 'Computer Engineering',
-          semester: userData.semester || 'Sem 1',
-          academicYear: userData.academicYear || '2024-25',
+          semester: normalizedSem,
+          academicYear: userData.academicYear || '2025-26',
           status: (userData.status || 'active').toLowerCase(),
           phone: userData.phone || '',
           avatar: userData.avatar || '',
@@ -101,9 +106,11 @@ const UserForm = () => {
   }, [id, navigate]);
 
   useEffect(() => {
-    if (isEditMode) {
+    if (!isEditMode) return;
+    const timer = setTimeout(() => {
       fetchUser();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isEditMode, fetchUser]);
 
   const handleChange = (e) => {
@@ -193,8 +200,26 @@ const UserForm = () => {
     }
   };
 
+  const baseSemesters = [
+    'Semester 1',
+    'Semester 2',
+    'Semester 3',
+    'Semester 4',
+    'Semester 5',
+    'Semester 6',
+    'Semester 7',
+    'Semester 8',
+  ];
+  const semesterOptions = baseSemesters;
+
+  const academicYears = ['2024-25', '2025-26', '2026-27', '2027-28'];
+  const academicYearOptions =
+    formData.academicYear && !academicYears.includes(formData.academicYear)
+      ? [formData.academicYear, ...academicYears]
+      : academicYears;
+
   return (
-    <div className='animate-fade-in space-y-6 pt-0 pb-6 max-w-4xl mx-auto'>
+    <div className='animate-fade-in space-y-4 md:space-y-6 pt-0 pb-6 max-w-4xl mx-auto'>
       <PageHeader
         title={isEditMode ? 'Edit User Profile' : 'Add New User'}
         subtitle={
@@ -216,17 +241,28 @@ const UserForm = () => {
       />
 
       {loading ? (
-        <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-          <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
-            Loading user profile details...
-          </p>
-        </div>
+        <>
+          <Mobile3DLoader
+            variant='users'
+            message='Loading user profile details...'
+          />
+          <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
+            <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
+            <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
+              Loading user profile details...
+            </p>
+          </div>
+        </>
       ) : (
-        <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <form onSubmit={handleSubmit} className='space-y-6'>
+        <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 shadow-xs md:shadow-sm dark:border-slate-800'>
+          <form onSubmit={handleSubmit} className='space-y-5 md:space-y-6'>
+            <div className='border-b border-slate-100 pb-2 dark:border-slate-800'>
+              <h3 className='text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
+                Account Credentials
+              </h3>
+            </div>
             {/* Primary Details */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6'>
               <Input
                 label='Full Name'
                 name='name'
@@ -285,19 +321,22 @@ const UserForm = () => {
             </div>
 
             {/* Role, Department, Status */}
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
+            <div className='border-b border-slate-100 pb-2 pt-1 dark:border-slate-800'>
+              <h3 className='text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
+                Role & Academic Profile
+              </h3>
+            </div>
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6'>
               <div>
                 <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
                   System Role <span className='text-red-500'>*</span>
                 </label>
-                <div className='relative'>
-                  <Shield
-                    size={16}
-                    className='pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
-                  />
+                <div className='flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3 transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900'>
+                  <Shield size={16} className='shrink-0 text-slate-400' />
                   <select
                     name='role'
-                    className='w-full appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 !pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed'
+                    className='w-full min-w-0 appearance-none bg-transparent text-sm text-slate-900 dark:text-slate-100 outline-none disabled:opacity-60 disabled:cursor-not-allowed'
+                    style={{ border: 'none', padding: '0.625rem 0', minHeight: '42px' }}
                     value={formData.role}
                     onChange={handleChange}
                     disabled={formData.role === 'admin'}
@@ -318,14 +357,12 @@ const UserForm = () => {
                 <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
                   Department
                 </label>
-                <div className='relative'>
-                  <Building
-                    size={16}
-                    className='pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
-                  />
+                <div className='flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3 transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900'>
+                  <Building size={16} className='shrink-0 text-slate-400' />
                   <select
                     name='department'
-                    className='w-full appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 !pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
+                    className='w-full min-w-0 appearance-none bg-transparent text-sm text-slate-900 dark:text-slate-100 outline-none'
+                    style={{ border: 'none', padding: '0.625rem 0', minHeight: '42px' }}
                     value={formData.department}
                     onChange={handleChange}
                   >
@@ -350,14 +387,12 @@ const UserForm = () => {
                 <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
                   Account Status
                 </label>
-                <div className='relative'>
-                  <CheckCircle2
-                    size={16}
-                    className='pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
-                  />
+                <div className='flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3 transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900'>
+                  <CheckCircle2 size={16} className='shrink-0 text-slate-400' />
                   <select
                     name='status'
-                    className='w-full appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 !pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
+                    className='w-full min-w-0 appearance-none bg-transparent text-sm text-slate-900 dark:text-slate-100 outline-none'
+                    style={{ border: 'none', padding: '0.625rem 0', minHeight: '42px' }}
                     value={formData.status}
                     onChange={handleChange}
                   >
@@ -383,8 +418,8 @@ const UserForm = () => {
                     value={formData.semester}
                     onChange={handleChange}
                   >
-                    <option value=''>[ Select Semester ]</option>
-                    {['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'].map((sem) => (
+                    <option value=''>Select Semester</option>
+                    {semesterOptions.map((sem) => (
                       <option key={sem} value={sem}>
                         {sem}
                       </option>
@@ -403,8 +438,8 @@ const UserForm = () => {
                     value={formData.academicYear}
                     onChange={handleChange}
                   >
-                    <option value=''>[ Select Academic Year ]</option>
-                    {['2024-25', '2025-26', '2026-27', '2027-28'].map((yr) => (
+                    <option value=''>Select Academic Year</option>
+                    {academicYearOptions.map((yr) => (
                       <option key={yr} value={yr}>
                         {yr}
                       </option>
@@ -415,7 +450,12 @@ const UserForm = () => {
             )}
 
             {/* Contact & Avatar */}
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+            <div className='border-b border-slate-100 pb-2 pt-1 dark:border-slate-800'>
+              <h3 className='text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
+                Contact & Profile Photo
+              </h3>
+            </div>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6'>
               <Input
                 label='Contact Number'
                 name='phone'

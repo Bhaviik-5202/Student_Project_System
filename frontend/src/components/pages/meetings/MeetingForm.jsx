@@ -1,11 +1,11 @@
 import React, { useState, useCallback, memo, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   Calendar as CalendarIcon,
   Clock,
   MapPin,
   Save,
-  Users,
   ArrowLeft,
   Loader2,
   FileText,
@@ -13,7 +13,6 @@ import {
   Link as LinkIcon,
   FolderKanban,
   UserCheck,
-  CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import meetingService from '../../../services/meetingService';
@@ -22,6 +21,7 @@ import staffService from '../../../services/staffService';
 import studentService from '../../../services/studentService';
 import PageHeader from '../../common/PageHeader';
 import Input from '../../ui/Input';
+import StudentSelector from '../../ui/StudentSelector';
 import '../../../assets/styles/meetings.css';
 
 const MeetingForm = memo(() => {
@@ -46,15 +46,16 @@ const MeetingForm = memo(() => {
   const [projects, setProjects] = useState([]);
   const [organizers, setOrganizers] = useState([]);
   const [students, setStudents] = useState([]);
+  const [participantSearch, setParticipantSearch] = useState('');
   const [loading, setLoading] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(Boolean(id));
 
   // Fetch dynamic lookup lists (Projects, Faculty Organizers, Students)
   useEffect(() => {
     const loadDynamicData = async () => {
       try {
         const [projRes, staffRes, studentRes] = await Promise.allSettled([
-          projectService.getAllProjects(),
+          projectService.getAllProjects({ limit: 100 }),
           staffService.getAllStaff(),
           studentService.getAllStudents(),
         ]);
@@ -106,6 +107,9 @@ const MeetingForm = memo(() => {
               id: s._id || s.id,
               name: s.name || s.fullName || 'Student',
               email: s.email || '',
+              avatar: s.avatar || null,
+              department: s.department || '',
+              semester: s.semester || '',
               rollNumber: s.rollNumber || s.studentId || '',
             }))
           );
@@ -120,42 +124,44 @@ const MeetingForm = memo(() => {
 
   // Fetch existing meeting details in Edit / View mode
   useEffect(() => {
+    if (!id) {
+      setInitialLoading(false);
+      return;
+    }
     const fetchMeeting = async () => {
       setInitialLoading(true);
-      if (id) {
-        const res = await meetingService.getMeetingById(id);
-        if (res.success && res.data) {
-          const m = res.data;
-          const formattedDate = m.date
-            ? new Date(m.date).toISOString().split('T')[0]
-            : '';
-          const formattedTime =
-            m.time ||
-            (m.date
-              ? new Date(m.date).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                })
-              : '');
+      const res = await meetingService.getMeetingById(id);
+      if (res.success && res.data) {
+        const m = res.data;
+        const formattedDate = m.date
+          ? new Date(m.date).toISOString().split('T')[0]
+          : '';
+        const formattedTime =
+          m.time ||
+          (m.date
+            ? new Date(m.date).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              })
+            : '');
 
-          setFormData({
-            title: m.title || '',
-            type: m.type || 'review',
-            date: formattedDate,
-            time: formattedTime,
-            location: m.location || '',
-            description: m.description || '',
-            project: m.project?._id || m.project || '',
-            organizer: m.organizer?._id || m.organizer || '',
-            participants: (m.participants || []).map((p) =>
-              typeof p === 'object' ? p._id || p.id : p
-            ),
-          });
-        } else {
-          toast.error('Failed to load meeting details');
-          navigate('/meetings');
-        }
+        setFormData({
+          title: m.title || '',
+          type: m.type || 'review',
+          date: formattedDate,
+          time: formattedTime,
+          location: m.location || '',
+          description: m.description || '',
+          project: m.project?._id || m.project || '',
+          organizer: m.organizer?._id || m.organizer || '',
+          participants: (m.participants || []).map((p) =>
+            typeof p === 'object' ? p._id || p.id : p
+          ),
+        });
+      } else {
+        toast.error('Failed to load meeting details');
+        navigate('/meetings');
       }
       setInitialLoading(false);
     };
@@ -204,7 +210,7 @@ const MeetingForm = memo(() => {
   };
 
   const handleClose = useCallback(() => {
-    navigate('/meetings/list');
+    navigate('/meetings');
   }, [navigate]);
 
   const handleSubmit = useCallback(
@@ -272,7 +278,7 @@ const MeetingForm = memo(() => {
   const todayStr = new Date().toISOString().split('T')[0];
 
   return (
-    <div className='animate-fade-in space-y-6 pt-0 pb-6 max-w-4xl mx-auto'>
+    <div className='animate-fade-in space-y-4 md:space-y-6 pt-0 pb-6 max-w-4xl mx-auto'>
       <PageHeader
         variant='small'
         title={
@@ -297,12 +303,18 @@ const MeetingForm = memo(() => {
       />
 
       {initialLoading ? (
-        <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-          <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-          <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
-            Loading meeting form & resources...
-          </p>
-        </div>
+        <>
+          <Mobile3DLoader
+            variant='meetings'
+            message='Loading meeting form & resources...'
+          />
+          <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
+            <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
+            <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
+              Loading meeting form & resources...
+            </p>
+          </div>
+        </>
       ) : (
         <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
           <form onSubmit={handleSubmit} className='space-y-6'>
@@ -459,69 +471,48 @@ const MeetingForm = memo(() => {
               />
             </div>
 
-            {/* Student Participants Selection */}
+            {/* Student Participants Selection (shared StudentSelector) */}
             {students.length > 0 && (
-              <div>
-                <label className='mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
-                  Select Student Participants ({formData.participants.length}{' '}
-                  selected)
+              <div className='space-y-2.5'>
+                <label className='block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Student Participants ({formData.participants.length} selected)
                 </label>
-                <div className='max-h-48 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800/50 dark:bg-slate-900/50 space-y-2'>
-                  {students.map((student) => {
-                    const isSelected = formData.participants.includes(
-                      student.id
-                    );
-                    return (
-                      <div
-                        key={student.id}
-                        onClick={() => handleParticipantToggle(student.id)}
-                        className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition-all ${
-                          isSelected
-                            ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-900/30 text-indigo-900 dark:text-indigo-200'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700  /50'
-                        }`}
-                      >
-                        <div className='flex items-center gap-2.5'>
-                          <Users
-                            size={16}
-                            className={
-                              isSelected ? 'text-indigo-600' : 'text-slate-400'
-                            }
-                          />
-                          <div>
-                            <p className='text-xs font-bold'>{student.name}</p>
-                            <p className='text-[10px] text-slate-500 dark:text-slate-400'>
-                              {student.rollNumber || student.email}
-                            </p>
-                          </div>
-                        </div>
-                        {isSelected && (
-                          <CheckCircle2
-                            size={16}
-                            className='text-indigo-600 dark:text-indigo-400'
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                <StudentSelector
+                  items={students}
+                  selectedIds={formData.participants}
+                  onToggle={handleParticipantToggle}
+                  onClearAll={
+                    isViewing
+                      ? undefined
+                      : () =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            participants: [],
+                          }))
+                  }
+                  searchValue={participantSearch}
+                  onSearchChange={setParticipantSearch}
+                  placeholder='Filter students by name, roll no, or email...'
+                  maxHeightClass='max-h-60'
+                  disabled={isViewing}
+                />
               </div>
             )}
 
             {/* Actions */}
             {!isViewing && (
-              <div className='flex items-center justify-end gap-3 border-t border-slate-100 pt-6 dark:border-slate-700'>
+              <div className='flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 border-t border-slate-100 pt-5 dark:border-slate-700'>
                 <button
                   type='button'
                   onClick={handleClose}
-                  className='rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:bg-slate-700  transition-colors'
+                  className='no-touch-target w-full sm:w-auto rounded-xl border border-slate-200 bg-white dark:bg-slate-800 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:border-slate-700 transition-colors'
                 >
                   Cancel
                 </button>
                 <button
                   type='submit'
                   disabled={loading}
-                  className='flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-100 dark:shadow-none disabled:opacity-50'
+                  className='no-touch-target w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors shadow-xs disabled:opacity-50'
                 >
                   {loading ? (
                     <>

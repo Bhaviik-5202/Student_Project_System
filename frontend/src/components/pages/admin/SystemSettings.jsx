@@ -1,14 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Settings as SettingsIcon,
   Save,
-  Shield,
-  Bell,
-  HardDrive,
-  Clock,
   Database,
   RefreshCw,
-  CheckCircle,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import SectionHeader from '../../ui/SectionHeader';
@@ -16,6 +11,7 @@ import Select from '../../ui/Select';
 import Button from '../../ui/Button';
 import LoadingSpinner from '../../ui/LoadingSpinner';
 import settingService from '../../../services/settingService';
+import api from '../../../utils/api';
 import useNotification from '../../../hooks/useNotification';
 
 export const SystemSettings = () => {
@@ -34,32 +30,46 @@ export const SystemSettings = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [apiHealth, setApiHealth] = useState('checking');
   const { showSuccess, showError } = useNotification();
 
   const fetchSettings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await settingService.getAll();
-      if (res.success && res.data) {
-        if (Array.isArray(res.data)) {
+      const [res, healthRes] = await Promise.allSettled([
+        settingService.getAll(),
+        api.get('/health'),
+      ]);
+      if (res.status === 'fulfilled' && res.value?.success && res.value?.data) {
+        const data = res.value.data;
+        if (Array.isArray(data)) {
           const map = {};
-          res.data.forEach((s) => {
+          data.forEach((s) => {
             map[s.key] = s.value;
           });
           setSettings((prev) => ({ ...prev, ...map }));
-        } else if (typeof res.data === 'object') {
-          setSettings((prev) => ({ ...prev, ...res.data }));
+        } else if (typeof data === 'object') {
+          setSettings((prev) => ({ ...prev, ...data }));
         }
+      }
+      if (healthRes.status === 'fulfilled' && healthRes.value?.success) {
+        setApiHealth('online');
+      } else {
+        setApiHealth('offline');
       }
     } catch (err) {
       console.error('Fetch settings error:', err);
+      setApiHealth('offline');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchSettings();
+    const timer = setTimeout(() => {
+      fetchSettings();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchSettings]);
 
   const handleSave = async (e) => {
@@ -374,37 +384,50 @@ export const SystemSettings = () => {
               <div className='rounded-xl bg-indigo-50/70 p-4 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40'>
                 <div className='flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300'>
                   <Database className='h-4 w-4' />
-                  Database Health Check
+                  Backup Schedule
                 </div>
                 <p className='mt-1 text-xs text-slate-600 dark:text-slate-300'>
-                  In-Memory Mongo DB instance active & connected.
+                  Current snapshot cadence:{' '}
+                  <strong className='capitalize'>{settings.backupFrequency}</strong>
                 </p>
               </div>
             </div>
           </div>
 
-          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xs dark:border-slate-800 '>
+          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 md:p-6 shadow-xs dark:border-slate-800'>
             <SectionHeader
               title='System Status'
-              description='Platform summary'
+              description='Live service check'
             />
             <div className='mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-400'>
-              <div className='flex justify-between py-1 border-b border-slate-100 dark:border-slate-800'>
-                <span>API Status</span>
-                <span className='font-semibold text-emerald-600'>
-                  Online (HTTP 200)
+              <div className='flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800'>
+                <span>API Health</span>
+                <span
+                  className={`font-semibold ${
+                    apiHealth === 'online'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : apiHealth === 'offline'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-500'
+                  }`}
+                >
+                  {apiHealth === 'online'
+                    ? 'Online'
+                    : apiHealth === 'offline'
+                      ? 'Unavailable'
+                      : 'Checking...'}
                 </span>
               </div>
-              <div className='flex justify-between py-1 border-b border-slate-100 dark:border-slate-800'>
-                <span>Database Engine</span>
+              <div className='flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800'>
+                <span>Academic Term</span>
                 <span className='font-semibold text-slate-900 dark:text-white'>
-                  MongoDB Memory Server
+                  {settings.currentSemester || '—'}
                 </span>
               </div>
-              <div className='flex justify-between py-1 border-b border-slate-100 dark:border-slate-800'>
-                <span>Node Environment</span>
+              <div className='flex justify-between py-1.5'>
+                <span>Upload Limit</span>
                 <span className='font-semibold text-slate-900 dark:text-white'>
-                  v20.x ESM
+                  {settings.fileUploadLimit || 0} MB
                 </span>
               </div>
             </div>

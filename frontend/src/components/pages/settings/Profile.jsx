@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useAuth } from '../../../hooks/useAuth';
 import { isAdminOrSuperAdmin } from '../../../config/roles';
 import PageHeader from '../../common/PageHeader';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import toast from 'react-hot-toast';
 import {
   Loader2,
@@ -214,9 +215,16 @@ const Profile = memo(() => {
 
   if (!user) {
     return (
-      <div className='flex min-h-[400px] items-center justify-center'>
-        <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-      </div>
+      <>
+        <Mobile3DLoader
+          variant='profile'
+          message='Loading your profile...'
+          fullScreen
+        />
+        <div className='hidden md:flex min-h-[400px] items-center justify-center'>
+          <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
+        </div>
+      </>
     );
   }
 

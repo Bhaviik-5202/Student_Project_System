@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   Bell,
   CheckCircle2,
@@ -57,69 +58,99 @@ const NotificationsPage = () => {
     }
   };
 
+  const counts = {
+    all: notifications.length,
+    unread: notifications.filter((n) => !n.read).length,
+    read: notifications.filter((n) => n.read).length,
+  };
+
   return (
-    <div className='space-y-6 animate-fade-in pt-0 pb-6'>
+    <div className='space-y-4 md:space-y-6 animate-fade-in pt-0 pb-6'>
       <PageHeader
         title='Notification Center'
         subtitle='Stay updated with real-time system alerts, project updates, and meeting invites'
         icon={Bell}
         badge={`${unreadCount} Unread`}
         actions={
-          <div className='flex gap-2'>
+          <div className='flex flex-wrap gap-2'>
             <button
+              type='button'
               onClick={handleMarkAllRead}
               disabled={unreadCount === 0}
-              className='flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 transition-all dark:border-slate-700'
+              className='no-touch-target flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-xs hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-all dark:border-slate-700'
             >
               <CheckCheck size={14} className='text-blue-500' />
-              Mark All Read
+              <span>Mark All Read</span>
             </button>
             <button
+              type='button'
               onClick={handleClearAll}
               disabled={notifications.length === 0}
-              className='flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-red-600 dark:text-red-400 shadow-sm hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-all dark:border-slate-700'
+              className='no-touch-target flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 shadow-xs hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-all dark:border-slate-700'
             >
               <Trash2 size={14} />
-              Clear All
+              <span>Clear All</span>
             </button>
           </div>
         }
       />
 
-      <div className='rounded-2xl border border-gray-100 bg-white/80 dark:border-slate-700 dark:bg-slate-800/80 p-4 sm:p-6 shadow-sm space-y-6'>
+      <div className='rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 p-3.5 sm:p-6 shadow-xs md:shadow-sm space-y-4 sm:space-y-6'>
         {/* Filter Controls */}
-        <div className='flex items-center justify-between border-b border-gray-100 dark:border-slate-700 pb-4'>
-          <div className='flex items-center gap-2'>
-            <Filter size={16} className='text-gray-400' />
-            <span className='text-xs font-bold text-gray-500 dark:text-gray-400'>
-              Filter:
-            </span>
+        <div className='flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 sm:pb-4'>
+          <div className='flex flex-wrap items-center gap-1.5'>
+            <Filter size={14} className='text-gray-400 mr-0.5 shrink-0' />
             {['all', 'unread', 'read'].map((mode) => (
               <button
                 key={mode}
+                type='button'
                 onClick={() => setFilter(mode)}
-                className={`rounded-lg px-3 py-1 text-xs font-bold capitalize transition-all ${
+                className={`no-touch-target inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold capitalize transition-all ${
                   filter === mode
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
-                {mode}
+                <span>{mode}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[9.5px] leading-none ${
+                    filter === mode
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {counts[mode]}
+                </span>
               </button>
             ))}
           </div>
 
           <button
+            type='button'
             onClick={fetchNotifications}
-            className='flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline'
+            className='no-touch-target flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline'
           >
             <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-            Refresh
+            <span>Refresh</span>
           </button>
         </div>
 
         {/* Animated Notifications List */}
-        {filteredNotifications.length === 0 ? (
+        {loading && notifications.length === 0 ? (
+          <>
+            <Mobile3DLoader
+              variant='notifications'
+              message='Loading notifications...'
+              compact
+            />
+            <div className='hidden md:flex flex-col items-center justify-center py-12 text-center'>
+              <RefreshCw size={24} className='animate-spin text-blue-600 mb-2' />
+              <p className='text-xs font-medium text-slate-500 dark:text-slate-400'>
+                Loading notifications...
+              </p>
+            </div>
+          </>
+        ) : filteredNotifications.length === 0 ? (
           <div className='flex flex-col items-center justify-center py-16 text-center'>
             <div className='mb-3 rounded-full bg-gray-100 p-4 dark:bg-slate-800'>
               <Bell size={28} className='text-gray-400 dark:text-gray-500' />

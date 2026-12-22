@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import PropTypes from 'prop-types';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   Users,
   UserPlus,
@@ -484,17 +485,23 @@ const Staff = memo(() => {
       {/* Mobile Cards Layout */}
       <div className='block md:hidden space-y-4'>
         {loading ? (
-          <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>
-            <div className='h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-3' />
-            <span className='text-[13px] font-semibold text-slate-500'>
-              Accessing directory...
-            </span>
-          </div>
+          <Mobile3DLoader
+            variant='users'
+            message='Accessing staff directory...'
+            compact
+          />
         ) : error ? (
-          <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>
-            <span className='text-[13px] font-semibold text-rose-500 mb-2'>
+          <div className='flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200/80 bg-rose-50/70 py-10 px-4 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
+            <span className='text-[13px] font-semibold text-rose-600 dark:text-rose-300'>
               {error}
             </span>
+            <button
+              type='button'
+              onClick={fetchStaff}
+              className='no-touch-target rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white active:scale-95'
+            >
+              Retry
+            </button>
           </div>
         ) : filteredStaff.length === 0 ? (
           <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>

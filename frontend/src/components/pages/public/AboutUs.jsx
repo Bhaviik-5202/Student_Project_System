@@ -1,6 +1,4 @@
 import { memo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../hooks/useAuth';
 import PageHeader from '../../common/PageHeader';
 
 import {
@@ -9,12 +7,8 @@ import {
   Users,
   ShieldCheck,
   Award,
-  CheckCircle2,
-  ArrowLeft,
-  GraduationCap,
   FileCheck2,
   FolderKanban,
-  Zap,
   BarChart3,
   BookOpen,
 } from 'lucide-react';
@@ -23,25 +17,8 @@ import {
  * AboutUs Component
  *
  * Official institutional information page for Student Project System.
- * Rewritten for responsive typography, full light/dark mode support,
- * role-aware navigation, and institutional feature breakdown.
  */
 const AboutUs = memo(() => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const handleBackToHome = () => {
-    if (!user) {
-      navigate('/');
-      return;
-    }
-    const role = user.role?.toLowerCase();
-    if (role === 'admin') {
-      navigate('/admin-dashboard');
-    } else {
-      navigate('/dashboard');
-    }
-  };
 
   const FEATURES = [
     {
@@ -99,16 +76,6 @@ const AboutUs = memo(() => {
         title='About Student Project System'
         subtitle='Empowering higher education institutions with unified project governance, guide allocation, and real-time collaboration.'
         icon={Info}
-        actions={
-          <button
-            type='button'
-            onClick={handleBackToHome}
-            className='inline-flex items-center space-x-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-          >
-            <ArrowLeft className='h-4 w-4' />
-            <span>Back to Home</span>
-          </button>
-        }
       />
 
       {/* Institutional Pillars */}

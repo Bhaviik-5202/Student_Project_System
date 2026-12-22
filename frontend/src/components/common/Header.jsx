@@ -247,7 +247,6 @@ const Header = memo(
         '/teams': 'Teams',
         '/help': 'Help Center',
         '/faq': 'FAQ',
-        '/knowledge-base': 'Knowledge Base',
         '/user-guide': 'User Guide',
         '/about': 'About Us',
         '/contact': 'Contact Us',

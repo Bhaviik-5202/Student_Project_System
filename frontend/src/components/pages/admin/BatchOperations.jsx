@@ -1,12 +1,22 @@
 import { useState, useEffect, useCallback, memo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { Layers, Mail, Bell, Download } from 'lucide-react';
+import { Layers, Mail, Bell, Download, Send } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
+import StudentSelector from '../../ui/StudentSelector';
 import api from '../../../utils/api';
 
+const OPERATIONS = [
+  { id: 'email', label: 'Send Email', short: 'Email', icon: Mail },
+  {
+    id: 'notification',
+    label: 'Send Notification',
+    short: 'Notify',
+    icon: Bell,
+  },
+  { id: 'export', label: 'Export Data', short: 'Export', icon: Download },
+];
+
 const BatchOperations = memo(() => {
-  const navigate = useNavigate();
   const [operation, setOperation] = useState('email');
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [message, setMessage] = useState('');
@@ -20,10 +30,9 @@ const BatchOperations = memo(() => {
       try {
         const response = await api.get('/admin/users');
         setUsers(
-          (response.data || []).map((u) => ({
+          (Array.isArray(response?.data) ? response.data : []).map((u) => ({
             ...u,
             id: u._id || u.id,
-            selected: false,
           }))
         );
       } catch (error) {
@@ -43,11 +52,15 @@ const BatchOperations = memo(() => {
     );
   }, []);
 
-  const toggleSelectAll = useCallback(() => {
-    setSelectedUsers((prev) =>
-      prev.length === users.length ? [] : users.map((user) => user.id)
-    );
-  }, [users]);
+  const handleSelectAllShown = useCallback((ids, allAlreadySelected) => {
+    setSelectedUsers((prev) => {
+      if (allAlreadySelected) {
+        const removeSet = new Set(ids);
+        return prev.filter((id) => !removeSet.has(id));
+      }
+      return Array.from(new Set([...prev, ...ids]));
+    });
+  }, []);
 
   const handleSubmit = useCallback(
     async (e) => {
@@ -80,62 +93,56 @@ const BatchOperations = memo(() => {
   );
 
   return (
-    <div className='space-y-6 animate-fade-in pt-0 pb-6'>
+    <div className='space-y-4 md:space-y-6 animate-fade-in pt-0 pb-24 lg:pb-6'>
       <PageHeader
         title='Batch Operations'
-        subtitle='Perform bulk operations on multiple user accounts at once'
+        subtitle='Perform bulk email, notification, or export operations on selected accounts'
         icon={Layers}
+        badge={`${selectedUsers.length} Selected`}
       />
 
-      <div className='grid grid-cols-1 gap-6 lg:grid-cols-3'>
+      <div className='grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3'>
         {/* Operation Settings */}
         <div className='lg:col-span-2'>
-          <div className='mb-6 rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-6 dark:border-slate-700 dark:bg-slate-800'>
-            <h3 className='mb-4 text-lg font-semibold text-slate-900 dark:text-white'>
+          <div className='rounded-2xl md:rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs md:shadow-none dark:border-slate-700 space-y-5'>
+            <h3 className='text-sm md:text-lg font-bold md:font-semibold text-slate-900 dark:text-white'>
               Operation Settings
             </h3>
 
-            <div className='mb-6'>
-              <label className='mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+            <div>
+              <label className='mb-2 block text-xs md:text-sm font-semibold text-slate-700 dark:text-slate-300'>
                 Operation Type
               </label>
-              <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
-                {[
-                  {
-                    id: 'email',
-                    label: 'Send Email',
-                    icon: <Mail size={24} className='mx-auto' />,
-                  },
-                  {
-                    id: 'notification',
-                    label: 'Send Notification',
-                    icon: <Bell size={24} className='mx-auto' />,
-                  },
-                  {
-                    id: 'export',
-                    label: 'Export Data',
-                    icon: <Download size={24} className='mx-auto' />,
-                  },
-                ].map((op) => (
-                  <button
-                    key={op.id}
-                    type='button'
-                    onClick={() => setOperation(op.id)}
-                    className={`rounded-lg border px-4 py-3 text-center transition-colors ${
-                      operation === op.id
-                        ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
-                        : 'border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    <div className='mb-2 text-xl'>{op.icon}</div>
-                    <div className='font-medium'>{op.label}</div>
-                  </button>
-                ))}
+              <div className='grid grid-cols-3 gap-2 md:gap-4'>
+                {OPERATIONS.map((op) => {
+                  const Icon = op.icon;
+                  const active = operation === op.id;
+                  return (
+                    <button
+                      key={op.id}
+                      type='button'
+                      onClick={() => setOperation(op.id)}
+                      className={`no-touch-target flex flex-col items-center justify-center gap-1.5 rounded-xl md:rounded-lg border px-2 py-3 md:px-4 md:py-3 text-center transition-all ${
+                        active
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300'
+                          : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300'
+                      }`}
+                    >
+                      <Icon size={20} className='shrink-0' />
+                      <span className='text-[11px] font-bold md:hidden'>
+                        {op.short}
+                      </span>
+                      <span className='hidden md:inline font-medium text-sm'>
+                        {op.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <label className='mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+              <label className='mb-2 block text-xs md:text-sm font-semibold text-slate-700 dark:text-slate-300'>
                 {operation === 'email'
                   ? 'Email Message'
                   : operation === 'notification'
@@ -145,33 +152,36 @@ const BatchOperations = memo(() => {
               {operation === 'export' ? (
                 <div className='space-y-4'>
                   <div>
-                    <label className='mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                    <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
                       Format
                     </label>
-                    <select className='w-full rounded-lg border border-slate-300 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700  dark:focus:ring-blue-600'>
+                    <select className='w-full rounded-xl border border-slate-300 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700'>
                       <option>CSV</option>
                       <option>Excel</option>
                       <option>PDF</option>
                     </select>
                   </div>
                   <div>
-                    <label className='mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300'>
+                    <label className='mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
                       Include Data
                     </label>
-                    <div className='space-y-2'>
+                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
                       {[
                         'User Information',
                         'Project Data',
                         'Grades',
                         'Activity Logs',
-                      ].map((item, idx) => (
-                        <label key={idx} className='flex items-center'>
+                      ].map((item) => (
+                        <label
+                          key={item}
+                          className='sps-inline-label !flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/50 cursor-pointer'
+                        >
                           <input
                             type='checkbox'
                             defaultChecked
-                            className='h-4 w-4 rounded text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-600'
+                            className='h-4 w-4 shrink-0 rounded accent-indigo-600'
                           />
-                          <span className='ml-2 text-slate-700 dark:text-slate-300'>
+                          <span className='text-xs font-semibold text-slate-700 dark:text-slate-300'>
                             {item}
                           </span>
                         </label>
@@ -181,8 +191,8 @@ const BatchOperations = memo(() => {
                 </div>
               ) : (
                 <textarea
-                  rows='6'
-                  className='w-full rounded-lg border border-slate-300 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700  dark:focus:ring-blue-600'
+                  rows={5}
+                  className='w-full rounded-xl border border-slate-300 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700'
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={`Enter your ${
@@ -194,87 +204,88 @@ const BatchOperations = memo(() => {
           </div>
         </div>
 
-        {/* User Selection */}
+        {/* Shared User / Student Selector */}
         <div>
-          <div className='rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-6 dark:border-slate-700 dark:bg-slate-800'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h3 className='text-lg font-semibold text-slate-900 dark:text-white'>
+          <div className='rounded-2xl md:rounded-lg border border-slate-200 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs md:shadow-none dark:border-slate-700 space-y-4'>
+            <div className='flex items-center justify-between'>
+              <h3 className='text-sm md:text-lg font-bold md:font-semibold text-slate-900 dark:text-white'>
                 Select Users
               </h3>
-              <button
-                onClick={toggleSelectAll}
-                className='text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
-              >
-                {selectedUsers.length === users.length
-                  ? 'Deselect All'
-                  : 'Select All'}
-              </button>
+              <span className='rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'>
+                {selectedUsers.length} chosen
+              </span>
             </div>
 
-            <div className='max-h-96 space-y-3 overflow-y-auto'>
-              {usersLoading ? (
-                <div className='py-4 text-center text-slate-500 dark:text-slate-400'>
-                  Loading users...
-                </div>
-              ) : users.length === 0 ? (
-                <div className='py-4 text-center text-slate-500 dark:text-slate-400'>
-                  No users found.
-                </div>
-              ) : (
-                users.map((user) => (
-                  <div
-                    key={user.id}
-                    className='flex items-center rounded-lg border border-slate-200 p-3 dark:border-slate-700'
-                  >
-                    <input
-                      type='checkbox'
-                      checked={selectedUsers.includes(user.id)}
-                      onChange={() => toggleUserSelection(user.id)}
-                      className='h-4 w-4 rounded text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-600'
-                    />
-                    <div className='ml-3'>
-                      <div className='font-medium text-slate-900 dark:text-white'>
-                        {user.name || user.firstName + ' ' + user.lastName}
-                      </div>
-                      <div className='text-sm text-slate-600 dark:text-slate-400'>
-                        {user.email}
-                      </div>
-                      <div className='text-xs text-slate-500 dark:text-slate-400'>
-                        {user.role}
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+            <StudentSelector
+              items={users}
+              selectedIds={selectedUsers}
+              onToggle={toggleUserSelection}
+              onSelectAll={handleSelectAllShown}
+              onClearAll={() => setSelectedUsers([])}
+              loading={usersLoading}
+              showRoleFilter
+              noun='user'
+              placeholder='Search users by name, email, or dept...'
+              maxHeightClass='max-h-80'
+            />
 
-            <div className='mt-6 border-t border-slate-200 pt-6 dark:border-slate-700'>
-              <div className='mb-4 text-sm text-slate-600 dark:text-slate-400'>
-                Selected: {selectedUsers.length} users
-              </div>
+            <div className='hidden lg:block pt-2 border-t border-slate-100 dark:border-slate-800'>
               <button
+                type='button'
                 onClick={handleSubmit}
                 disabled={loading || selectedUsers.length === 0}
-                className='w-full rounded-lg bg-blue-600 px-4 py-3 text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-700 dark:hover:bg-blue-800'
+                className='flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors'
               >
                 {loading ? (
-                  <div className='flex items-center justify-center'>
-                    <div className='mr-2 h-5 w-5 animate-spin rounded-full border-b-2 border-white'></div>
-                    Processing...
-                  </div>
+                  <>
+                    <span className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
+                    <span>Processing...</span>
+                  </>
                 ) : (
-                  `Execute ${
-                    operation === 'email'
-                      ? 'Email'
-                      : operation === 'notification'
-                        ? 'Notification'
-                        : 'Export'
-                  } Operation`
+                  <>
+                    <Send size={15} />
+                    <span>
+                      Execute{' '}
+                      {operation === 'email'
+                        ? 'Email'
+                        : operation === 'notification'
+                          ? 'Notification'
+                          : 'Export'}{' '}
+                      ({selectedUsers.length})
+                    </span>
+                  </>
                 )}
               </button>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Sticky Mobile Execute Bar */}
+      <div
+        className='fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 px-3.5 pt-2.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:hidden'
+        style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
+      >
+        <button
+          type='button'
+          onClick={handleSubmit}
+          disabled={loading || selectedUsers.length === 0}
+          className='no-touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-3 text-sm font-bold text-white shadow-sm active:scale-[0.99] disabled:opacity-50'
+        >
+          {loading ? (
+            <>
+              <span className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
+              <span>Processing...</span>
+            </>
+          ) : (
+            <>
+              <Send size={15} />
+              <span>
+                Run {operation === 'email' ? 'Email' : operation === 'notification' ? 'Notification' : 'Export'} ({selectedUsers.length})
+              </span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   );

@@ -1,23 +1,27 @@
 import React from 'react';
 import { FolderKanban, AlertTriangle, Loader2 } from 'lucide-react';
 import { PrimaryButton } from './ProjectButtons';
+import Mobile3DLoader from '../../../common/Mobile3DLoader';
 
 export const LoadingState = ({
   message = 'Loading project data...',
   className = '',
 }) => {
   return (
-    <div
-      className={`flex flex-col items-center justify-center py-16 text-center ${className}`}
-    >
-      <Loader2
-        size={36}
-        className='animate-spin text-indigo-600 dark:text-indigo-400 mb-3'
-      />
-      <p className='text-xs font-semibold text-gray-500 dark:text-slate-400 animate-pulse'>
-        {message}
-      </p>
-    </div>
+    <>
+      <Mobile3DLoader variant='projects' message={message} className={className} />
+      <div
+        className={`hidden md:flex flex-col items-center justify-center py-16 text-center ${className}`}
+      >
+        <Loader2
+          size={36}
+          className='animate-spin text-indigo-600 dark:text-indigo-400 mb-3'
+        />
+        <p className='text-xs font-semibold text-gray-500 dark:text-slate-400 animate-pulse'>
+          {message}
+        </p>
+      </div>
+    </>
   );
 };
 

@@ -24,7 +24,6 @@ const PUBLIC_OR_AUTH_ROUTES = [
   '/contact',
   '/help',
   '/faq',
-  '/knowledge-base',
   '/user-guide',
   '/docs',
   '/status',

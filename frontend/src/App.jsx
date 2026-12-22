@@ -2,6 +2,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import AppRoutes from './routes/AppRoutes';
 import SplashScreen from './components/common/SplashScreen';
+import Mobile3DLoader from './components/common/Mobile3DLoader';
 import ScrollToTop from './components/common/ScrollToTop';
 import RouteProgressBar from './components/common/RouteProgressBar';
 import AllMenusModal from './components/common/AllMenusModal';
@@ -32,7 +33,7 @@ function App() {
     <MobileMenuProvider>
       <ScrollToTop />
       <RouteProgressBar />
-      <Suspense fallback={null}>
+      <Suspense fallback={<Mobile3DLoader message='Loading page...' fullScreen />}>
         <AppRoutes />
       </Suspense>
       <AllMenusModal />

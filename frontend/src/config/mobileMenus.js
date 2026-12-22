@@ -44,7 +44,6 @@ import {
   Send,
   Headphones,
   HelpCircle,
-  BookOpen,
   Compass,
   MessageSquare,
   Server,
@@ -491,14 +490,6 @@ export const MOBILE_MENU_SECTIONS = [
         tone: 'blue',
         roles: ROLE_COMBINATIONS.ALL,
         keywords: 'questions answers',
-      },
-      {
-        label: 'Knowledge',
-        path: '/knowledge-base',
-        icon: BookOpen,
-        tone: 'purple',
-        roles: ROLE_COMBINATIONS.ALL,
-        keywords: 'docs articles guide',
       },
       {
         label: 'User Guide',

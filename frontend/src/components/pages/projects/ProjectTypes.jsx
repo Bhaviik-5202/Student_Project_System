@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useState, useEffect, useCallback } from 'react';
+import { memo, useMemo, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
@@ -8,6 +8,8 @@ import {
   Calendar as CalendarIcon,
   Users as UsersIcon,
   ChevronRight as ChevronRightIcon,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 import api from '../../../utils/api';
 import {
@@ -24,17 +26,17 @@ import {
 } from './ui';
 
 const ProjectArchitectureCard = memo(({ architecture, onEdit, onDelete }) => (
-  <Card className='flex flex-col justify-between space-y-4 !p-5'>
+  <Card className='flex flex-col justify-between space-y-3.5 !p-4 md:!p-5'>
     <div>
-      <div className='mb-3 flex items-start justify-between gap-3'>
-        <div className='flex-1'>
-          <div className='mb-1 flex items-center gap-2'>
-            <h3 className='text-base font-bold leading-tight text-gray-900 dark:text-white'>
+      <div className='mb-2.5 flex items-start justify-between gap-2.5'>
+        <div className='flex-1 min-w-0'>
+          <div className='mb-1 flex flex-wrap items-center gap-2'>
+            <h3 className='text-sm md:text-base font-bold leading-tight text-gray-900 dark:text-white'>
               {architecture.name}
             </h3>
             <StatusBadge status={architecture.status || 'Active'} />
           </div>
-          <Badge variant='indigo' className='!px-2 !py-0.5 mt-1'>
+          <Badge variant='indigo' className='!px-2 !py-0.5 mt-0.5'>
             {architecture.category || 'General'}
           </Badge>
         </div>
@@ -47,23 +49,23 @@ const ProjectArchitectureCard = memo(({ architecture, onEdit, onDelete }) => (
         />
       </div>
 
-      <p className='line-clamp-2 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 leading-relaxed'>
+      <p className='line-clamp-2 text-xs text-gray-500 dark:text-gray-400 leading-relaxed'>
         {architecture.description}
       </p>
     </div>
 
     <div>
-      <div className='grid grid-cols-2 gap-4 border-t border-gray-100 pt-3 dark:border-slate-700'>
+      <div className='grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 dark:border-slate-700'>
         <div className='flex items-center gap-2'>
           <CalendarIcon
             size={14}
             className='text-gray-400 dark:text-gray-500 shrink-0'
           />
-          <div className='flex flex-col'>
-            <span className='text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500'>
+          <div className='flex flex-col min-w-0'>
+            <span className='text-[9.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500'>
               Timeline
             </span>
-            <span className='text-xs font-semibold text-gray-700 dark:text-gray-300'>
+            <span className='truncate text-xs font-semibold text-gray-700 dark:text-gray-300'>
               {architecture.duration}
             </span>
           </div>
@@ -74,21 +76,22 @@ const ProjectArchitectureCard = memo(({ architecture, onEdit, onDelete }) => (
             size={14}
             className='text-gray-400 dark:text-gray-500 shrink-0'
           />
-          <div className='flex flex-col'>
-            <span className='text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500'>
+          <div className='flex flex-col min-w-0'>
+            <span className='text-[9.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500'>
               Team Size
             </span>
-            <span className='text-xs font-semibold text-gray-700 dark:text-gray-300'>
+            <span className='truncate text-xs font-semibold text-gray-700 dark:text-gray-300'>
               {architecture.maxStudents} Students
             </span>
           </div>
         </div>
       </div>
 
-      <div className='mt-4 flex justify-end border-t border-gray-100 pt-3 dark:border-slate-700'>
+      <div className='mt-3 flex justify-end border-t border-gray-100 pt-2.5 dark:border-slate-700'>
         <button
+          type='button'
           onClick={() => onEdit(architecture._id || architecture.id)}
-          className='flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-400 dark:text-indigo-400 dark:text-indigo-300 transition-all'
+          className='no-touch-target flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 transition-all'
         >
           Manage Configuration <ChevronRightIcon size={14} />
         </button>
@@ -103,93 +106,28 @@ const ProjectArchitecturesList = memo(() => {
   const navigate = useNavigate();
   const [architectures, setArchitectures] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState('All');
   const [architectureToDelete, setArchitectureToDelete] = useState(null);
 
-  const DEFAULT_ARCHITECTURES = [
-    {
-      _id: '1',
-      name: 'Web Application',
-      category: 'Software Development',
-      description:
-        'Full stack responsive web platform architecture using modern frameworks.',
-      duration: '16 Weeks',
-      maxStudents: 4,
-      status: 'Active',
-    },
-    {
-      _id: '2',
-      name: 'Mobile Application',
-      category: 'Software Development',
-      description:
-        'Native and cross-platform mobile apps for iOS and Android devices.',
-      duration: '14 Weeks',
-      maxStudents: 3,
-      status: 'Active',
-    },
-    {
-      _id: '3',
-      name: 'AI / Machine Learning',
-      category: 'Data Science',
-      description:
-        'Deep learning models, predictive analysis, and intelligent automation systems.',
-      duration: '20 Weeks',
-      maxStudents: 2,
-      status: 'Active',
-    },
-    {
-      _id: '4',
-      name: 'Cyber Security',
-      category: 'Security & Networks',
-      description:
-        'Vulnerability assessment, penetration testing, and security auditing framework.',
-      duration: '12 Weeks',
-      maxStudents: 3,
-      status: 'Active',
-    },
-    {
-      _id: '5',
-      name: 'Cloud & DevOps',
-      category: 'Infrastructure',
-      description:
-        'Microservices architecture, CI/CD pipelines, and cloud containerization.',
-      duration: '16 Weeks',
-      maxStudents: 4,
-      status: 'Active',
-    },
-    {
-      _id: '6',
-      name: 'IoT & Embedded Systems',
-      category: 'Hardware & Systems',
-      description:
-        'Smart hardware integration, microcontrollers, and sensor telemetry.',
-      duration: '18 Weeks',
-      maxStudents: 4,
-      status: 'Active',
-    },
-  ];
-
   const fetchArchitectures = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await api.get('/projects/types');
-      const rawData = response?.data || response;
+      const rawData = response?.data ?? response;
       const typesList = Array.isArray(rawData)
         ? rawData
         : Array.isArray(rawData?.data)
           ? rawData.data
           : [];
 
-      setArchitectures(
-        typesList.length > 0 ? typesList : DEFAULT_ARCHITECTURES
-      );
-    } catch (error) {
-      console.warn(
-        'Could not fetch project types API, using standard templates:',
-        error
-      );
-      setArchitectures(DEFAULT_ARCHITECTURES);
+      setArchitectures(typesList);
+    } catch (err) {
+      console.error('Failed to fetch project types', err);
+      setError('Unable to load project types from the server.');
+      setArchitectures([]);
     } finally {
       setLoading(false);
     }
@@ -203,8 +141,8 @@ const ProjectArchitecturesList = memo(() => {
     const query = searchQuery.toLowerCase();
     return architectures.filter((a) => {
       const matchesSearch =
-        a.name.toLowerCase().includes(query) ||
-        a.description.toLowerCase().includes(query);
+        (a.name || '').toLowerCase().includes(query) ||
+        (a.description || '').toLowerCase().includes(query);
       const matchesFilter =
         filterCategory === 'All' || a.category === filterCategory;
       return matchesSearch && matchesFilter;
@@ -229,28 +167,29 @@ const ProjectArchitecturesList = memo(() => {
 
   const confirmDelete = useCallback(async () => {
     if (!architectureToDelete) return;
-    const toastId = toast.loading('Processing deletion...');
+    const toastId = toast.loading('Deleting project type...');
     try {
       const res = await api.delete(`/projects/types/${architectureToDelete}`);
-      if (res.success) {
-        toast.success('Architecture deleted', { id: toastId });
+      if (res?.success) {
+        toast.success('Project type deleted', { id: toastId });
         fetchArchitectures();
       } else {
-        toast.error(res.message || 'Deletion failed', { id: toastId });
+        toast.error(res?.message || 'Deletion failed', { id: toastId });
       }
-    } catch (error) {
-      toast.error('Error occurred', { id: toastId });
+    } catch {
+      toast.error('Error occurred while deleting', { id: toastId });
     } finally {
       setArchitectureToDelete(null);
     }
   }, [architectureToDelete, fetchArchitectures]);
 
   return (
-    <div className='space-y-6 pt-0 pb-6 animate-fade-in'>
+    <div className='space-y-4 md:space-y-6 pt-0 pb-6 animate-fade-in'>
       <PageHeader
         title='Project Types'
-        subtitle='Manage project classification templates & architectures'
+        subtitle='Manage project classification templates and team limits'
         icon={FolderKanban}
+        badge={`${architectures.length} Types`}
         actions={
           <PrimaryButton
             icon={Plus}
@@ -261,34 +200,51 @@ const ProjectArchitecturesList = memo(() => {
         }
       />
 
-      <Card className='flex flex-col items-center gap-4 md:flex-row !p-4'>
+      <Card className='flex flex-col items-stretch md:items-center gap-3 md:flex-row !p-3 md:!p-4'>
         <SearchInput
           placeholder='Search definitions...'
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className='flex-1 w-full'
         />
-        <div className='flex flex-wrap gap-2 pb-1 md:pb-0 w-full md:w-auto'>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setFilterCategory(cat)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                filterCategory === cat
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-slate-700 '
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {categories.length > 1 && (
+          <div className='flex flex-nowrap md:flex-wrap overflow-x-auto no-scrollbar gap-1.5 md:gap-2 w-full md:w-auto'>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type='button'
+                onClick={() => setFilterCategory(cat)}
+                className={`no-touch-target shrink-0 rounded-full md:rounded-xl px-3 md:px-3.5 py-1.5 md:py-2 text-[11px] md:text-xs font-bold transition-all ${
+                  filterCategory === cat
+                    ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                    : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
       </Card>
 
-      {loading && architectures.length === 0 ? (
-        <LoadingState message='Loading definitions...' />
+      {loading ? (
+        <LoadingState message='Loading project types...' />
+      ) : error ? (
+        <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-10 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
+          <AlertCircle className='h-8 w-8 text-rose-500' />
+          <p className='text-sm font-semibold text-rose-700 dark:text-rose-300'>
+            {error}
+          </p>
+          <button
+            type='button'
+            onClick={fetchArchitectures}
+            className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white'
+          >
+            <RefreshCw size={14} /> Retry
+          </button>
+        </div>
       ) : (
-        <div className='grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3'>
+        <div className='grid grid-cols-1 gap-3.5 md:gap-6 md:grid-cols-2 lg:grid-cols-3'>
           {filteredArchitectures.length > 0 ? (
             filteredArchitectures.map((arch) => (
               <ProjectArchitectureCard
@@ -301,9 +257,15 @@ const ProjectArchitecturesList = memo(() => {
           ) : (
             <div className='col-span-full'>
               <EmptyState
-                title='No Architectures Found'
-                description='No project architecture definitions match your criteria.'
+                title='No Project Types Found'
+                description={
+                  architectures.length === 0
+                    ? 'Create your first project type definition to configure academic classifications.'
+                    : 'No project architecture definitions match your criteria.'
+                }
                 icon={FolderKanban}
+                actionText='New Definition'
+                onAction={() => navigate('/project-types/new')}
               />
             </div>
           )}

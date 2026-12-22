@@ -1,18 +1,16 @@
 /**
  * AssignStudentsModal Component
- * Searchable active student selection modal with multi-select capabilities.
+ * Searchable active student selection modal using the shared StudentSelector UI.
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-hot-toast';
-import { Check, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import projectService from '../../../../services/projectService';
+import StudentSelector from '../../../ui/StudentSelector';
 import {
   Modal,
-  SearchInput,
   PrimaryButton,
   SecondaryButton,
-  LoadingState,
-  EmptyState,
 } from '../ui';
 
 const AssignStudentsModal = ({ isOpen, onClose, project, onSuccess }) => {
@@ -22,41 +20,36 @@ const AssignStudentsModal = ({ isOpen, onClose, project, onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && project) {
-      const initialMembers = (project.members || []).map((m) =>
-        typeof m === 'object' ? m._id || m.id : m
-      );
-      setSelectedIds(initialMembers);
-      loadActiveStudents('');
-    }
-  }, [isOpen, project]);
-
-  const loadActiveStudents = async (query) => {
+  const loadActiveStudents = useCallback(async (query = '') => {
     try {
       setLoading(true);
       const data = await projectService.getActiveStudents(query);
-      setActiveStudents(data || []);
-    } catch (error) {
+      setActiveStudents(Array.isArray(data) ? data : []);
+    } catch {
       toast.error('Failed to load active students list');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleSearchChange = (e) => {
-    const val = e.target.value;
-    setSearch(val);
-    loadActiveStudents(val);
-  };
+  useEffect(() => {
+    if (!isOpen || !project) return;
+    const initialMembers = (project.members || []).map((m) =>
+      typeof m === 'object' ? m._id || m.id : m
+    );
+    const timer = setTimeout(() => {
+      setSelectedIds(initialMembers);
+      setSearch('');
+      loadActiveStudents('');
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [isOpen, project, loadActiveStudents]);
 
-  const toggleStudent = (id) => {
-    if (selectedIds.includes(id)) {
-      setSelectedIds(selectedIds.filter((item) => item !== id));
-    } else {
-      setSelectedIds([...selectedIds, id]);
-    }
-  };
+  const toggleStudent = useCallback((id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -89,68 +82,22 @@ const AssignStudentsModal = ({ isOpen, onClose, project, onSuccess }) => {
       icon={UserPlus}
       iconColor='bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400'
     >
-      <form onSubmit={handleSubmit} className='p-6 space-y-4'>
-        <SearchInput
-          value={search}
-          onChange={handleSearchChange}
-          placeholder='Search students by name, email, or department...'
+      <form onSubmit={handleSubmit} className='p-4 sm:p-6 space-y-4'>
+        <StudentSelector
+          items={activeStudents}
+          selectedIds={selectedIds}
+          onToggle={toggleStudent}
+          onClearAll={() => setSelectedIds([])}
+          searchValue={search}
+          onSearchChange={setSearch}
+          loading={loading}
+          placeholder='Search students by name, roll no, email, or dept...'
+          emptyTitle='No Students Found'
+          emptyMessage='No active students match your search criteria.'
+          maxHeightClass='max-h-72'
         />
 
-        <div className='max-h-64 overflow-y-auto space-y-2 pr-1'>
-          {loading ? (
-            <LoadingState message='Loading student directory...' />
-          ) : activeStudents.length === 0 ? (
-            <EmptyState
-              title='No Students Found'
-              description='No active students match your search criteria.'
-              icon={UserPlus}
-            />
-          ) : (
-            activeStudents.map((student) => {
-              const sId = student._id || student.id;
-              const isSelected = selectedIds.includes(sId);
-              return (
-                <div
-                  key={sId}
-                  onClick={() => toggleStudent(sId)}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-indigo-500 bg-indigo-50/50 dark:border-indigo-500 dark:bg-indigo-900/20'
-                      : 'border-gray-100 hover:border-gray-200 dark:border-slate-700 dark:hover:border-slate-600'
-                  }`}
-                >
-                  <div className='flex items-center gap-3'>
-                    <div className='flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 font-bold text-xs text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'>
-                      {student.name
-                        ? student.name.charAt(0).toUpperCase()
-                        : 'S'}
-                    </div>
-                    <div>
-                      <div className='text-sm font-semibold text-gray-900 dark:text-white'>
-                        {student.name}
-                      </div>
-                      <div className='text-xs text-gray-500 dark:text-gray-400'>
-                        {student.studentId ? `ID: ${student.studentId} • ` : ''}
-                        {student.department || 'General'}
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className={`flex h-6 w-6 items-center justify-center rounded-full border ${
-                      isSelected
-                        ? 'border-indigo-600 bg-indigo-600 dark:bg-indigo-500 text-white'
-                        : 'border-gray-300 dark:border-slate-600'
-                    }`}
-                  >
-                    {isSelected && <Check size={14} />}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        <div className='flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-gray-100 pt-4 dark:border-slate-700'>
+        <div className='flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 border-t border-gray-100 pt-4 dark:border-slate-700'>
           <SecondaryButton
             type='button'
             onClick={onClose}

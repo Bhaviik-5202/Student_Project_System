@@ -20,6 +20,7 @@ import { PreviewModal, EditModal } from './ResourceModals';
 
 import { useAuth } from '../../../hooks/useAuth';
 import PageHeader from '../../common/PageHeader';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 
 const ResourceDetails = memo(() => {
   const { id } = useParams();
@@ -92,9 +93,15 @@ const ResourceDetails = memo(() => {
 
   if (loading) {
     return (
-      <div className='p-8 text-center text-slate-500 dark:text-slate-400'>
-        Loading resource details...
-      </div>
+      <>
+        <Mobile3DLoader
+          variant='resources'
+          message='Loading resource details...'
+        />
+        <div className='hidden md:block p-8 text-center text-slate-500 dark:text-slate-400'>
+          Loading resource details...
+        </div>
+      </>
     );
   }
 
@@ -102,12 +109,22 @@ const ResourceDetails = memo(() => {
     return (
       <div className='p-8 text-center text-red-500'>
         <p className='font-bold text-lg mb-2'>Resource not found</p>
-        <button
-          onClick={() => navigate('/resources')}
-          className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white'
-        >
-          <ArrowLeft size={16} /> Back to Resources
-        </button>
+        <div className='flex flex-wrap items-center justify-center gap-2'>
+          <button
+            type='button'
+            onClick={fetchResourceDetails}
+            className='no-touch-target inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300'
+          >
+            Retry
+          </button>
+          <button
+            type='button'
+            onClick={() => navigate('/resources')}
+            className='no-touch-target inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white'
+          >
+            <ArrowLeft size={16} /> Back to Resources
+          </button>
+        </div>
       </div>
     );
   }

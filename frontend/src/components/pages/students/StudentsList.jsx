@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useState, useMemo, useCallback } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   User as UserIcon,
   Users as UsersIcon,
@@ -239,6 +240,7 @@ const StudentsList = memo(() => {
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('');
   const [year, setYear] = useState('');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const filteredStudents = useMemo(() => {
     return students.filter((student) => {
@@ -291,7 +293,10 @@ const StudentsList = memo(() => {
   }, []);
 
   useEffect(() => {
-    fetchStudents();
+    const timer = setTimeout(() => {
+      fetchStudents();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchStudents]);
 
   // Auto-refresh when any student or user CRUD event fires
@@ -335,8 +340,15 @@ const StudentsList = memo(() => {
     [students]
   );
 
+  const activeCount = students.filter(
+    (s) => String(s.status || '').toLowerCase() === 'active'
+  ).length;
+  const deptCount = new Set(students.map((s) => s.department).filter(Boolean))
+    .size;
+  const activeFilterCount = (department ? 1 : 0) + (year ? 1 : 0);
+
   return (
-    <div className='space-y-6 pt-0 pb-6'>
+    <div className='space-y-4 md:space-y-6 pt-0 pb-6'>
       <PageHeader
         title='Student Directory'
         subtitle='Manage active student profiles and academic records'
@@ -345,17 +357,137 @@ const StudentsList = memo(() => {
         actions={
           userRole === 'admin' && (
             <button
+              type='button'
               onClick={() => navigate('/user-management/new')}
-              className='inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-indigo-700 transition'
+              className='no-touch-target inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2 md:px-4 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition'
             >
-              <PlusIcon size={16} /> Add User / Student
+              <PlusIcon size={15} /> Add Student
             </button>
           )
         }
       />
 
-      {/* Enhanced Filter Toolbar */}
-      <div className='rounded-2xl border border-slate-200/80 bg-white dark:bg-slate-900/90 p-4 shadow-sm backdrop-blur-md dark:border-slate-800  sm:p-5'>
+      {/* Compact Mobile Stats Strip */}
+      <div className='grid grid-cols-3 gap-2 md:hidden'>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-slate-900 dark:text-white'>
+            {students.length}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Total
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400'>
+            {activeCount}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Active
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-indigo-600 dark:text-indigo-400'>
+            {deptCount}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Depts
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Compact Search + Collapsible Filters (no divider overlap!) */}
+      <div className='md:hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-2.5'>
+        <div className='flex items-center gap-2'>
+          <div className='flex flex-1 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-800/70'>
+            <SearchIcon size={16} className='shrink-0 text-slate-400' />
+            <input
+              type='text'
+              placeholder='Search name, email, roll...'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className='w-full min-w-0 bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none dark:text-white'
+              style={{ border: 'none', minHeight: '42px', padding: '0.5rem 0' }}
+            />
+            {search && (
+              <button
+                type='button'
+                aria-label='Clear search'
+                onClick={() => setSearch('')}
+                className='no-touch-target text-slate-400'
+              >
+                <ClearIcon size={14} />
+              </button>
+            )}
+          </div>
+          <button
+            type='button'
+            onClick={() => setShowMobileFilters((p) => !p)}
+            className={`no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold ${
+              showMobileFilters || activeFilterCount > 0
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <FilterIcon size={14} />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9.5px] font-bold text-white'>
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {showMobileFilters && (
+          <div className='grid grid-cols-1 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800'>
+            <select
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+            >
+              <option value=''>All Departments</option>
+              <option value='Computer Engineering'>Computer Engineering</option>
+              <option value='Information Technology'>
+                Information Technology
+              </option>
+              <option value='Electronics & Communication'>
+                Electronics & Communication
+              </option>
+              <option value='Mechanical Engineering'>
+                Mechanical Engineering
+              </option>
+              <option value='Civil Engineering'>Civil Engineering</option>
+            </select>
+            <select
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+            >
+              <option value=''>All Years</option>
+              <option value='1'>1st Year</option>
+              <option value='2'>2nd Year</option>
+              <option value='3'>3rd Year</option>
+              <option value='4'>Final Year</option>
+            </select>
+            {(search || department || year) && (
+              <button
+                type='button'
+                onClick={() => {
+                  setSearch('');
+                  setDepartment('');
+                  setYear('');
+                }}
+                className='no-touch-target inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              >
+                <ResetIcon size={13} /> Reset Filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Enhanced Filter Toolbar (Desktop/Tablet unchanged) */}
+      <div className='hidden md:block rounded-2xl border border-slate-200/80 bg-white dark:bg-slate-900/90 p-4 shadow-sm backdrop-blur-md dark:border-slate-800  sm:p-5'>
         <div className='flex flex-wrap items-center justify-between gap-4'>
           {/* Left Controls: Search Bar */}
           <div className='group relative min-w-[280px] flex-1'>
@@ -537,21 +669,29 @@ const StudentsList = memo(() => {
         ) : (
           <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>
             {loading ? (
+              <Mobile3DLoader
+                variant='users'
+                message='Accessing student directory...'
+                compact
+              />
+            ) : error ? (
               <div className='flex flex-col items-center gap-3'>
-                <div className='h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent' />
-                <span className='text-[13px] font-semibold text-slate-500'>
-                  Accessing directory...
+                <span className='text-[13px] font-semibold text-rose-500'>
+                  {error}
                 </span>
+                <button
+                  type='button'
+                  onClick={fetchStudents}
+                  className='no-touch-target rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white active:scale-95'
+                >
+                  Retry
+                </button>
               </div>
             ) : (
               <>
                 <UsersIcon className='mb-3 h-10 w-10 text-slate-300 dark:text-slate-600' />
                 <span className='text-[13px] font-semibold text-slate-500'>
-                  {error ? (
-                    <span className='text-rose-500'>{error}</span>
-                  ) : (
-                    'No matching records found.'
-                  )}
+                  No matching records found.
                 </span>
               </>
             )}

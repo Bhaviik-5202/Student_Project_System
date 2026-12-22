@@ -1,39 +1,30 @@
-import React, { memo, useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { HelpCircle } from 'lucide-react';
+import { memo, useState, useEffect, useCallback, useMemo } from 'react';
+import { HelpCircle, ChevronDown } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import api from '../../../utils/api';
+import { useAuth } from '../../../hooks/useAuth';
+import {
+  getHelpAudience,
+  getRoleFaqs,
+  getAudienceMeta,
+} from './roleHelpContent';
 
 const FAQ = memo(() => {
-  const navigate = useNavigate();
-  const [activeIndex, setActiveIndex] = useState(null);
+  const { user } = useAuth();
+  const audience = getHelpAudience(user);
+  const meta = getAudienceMeta(audience);
 
-  const [faqs, setFaqs] = useState([]);
+  const [activeKey, setActiveKey] = useState(null);
+  const [apiFaqs, setApiFaqs] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchFaqs = async () => {
       try {
         const response = await api.get('/help/overview');
-        if (response.success && response.data) {
-          const rawFaqs = response.data.faqs || response.data.groupedFaqs || [];
-          if (
-            Array.isArray(rawFaqs) &&
-            rawFaqs.length > 0 &&
-            rawFaqs[0].question
-          ) {
-            const grouped = Object.values(
-              rawFaqs.reduce((acc, curr) => {
-                const cat = curr.category || 'General';
-                if (!acc[cat]) acc[cat] = { category: cat, questions: [] };
-                acc[cat].questions.push(curr);
-                return acc;
-              }, {})
-            );
-            setFaqs(grouped);
-          } else {
-            setFaqs(Array.isArray(rawFaqs) ? rawFaqs : []);
-          }
+        if (response?.success && response?.data) {
+          const rawFaqs = response.data.faqs || [];
+          setApiFaqs(Array.isArray(rawFaqs) ? rawFaqs : []);
         }
       } catch (error) {
         console.error('Failed to fetch FAQs', error);
@@ -44,55 +35,73 @@ const FAQ = memo(() => {
     fetchFaqs();
   }, []);
 
-  const toggleFAQ = useCallback((index) => {
-    setActiveIndex((prev) => (prev === index ? null : index));
+  const groupedFaqs = useMemo(() => {
+    const filtered = getRoleFaqs(apiFaqs, audience);
+    return Object.values(
+      filtered.reduce((acc, curr) => {
+        const cat = curr.category || 'General';
+        if (!acc[cat]) acc[cat] = { category: cat, questions: [] };
+        acc[cat].questions.push(curr);
+        return acc;
+      }, {})
+    );
+  }, [apiFaqs, audience]);
+
+  const toggleFAQ = useCallback((key) => {
+    setActiveKey((prev) => (prev === key ? null : key));
   }, []);
 
   return (
-    <div className='space-y-6 animate-fade-in pt-0 pb-6'>
+    <div className='space-y-4 md:space-y-6 animate-fade-in pt-0 pb-6'>
       <PageHeader
         title='Frequently Asked Questions'
-        subtitle='Find quick answers to common questions about project management workflows'
+        subtitle={meta.faqSubtitle}
         icon={HelpCircle}
+        badge={meta.badge}
       />
 
-      <div className='w-full max-w-full'>
+      <div className='w-full space-y-5 md:space-y-7'>
         {loading ? (
-          <div className='py-12 text-center text-slate-500 dark:text-slate-400'>
+          <div className='rounded-2xl border border-slate-200 bg-white py-12 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'>
             Loading FAQs...
           </div>
-        ) : faqs.length === 0 ? (
-          <div className='py-12 text-center text-slate-500 dark:text-slate-400'>
+        ) : groupedFaqs.length === 0 ? (
+          <div className='rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'>
             No FAQs available.
           </div>
         ) : (
-          faqs.map((section, sectionIndex) => (
-            <div key={sectionIndex} className='mb-8'>
-              <h2 className='mb-4 text-xl font-semibold text-slate-900 dark:text-white'>
+          groupedFaqs.map((section) => (
+            <div key={section.category} className='space-y-2.5'>
+              <h2 className='text-sm md:text-lg font-bold text-slate-900 dark:text-white px-0.5'>
                 {section.category}
               </h2>
-              <div className='space-y-3'>
-                {section.questions?.map((faq, faqIndex) => {
-                  const index = sectionIndex * 10 + faqIndex;
+              <div className='space-y-2'>
+                {section.questions.map((faq, faqIndex) => {
+                  const key = `${section.category}-${faq.id || faq._id || faqIndex}`;
+                  const isOpen = activeKey === key;
                   return (
                     <div
-                      key={index}
-                      className='rounded-lg border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-700 dark:bg-slate-800'
+                      key={key}
+                      className='overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900'
                     >
                       <button
-                        onClick={() => toggleFAQ(index)}
-                        className='flex w-full items-center justify-between rounded-lg px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700'
+                        type='button'
+                        onClick={() => toggleFAQ(key)}
+                        className='no-touch-target flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60'
                       >
-                        <span className='font-medium text-slate-900 dark:text-white'>
+                        <span className='text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-snug'>
                           {faq.q || faq.question}
                         </span>
-                        <span className='text-slate-500 dark:text-slate-400'>
-                          {activeIndex === index ? '−' : '+'}
-                        </span>
+                        <ChevronDown
+                          size={16}
+                          className={`shrink-0 text-slate-400 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-indigo-600' : ''
+                          }`}
+                        />
                       </button>
-                      {activeIndex === index && (
-                        <div className='border-t border-slate-200 bg-slate-50 dark:bg-slate-800 px-4 py-3 dark:border-slate-700 dark:bg-slate-700/50'>
-                          <p className='text-slate-600 dark:text-slate-400'>
+                      {isOpen && (
+                        <div className='border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40'>
+                          <p className='text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300'>
                             {faq.a || faq.answer}
                           </p>
                         </div>

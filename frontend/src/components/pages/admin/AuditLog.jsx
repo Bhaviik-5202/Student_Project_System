@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, memo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
+import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
   Shield,
   RefreshCw,
@@ -12,7 +13,6 @@ import {
   Filter,
   Loader2,
   FolderOpen,
-  AlignCenter,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import api from '../../../utils/api';
@@ -72,7 +72,6 @@ const MobileAuditCard = memo(({ log, getUserDisplay }) => (
  * Standardized to use global admin.css and FontAwesome icons.
  */
 const AuditLog = memo(() => {
-  const navigate = useNavigate();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -119,7 +118,11 @@ const AuditLog = memo(() => {
   );
 
   useEffect(() => {
-    fetchLogs();
+    const timer = setTimeout(() => {
+      fetchLogs();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleApplyFilters = () => {
@@ -237,9 +240,9 @@ const AuditLog = memo(() => {
       >
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4'>
           <div className='admin-form-group mb-0'>
-            <label className='admin-label'>
-              <ListChecks size={16} className='mr-2 opacity-50' />
-              Action Type
+            <label className='admin-label sps-inline-label !flex items-center gap-1.5'>
+              <ListChecks size={14} className='opacity-60 shrink-0' />
+              <span>Action Type</span>
             </label>
             <select
               className='admin-input'
@@ -281,9 +284,9 @@ const AuditLog = memo(() => {
             </select>
           </div>
           <div className='admin-form-group mb-0'>
-            <label className='admin-label'>
-              <CheckCircle size={16} className='mr-2 opacity-50' />
-              Status
+            <label className='admin-label sps-inline-label !flex items-center gap-1.5'>
+              <CheckCircle size={14} className='opacity-60 shrink-0' />
+              <span>Status</span>
             </label>
             <select
               className='admin-input'
@@ -319,9 +322,9 @@ const AuditLog = memo(() => {
             </select>
           </div>
           <div className='admin-form-group mb-0'>
-            <label className='admin-label'>
-              <Calendar size={16} className='mr-2 opacity-50' />
-              Event Date
+            <label className='admin-label sps-inline-label !flex items-center gap-1.5'>
+              <Calendar size={14} className='opacity-60 shrink-0' />
+              <span>Event Date</span>
             </label>
             <input
               type='date'
@@ -452,12 +455,11 @@ const AuditLog = memo(() => {
       {/* Mobile Card Layout */}
       <div className='block md:hidden space-y-4'>
         {loading ? (
-          <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>
-            <Loader2 size={24} className='animate-spin text-blue-500 mb-3' />
-            <span className='text-[13px] font-semibold text-slate-500'>
-              Synchronizing records...
-            </span>
-          </div>
+          <Mobile3DLoader
+            variant='audit'
+            message='Synchronizing audit records...'
+            compact
+          />
         ) : logs.length === 0 ? (
           <div className='flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>
             <FolderOpen

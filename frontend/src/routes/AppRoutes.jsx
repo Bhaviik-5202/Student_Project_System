@@ -170,9 +170,6 @@ const TimelineEditor = lazy(
 
 const FAQ = lazy(() => import('../components/pages/help/FAQ'));
 const HelpCenter = lazy(() => import('../components/pages/help/HelpCenter'));
-const KnowledgeBase = lazy(
-  () => import('../components/pages/help/KnowledgeBase')
-);
 const UserGuide = lazy(() => import('../components/pages/help/UserGuide'));
 const NotificationsPage = lazy(
   () => import('../components/pages/notifications/NotificationsPage')
@@ -795,14 +792,6 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ALL}>
               <FAQ />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path='knowledge-base'
-          element={
-            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ALL}>
-              <KnowledgeBase />
             </ProtectedRoute>
           }
         />

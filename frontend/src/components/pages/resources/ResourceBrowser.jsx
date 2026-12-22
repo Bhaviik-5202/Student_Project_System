@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   FolderOpen,
   Plus,
-  Search,
   Grid,
   List,
   Download,
@@ -11,18 +10,16 @@ import {
   Edit,
   Trash2,
   Share2,
-  Calendar,
   User,
-  HardDrive,
   FileText,
   FileCode,
   FileSpreadsheet,
   Presentation,
   Video,
-  Filter,
   RefreshCw,
   Tag,
   Check,
+  SlidersHorizontal,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import StatisticsCard from '../../ui/StatisticsCard';
@@ -91,6 +88,7 @@ export const ResourceBrowser = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
   // Modals state
@@ -134,7 +132,10 @@ export const ResourceBrowser = () => {
   }, [searchQuery, categoryFilter, typeFilter]);
 
   useEffect(() => {
-    fetchResources();
+    const timer = setTimeout(() => {
+      fetchResources();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchResources]);
 
   const filteredResources = useMemo(() => {
@@ -245,8 +246,11 @@ export const ResourceBrowser = () => {
     }
   };
 
+  const activeFilterCount =
+    (categoryFilter !== 'all' ? 1 : 0) + (typeFilter !== 'all' ? 1 : 0);
+
   return (
-    <div className='space-y-6 pb-12'>
+    <div className='space-y-4 md:space-y-6 pb-4 md:pb-12'>
       {/* Page Header */}
       <PageHeader
         title='Resource Library'
@@ -277,8 +281,36 @@ export const ResourceBrowser = () => {
         }
       />
 
-      {/* Analytics Statistics Summary */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
+      {/* Mobile Compact 3-Col Stats Strip */}
+      <div className='grid grid-cols-3 gap-2 md:hidden'>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-indigo-600 dark:text-indigo-400'>
+            {stats.total}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Resources
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400'>
+            {stats.totalDownloads}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Downloads
+          </div>
+        </div>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-2.5 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900'>
+          <div className='font-mono text-lg font-extrabold text-amber-600 dark:text-amber-400'>
+            {stats.categories}
+          </div>
+          <div className='text-[10px] font-semibold text-slate-500 dark:text-slate-400'>
+            Categories
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Analytics Statistics Summary */}
+      <div className='hidden md:grid grid-cols-1 gap-4 sm:grid-cols-3'>
         <StatisticsCard
           title='Total Resources'
           value={stats.total}
@@ -303,13 +335,41 @@ export const ResourceBrowser = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 shadow-sm dark:border-slate-800 '>
-        <div className='flex flex-col w-full sm:w-auto sm:flex-row flex-1 sm:items-center gap-3'>
+      <div className='flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-3 md:p-4 shadow-xs md:shadow-sm dark:border-slate-800'>
+        <div className='flex items-center gap-2 md:hidden'>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder='Search title, description, tags...'
+            className='flex-1 min-w-0'
+          />
+          <button
+            type='button'
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className={`no-touch-target shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-all ${
+              showMobileFilters || activeFilterCount > 0
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <SlidersHorizontal size={14} />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9.5px] font-bold text-white'>
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div
+          className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex flex-col w-full sm:w-auto sm:flex-row flex-1 sm:items-center gap-2.5 md:gap-3`}
+        >
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder='Search by title, description, or tags...'
-            className='w-full sm:max-w-md'
+            className='hidden md:block w-full sm:max-w-md'
           />
           <Select
             value={categoryFilter}
@@ -376,18 +436,20 @@ export const ResourceBrowser = () => {
         <EmptyState
           title='No Resources Found'
           description={
-            searchQuery || categoryFilter !== 'all'
+            searchQuery || categoryFilter !== 'all' || typeFilter !== 'all'
               ? 'No files matched your search or category filters. Try resetting search parameters.'
-              : 'The resource repository is currently empty. Click below to upload your first document.'
+              : 'The resource repository is currently empty.'
           }
           icon={FolderOpen}
-          actionText='Upload First Resource'
-          onAction={() => setIsUploadOpen(true)}
+          {...(isAdmin && {
+            actionText: 'Upload First Resource',
+            onAction: () => setIsUploadOpen(true),
+          })}
         />
       ) : (
         <>
           <div
-            className={`${viewMode === 'list' ? 'hidden md:grid' : 'grid'} grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3`}
+            className={`${viewMode === 'list' ? 'hidden md:grid' : 'grid'} grid-cols-1 gap-3.5 md:gap-5 sm:grid-cols-2 lg:grid-cols-3`}
           >
             {filteredResources.map((resource) => {
               const { icon: FormatIcon, color: iconStyle } = getFormatIcon(
@@ -399,7 +461,7 @@ export const ResourceBrowser = () => {
               return (
                 <div
                   key={resId}
-                  className='group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-md dark:border-slate-800 '
+                  className='group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 md:p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-slate-800'
                 >
                   <div>
                     <div className='mb-3.5 flex items-center justify-between'>
@@ -611,8 +673,8 @@ export const ResourceBrowser = () => {
 
       {/* Upload Modal */}
       {isUploadOpen && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs'>
-          <div className='w-full max-w-lg rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xl dark:border-slate-800 '>
+        <div className='fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs'>
+          <div className='w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xl dark:border-slate-800'>
             <h3 className='text-lg font-bold text-slate-900 dark:text-white'>
               Upload New Resource
             </h3>
