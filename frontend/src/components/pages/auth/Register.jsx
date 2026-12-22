@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../../hooks/useAuth';
 import { VALIDATION_RULES } from '../../../utils/constants';
 import api from '../../../utils/api';
+import AuthLogo3D from '../../common/AuthLogo3D';
 
 const DEFAULT_ACADEMIC_OPTIONS = {
   departments: [
@@ -405,8 +406,13 @@ const Register = memo(() => {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className='relative z-10 mt-6 lg:my-auto lg:py-10'
+          className='relative z-10 mt-6 lg:my-auto lg:py-8'
         >
+          {/* 3D Animated Application Logo */}
+          <div className='mb-5 flex justify-center lg:justify-start'>
+            <AuthLogo3D size='lg' variant='onDark' />
+          </div>
+
           <span className='inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-blue-50 ring-1 ring-inset ring-white/25'>
             Student Registration
           </span>

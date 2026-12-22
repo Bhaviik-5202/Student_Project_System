@@ -46,22 +46,6 @@ const TACTILE_STYLE = `
     box-shadow: 0 1px 0 #172554, 0 6px 16px -6px rgba(29, 78, 216, 0.42);
   }
 
-  .sps-3d-back {
-    box-shadow: 0 4px 0 #C7D4F2, 0 8px 18px -6px rgba(37, 99, 235, 0.18);
-    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
-  }
-  .sps-3d-back:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 #C7D4F2, 0 3px 8px -3px rgba(37, 99, 235, 0.16);
-  }
-  .dark .sps-3d-back {
-    box-shadow: 0 4px 0 #0F172A, 0 8px 18px -6px rgba(0, 0, 0, 0.55);
-  }
-  .dark .sps-3d-back:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 #0F172A, 0 3px 8px -3px rgba(0, 0, 0, 0.45);
-  }
-
   .sps-3d-search {
     box-shadow: 0 4px 18px -8px rgba(37, 99, 235, 0.14);
   }
@@ -71,13 +55,11 @@ const TACTILE_STYLE = `
 
   @media (prefers-reduced-motion: reduce) {
     .sps-3d-tile,
-    .sps-3d-hero-active,
-    .sps-3d-back {
+    .sps-3d-hero-active {
       transition: none !important;
     }
     .sps-3d-tile:active,
-    .sps-3d-hero-active:active,
-    .sps-3d-back:active {
+    .sps-3d-hero-active:active {
       transform: none !important;
     }
   }
@@ -285,16 +267,16 @@ const AllMenusModal = memo(() => {
               }}
             >
               <div className='space-y-4'>
-                {/* 1. Clean Header (no sps-page-header class) */}
+                {/* 1. Clean Header with Light Minimal Back Arrow (no sps-page-header class) */}
                 <div className='flex items-center justify-between gap-3 pt-1'>
-                  <div className='flex min-w-0 items-center gap-3'>
+                  <div className='flex min-w-0 items-center gap-1.5'>
                     <button
                       type='button'
                       onClick={closeAllMenus}
-                      aria-label='Close all menus'
-                      className='sps-3d-back flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white bg-white/85 text-[#0F172A] backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/85 dark:text-white'
+                      aria-label='Back to home'
+                      className='flex h-10 w-10 -ml-2 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-white/65 hover:text-slate-900 active:scale-95 active:bg-white/90 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white'
                     >
-                      <ArrowLeft className='h-5 w-5 stroke-[2.25]' />
+                      <ArrowLeft className='h-[22px] w-[22px] stroke-[1.5]' />
                     </button>
                     <h2 className='truncate text-[22px] font-extrabold tracking-[-0.02em] text-[#0F172A] dark:text-white leading-none'>
                       All menus
@@ -309,7 +291,7 @@ const AllMenusModal = memo(() => {
                 {/* 2. Single Clean Search Container */}
                 <div className='sps-3d-search flex h-[48px] items-center gap-2.5 rounded-[16px] border border-slate-200/85 bg-white/85 px-3.5 backdrop-blur-md transition-colors focus-within:border-blue-400 dark:border-slate-700/80 dark:bg-slate-900/80 dark:focus-within:border-blue-400/70'>
                   <Search
-                    className='h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500'
+                    className='h-[18px] w-[18px] shrink-0 text-slate-400 dark:text-slate-500'
                     aria-hidden='true'
                   />
                   <input
@@ -338,8 +320,8 @@ const AllMenusModal = memo(() => {
                     {...cardMotion(0)}
                     className='sps-3d-tile flex flex-col items-center justify-center rounded-[20px] border border-white bg-white/75 px-6 py-10 text-center backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/75'
                   >
-                    <div className='mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] border border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'>
-                      <SearchX className='h-5 w-5' />
+                    <div className='mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'>
+                      <SearchX className='h-7 w-7 stroke-[1.75]' />
                     </div>
                     <p className='text-[15px] font-extrabold text-[#0F172A] dark:text-white'>
                       No menus found
@@ -385,13 +367,13 @@ const AllMenusModal = memo(() => {
                           </div>
                         </div>
                         <div
-                          className={`relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                          className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${
                             isDashboardActive
                               ? 'bg-white/18 text-white ring-1 ring-white/25'
                               : `${MENU_TONES.blue.tile}`
                           }`}
                         >
-                          <dashboardItem.icon className='h-6 w-6 stroke-[2]' />
+                          <dashboardItem.icon className='h-7 w-7 stroke-[1.9]' />
                         </div>
                       </motion.button>
                     )}
@@ -410,18 +392,18 @@ const AllMenusModal = memo(() => {
                               onClick={() => handleSelect(item.path)}
                               aria-current={isActive ? 'page' : undefined}
                               {...cardMotion(0.04 + idx * 0.02)}
-                              className={`sps-3d-tile flex min-h-[98px] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-2.5 text-center backdrop-blur-md ${
+                              className={`sps-3d-tile flex min-h-[106px] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-2.5 text-center backdrop-blur-md ${
                                 isActive
                                   ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/20 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/25'
                                   : 'border-white bg-white/75 dark:border-slate-700/70 dark:bg-slate-900/75'
                               }`}
                             >
                               <div
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${tone.tile} ${
+                                className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[15px] ${tone.tile} ${
                                   isActive ? `ring-2 ${tone.ring}` : ''
                                 }`}
                               >
-                                <Icon className='h-[22px] w-[22px] stroke-[2]' />
+                                <Icon className='h-[26px] w-[26px] stroke-[1.85]' />
                               </div>
                               <span
                                 className={`line-clamp-2 w-full text-[11.5px] font-semibold leading-[1.2] ${
@@ -461,18 +443,18 @@ const AllMenusModal = memo(() => {
                                   {...cardMotion(
                                     0.06 + Math.min(sIdx * 0.025 + iIdx * 0.01, 0.18)
                                   )}
-                                  className={`sps-3d-tile flex min-h-[116px] flex-col items-center justify-center gap-2.5 rounded-[20px] border px-2 py-3 text-center backdrop-blur-md ${
+                                  className={`sps-3d-tile flex min-h-[126px] flex-col items-center justify-center gap-2.5 rounded-[20px] border px-2 py-3 text-center backdrop-blur-md ${
                                     isActive
                                       ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/20 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/25'
                                       : 'border-white bg-white/75 dark:border-slate-700/70 dark:bg-slate-900/75'
                                   }`}
                                 >
                                   <div
-                                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone.tile} ${
+                                    className={`flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[18px] ${tone.tile} ${
                                       isActive ? `ring-2 ${tone.ring}` : ''
                                     }`}
                                   >
-                                    <Icon className='h-6 w-6 stroke-[2]' />
+                                    <Icon className='h-[30px] w-[30px] stroke-[1.85]' />
                                   </div>
                                   <span
                                     className={`line-clamp-2 w-full text-[13px] font-semibold leading-[1.25] ${

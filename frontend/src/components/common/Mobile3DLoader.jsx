@@ -145,37 +145,47 @@ const Mobile3DLoader = ({
       aria-busy='true'
       aria-label={message}
     >
-      {/* Small Minimal 3D-Style Icon Tile */}
+      {/* Medium Lightweight 3D-Style Icon Tile */}
       <div className='sps-mini-3d-stage flex flex-col items-center'>
         <div
           className={`sps-mini-3d-icon flex items-center justify-center text-white ${
             compact
-              ? 'h-10 w-10 rounded-[12px]'
-              : 'h-[46px] w-[46px] rounded-[14px]'
+              ? 'h-[58px] w-[58px] rounded-[17px]'
+              : 'h-[76px] w-[76px] rounded-[22px]'
           }`}
         >
           {createElement(iconComponent, {
-            size: compact ? 18 : 21,
-            strokeWidth: 2,
+            size: compact ? 27 : 36,
+            strokeWidth: compact ? 1.85 : 1.8,
             'aria-hidden': true,
           })}
         </div>
         <span
-          className={`sps-mini-3d-shadow mt-2 block rounded-full bg-slate-900/12 dark:bg-black/40 ${
-            compact ? 'h-1 w-7' : 'h-1.5 w-8'
+          className={`sps-mini-3d-shadow block rounded-full bg-slate-900/18 dark:bg-black/45 ${
+            compact
+              ? 'mt-2.5 h-1.5 w-10 blur-[1.5px]'
+              : 'mt-3 h-2 w-14 blur-[2px]'
           }`}
           aria-hidden='true'
         />
       </div>
 
-      {/* Crisp Minimal Message + Thin Progress Line */}
-      <div className='flex flex-col items-center gap-2'>
+      {/* Crisp Message + Thin Progress Line */}
+      <div className='mt-1 flex flex-col items-center gap-2.5'>
         {message && (
-          <p className='text-[12.5px] font-semibold tracking-[-0.01em] text-slate-600 dark:text-slate-300'>
+          <p
+            className={`font-semibold tracking-[-0.01em] text-slate-600 dark:text-slate-300 ${
+              compact ? 'text-[13px]' : 'text-[14px]'
+            }`}
+          >
             {message}
           </p>
         )}
-        <div className='sps-thin-progress-track w-20'>
+        <div
+          className={`sps-thin-progress-track ${
+            compact ? 'w-24' : 'w-32'
+          }`}
+        >
           <div className='sps-thin-progress-bar' />
         </div>
       </div>

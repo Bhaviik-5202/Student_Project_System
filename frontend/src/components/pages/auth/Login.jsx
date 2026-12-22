@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { VALIDATION_RULES } from '../../../utils/constants';
+import AuthLogo3D from '../../common/AuthLogo3D';
 
 const AnimatedCheck = () => (
   <svg viewBox='0 0 24 24' className='h-5 w-5' fill='none' aria-hidden='true'>
@@ -341,9 +342,17 @@ const Login = memo(({ forceAdminMode = false }) => {
             }`}
           />
 
-          <div className='px-6 pb-8 pt-8 sm:px-9 sm:pt-9'>
+          <div className='px-6 pb-8 pt-6 sm:px-9 sm:pt-7'>
+            {/* 3D Animated Application Logo */}
+            <div className='mb-4 flex justify-center'>
+              <AuthLogo3D
+                size='md'
+                variant={isAdminLoginMode ? 'admin' : 'default'}
+              />
+            </div>
+
             {/* Eyebrow & Heading */}
-            <div className='mb-7'>
+            <div className='mb-7 text-center'>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.1em] ${
                   isAdminLoginMode
@@ -359,7 +368,7 @@ const Login = memo(({ forceAdminMode = false }) => {
                 {isAdminLoginMode ? 'Restricted Console' : 'Academic Workspace'}
               </span>
 
-              <h1 className='sps-login-title mt-3.5 font-bold text-slate-900 dark:text-white'>
+              <h1 className='sps-login-title mt-3 font-bold text-slate-900 dark:text-white'>
                 {isAdminLoginMode ? 'Administrator sign in' : 'Sign in to SPS'}
               </h1>
               <p className='mt-1.5 text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400'>

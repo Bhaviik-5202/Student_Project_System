@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  AlertTriangle,
   Bell,
   CalendarDays,
   Check,
@@ -25,7 +24,6 @@ import {
   Sliders,
   Smartphone,
   Sun,
-  Trash2,
   Type,
   UserCog,
   Users,
@@ -139,7 +137,7 @@ const ToggleRow = ({
 
 const Settings = memo(() => {
   const { themeMode, setThemeMode, THEME_MODES } = useTheme();
-  const { user, updateSettings, deleteAccount } = useAuth();
+  const { user, updateSettings } = useAuth();
   const [activeTab, setActiveTab] = useState('general');
   const [loading, setLoading] = useState(false);
 
@@ -231,16 +229,6 @@ const Settings = memo(() => {
     setDraftSettings(null);
     toast('Unsaved changes discarded', { icon: '↩️' });
   }, [user?.settings]);
-
-  const handleDeleteAccount = useCallback(async () => {
-    if (
-      window.confirm(
-        'CRITICAL: Are you sure you want to PERMANENTLY delete your account? This action cannot be undone.'
-      )
-    ) {
-      await deleteAccount();
-    }
-  }, [deleteAccount]);
 
   const handleExportData = useCallback(() => {
     const json = JSON.stringify(
@@ -693,21 +681,6 @@ const Settings = memo(() => {
 
             {activeTab === 'account' && (
               <div className='space-y-3.5 p-4 sm:p-6'>
-                <div className='flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/75 p-3.5 dark:border-amber-900/40 dark:bg-amber-950/25'>
-                  <AlertTriangle
-                    className='mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400'
-                    aria-hidden='true'
-                  />
-                  <div>
-                    <p className='text-xs font-bold text-amber-900 dark:text-amber-200'>
-                      Account Data &amp; Deletion
-                    </p>
-                    <p className='mt-0.5 text-[11.5px] leading-snug text-amber-800/85 dark:text-amber-300/85'>
-                      Export a backup before making irreversible changes.
-                    </p>
-                  </div>
-                </div>
-
                 <div className='flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40 sm:flex-row sm:items-center'>
                   <div>
                     <h4 className='text-sm font-bold text-slate-900 dark:text-white'>
@@ -724,25 +697,6 @@ const Settings = memo(() => {
                   >
                     <Download className='h-4 w-4' aria-hidden='true' />
                     Export Data
-                  </button>
-                </div>
-
-                <div className='flex flex-col justify-between gap-3 rounded-2xl border border-rose-200/80 bg-rose-50/50 p-4 dark:border-rose-900/40 dark:bg-rose-950/20 sm:flex-row sm:items-center'>
-                  <div>
-                    <h4 className='text-sm font-bold text-rose-800 dark:text-rose-200'>
-                      Delete Account
-                    </h4>
-                    <p className='mt-0.5 text-xs text-rose-600 dark:text-rose-300/90'>
-                      Permanently remove your account and associated data
-                    </p>
-                  </div>
-                  <button
-                    type='button'
-                    onClick={handleDeleteAccount}
-                    className='no-touch-target inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-100/80 px-4 py-2.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-200/70 dark:border-rose-900/50 dark:bg-rose-950/60 dark:text-rose-300 sm:w-auto'
-                  >
-                    <Trash2 className='h-4 w-4' aria-hidden='true' />
-                    Delete Account
                   </button>
                 </div>
               </div>

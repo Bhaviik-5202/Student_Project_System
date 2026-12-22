@@ -12,7 +12,6 @@ import {
   Phone,
   Building2,
   GraduationCap,
-  Camera,
   Save,
   Shield,
   Eye,
@@ -105,32 +104,8 @@ const Profile = memo(() => {
     setSecurityData((prev) => ({ ...prev, [name]: value }));
   }, []);
 
-  const handleFileChange = useCallback((e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('File size must be less than 5MB');
-        return;
-      }
-      if (!file.type.startsWith('image/')) {
-        toast.error('Please select an image file');
-        return;
-      }
-      const imageUrl = URL.createObjectURL(file);
-      setAvatarError(false);
-      setFormData((prev) => ({ ...prev, avatar: imageUrl, avatarFile: file }));
-    }
-  }, []);
-
   const handleRemoveAvatar = useCallback(async () => {
     if (!formData.avatar) return;
-    // If only a local unsaved preview was chosen, clear it immediately
-    if (formData.avatarFile && !user?.avatar) {
-      setAvatarError(false);
-      setFormData((prev) => ({ ...prev, avatar: null, avatarFile: null }));
-      toast.success('Profile photo reset to default icon');
-      return;
-    }
 
     setRemovingAvatar(true);
     try {
@@ -139,7 +114,7 @@ const Profile = memo(() => {
       const res = await updateProfile(data);
       if (res?.success) {
         setAvatarError(false);
-        setFormData((prev) => ({ ...prev, avatar: null, avatarFile: null }));
+        setFormData((prev) => ({ ...prev, avatar: null }));
         toast.success('Profile photo removed');
       } else {
         toast.error(res?.message || 'Failed to remove profile photo');
@@ -150,7 +125,7 @@ const Profile = memo(() => {
     } finally {
       setRemovingAvatar(false);
     }
-  }, [formData.avatar, formData.avatarFile, user?.avatar, updateProfile]);
+  }, [formData.avatar, updateProfile]);
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -158,10 +133,8 @@ const Profile = memo(() => {
 
     const data = new FormData();
     Object.keys(formData).forEach((key) => {
-      if (key === 'avatarFile') {
-        if (formData[key]) data.append('avatar', formData[key]);
-      } else if (key === 'avatar') {
-        if (formData.avatar === null && !formData.avatarFile) {
+      if (key === 'avatar') {
+        if (formData.avatar === null) {
           data.append('avatar', '');
         }
       } else {
@@ -334,22 +307,6 @@ const Profile = memo(() => {
                       </div>
                     )}
                   </div>
-                  {isEditing && (
-                    <div className='absolute -bottom-1 -right-1 flex items-center gap-1'>
-                      <label
-                        title='Change profile photo'
-                        className='no-touch-target flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 shadow-md transition-transform active:scale-90 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300'
-                      >
-                        <Camera className='h-4 w-4' aria-hidden='true' />
-                        <input
-                          type='file'
-                          className='hidden'
-                          accept='image/*'
-                          onChange={handleFileChange}
-                        />
-                      </label>
-                    </div>
-                  )}
                 </div>
 
                 <div className='flex items-center gap-2'>

@@ -1,33 +1,105 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Settings as SettingsIcon,
-  Save,
+  AlertTriangle,
+  Bell,
+  Clock,
   Database,
+  Globe,
+  HardDrive,
   RefreshCw,
+  Save,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
-import SectionHeader from '../../ui/SectionHeader';
-import Select from '../../ui/Select';
-import Button from '../../ui/Button';
+import ThemedSelect from '../../ui/ThemedSelect';
 import LoadingSpinner from '../../ui/LoadingSpinner';
 import settingService from '../../../services/settingService';
 import api from '../../../utils/api';
 import useNotification from '../../../hooks/useNotification';
 
-export const SystemSettings = () => {
-  const [settings, setSettings] = useState({
-    systemName: 'Student Project Management System',
-    academicYear: '2025-2026',
-    currentSemester: 'Fall 2026',
-    maintenanceMode: false,
-    emailNotifications: true,
-    fileUploadLimit: 25,
-    allowedFileFormats: 'pdf, docx, pptx, zip',
-    sessionTimeout: 60,
-    backupFrequency: 'daily',
-    autoAssignGuides: false,
-  });
+const BACKUP_OPTIONS = [
+  { value: 'hourly', label: 'Hourly', hint: 'Continuous snapshot protection' },
+  { value: 'daily', label: 'Daily (2:00 AM)', hint: 'Recommended production schedule' },
+  { value: 'weekly', label: 'Weekly (Sundays)', hint: 'Low-storage archival cadence' },
+  { value: 'disabled', label: 'Disabled', hint: 'Manual backups only' },
+];
 
+const DEFAULT_SYSTEM_SETTINGS = {
+  systemName: 'Student Project Management System',
+  academicYear: '2025-2026',
+  currentSemester: 'Fall 2026',
+  maintenanceMode: false,
+  emailNotifications: true,
+  fileUploadLimit: 25,
+  allowedFileFormats: 'pdf, docx, pptx, zip',
+  sessionTimeout: 60,
+  backupFrequency: 'daily',
+  autoAssignGuides: false,
+};
+
+const PolicyToggleRow = ({
+  icon: Icon,
+  tint,
+  title,
+  description,
+  checked,
+  onToggle,
+  warning,
+}) => (
+  <div className='flex items-start justify-between gap-3 rounded-xl border border-slate-200/75 bg-slate-50/60 p-3.5 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70 sm:items-center sm:p-4'>
+    <div className='flex min-w-0 flex-1 items-start gap-3 sm:items-center'>
+      <div
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tint}`}
+      >
+        <Icon className='h-4 w-4' aria-hidden='true' />
+      </div>
+      <div className='min-w-0 flex-1'>
+        <div className='flex flex-wrap items-center gap-1.5'>
+          <p className='text-[13.5px] font-bold text-slate-900 dark:text-white'>
+            {title}
+          </p>
+          {warning && checked && (
+            <span className='inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'>
+              <AlertTriangle className='h-2.5 w-2.5' />
+              Active
+            </span>
+          )}
+        </div>
+        <p className='mt-0.5 text-xs text-slate-500 dark:text-slate-400'>
+          {description}
+        </p>
+      </div>
+    </div>
+
+    <button
+      type='button'
+      role='switch'
+      aria-checked={Boolean(checked)}
+      aria-label={title}
+      onClick={onToggle}
+      className={`no-touch-target relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+        checked
+          ? warning
+            ? 'bg-amber-500'
+            : 'bg-indigo-600 dark:bg-indigo-500'
+          : 'bg-slate-300 dark:bg-slate-700'
+      }`}
+    >
+      <span
+        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+          checked ? 'translate-x-[22px]' : 'translate-x-[3px]'
+        }`}
+      />
+    </button>
+  </div>
+);
+
+export const SystemSettings = () => {
+  const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
+  const [initialSnapshot, setInitialSnapshot] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [apiHealth, setApiHealth] = useState('checking');
@@ -40,18 +112,22 @@ export const SystemSettings = () => {
         settingService.getAll(),
         api.get('/health'),
       ]);
+
+      let merged = { ...DEFAULT_SYSTEM_SETTINGS };
       if (res.status === 'fulfilled' && res.value?.success && res.value?.data) {
         const data = res.value.data;
         if (Array.isArray(data)) {
-          const map = {};
           data.forEach((s) => {
-            map[s.key] = s.value;
+            merged[s.key] = s.value;
           });
-          setSettings((prev) => ({ ...prev, ...map }));
         } else if (typeof data === 'object') {
-          setSettings((prev) => ({ ...prev, ...data }));
+          merged = { ...merged, ...data };
         }
       }
+
+      setSettings(merged);
+      setInitialSnapshot(JSON.stringify(merged));
+
       if (healthRes.status === 'fulfilled' && healthRes.value?.success) {
         setApiHealth('online');
       } else {
@@ -72,18 +148,33 @@ export const SystemSettings = () => {
     return () => clearTimeout(timer);
   }, [fetchSettings]);
 
+  const isDirty = useMemo(
+    () => Boolean(initialSnapshot) && JSON.stringify(settings) !== initialSnapshot,
+    [settings, initialSnapshot]
+  );
+
+  const parsedFormats = useMemo(
+    () =>
+      String(settings.allowedFileFormats || '')
+        .split(',')
+        .map((ext) => ext.trim().replace(/^\./, '').toLowerCase())
+        .filter(Boolean),
+    [settings.allowedFileFormats]
+  );
+
   const handleSave = async (e) => {
     if (e) e.preventDefault();
     setSaving(true);
     try {
       const res = await settingService.bulkUpdate(settings);
-      if (res.success || !res.error) {
-        showSuccess('System settings updated successfully!');
+      if (res?.success || !res?.error) {
+        setInitialSnapshot(JSON.stringify(settings));
+        showSuccess('System configuration saved successfully.');
       } else {
-        showError(res.message || 'Failed to update settings.');
+        showError(res?.message || 'Failed to update system configuration.');
       }
-    } catch (err) {
-      showError('Error saving system settings.');
+    } catch {
+      showError('Error saving system configuration.');
     } finally {
       setSaving(false);
     }
@@ -94,55 +185,120 @@ export const SystemSettings = () => {
   };
 
   if (loading) {
-    return <LoadingSpinner message='Loading system settings...' />;
+    return (
+      <LoadingSpinner
+        variant='settings'
+        message='Loading system configuration...'
+      />
+    );
   }
 
   return (
-    <div className='space-y-6 pb-12'>
+    <div className='space-y-4 md:space-y-6 pb-20 md:pb-12 animate-fade-in'>
       <PageHeader
         title='System Configuration'
-        subtitle='Global system parameters, academic policies, security thresholds, and automated backup rules.'
+        subtitle='Global platform identity, term settings, upload limits, policies, and automated backups.'
         icon={SettingsIcon}
-        badge='Admin Controls'
+        badge={isDirty ? 'Unsaved Changes' : 'Admin Controls'}
         actions={
           <div className='flex items-center gap-2'>
-            <Button
-              variant='outline'
-              size='sm'
-              icon={RefreshCw}
+            <button
+              type='button'
               onClick={fetchSettings}
+              className='no-touch-target inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
             >
-              Reset
-            </Button>
-            <Button
-              variant='primary'
-              size='sm'
-              icon={Save}
-              loading={saving}
+              <RefreshCw className='h-3.5 w-3.5' />
+              <span>Reload</span>
+            </button>
+            <button
+              type='button'
               onClick={handleSave}
+              disabled={saving}
+              className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400'
             >
-              Save Changes
-            </Button>
+              <Save className='h-3.5 w-3.5' />
+              <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+            </button>
           </div>
         }
       />
 
+      {/* Live Snapshot Strip */}
+      <div className='grid grid-cols-3 gap-2.5 sm:gap-4'>
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-4'>
+          <p className='text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400'>
+            API Status
+          </p>
+          <p
+            className={`mt-1 flex items-center gap-1.5 text-sm font-extrabold sm:text-base ${
+              apiHealth === 'online'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : apiHealth === 'offline'
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-slate-500'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                apiHealth === 'online'
+                  ? 'bg-emerald-500'
+                  : apiHealth === 'offline'
+                    ? 'bg-rose-500'
+                    : 'bg-slate-400'
+              }`}
+            />
+            {apiHealth === 'online'
+              ? 'Online'
+              : apiHealth === 'offline'
+                ? 'Offline'
+                : 'Checking'}
+          </p>
+        </div>
+
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-4'>
+          <p className='text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400'>
+            Active Term
+          </p>
+          <p className='mt-1 truncate text-sm font-extrabold text-slate-900 dark:text-white sm:text-base'>
+            {settings.currentSemester || '—'}
+          </p>
+        </div>
+
+        <div className='rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-4'>
+          <p className='text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400'>
+            Max Upload
+          </p>
+          <p className='mt-1 truncate text-sm font-extrabold text-indigo-600 dark:text-indigo-400 sm:text-base'>
+            {settings.fileUploadLimit || 0} MB
+          </p>
+        </div>
+      </div>
+
       <form
         onSubmit={handleSave}
-        className='grid grid-cols-1 gap-6 lg:grid-cols-3'
+        className='grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6'
       >
-        {/* Left 2 Columns - Settings Groups */}
-        <div className='space-y-6 lg:col-span-2'>
-          {/* General Platform Settings */}
-          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xs dark:border-slate-800 '>
-            <SectionHeader
-              title='General Identity & Term'
-              description='Basic platform naming and academic term identifiers.'
-            />
-
-            <div className='mt-4 space-y-4'>
+        {/* Main Column */}
+        <div className='space-y-4 lg:col-span-2 lg:space-y-6'>
+          {/* 1. Platform Identity & Academic Term */}
+          <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+            <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'>
+                <Globe className='h-4.5 w-4.5' />
+              </div>
               <div>
-                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase'>
+                <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
+                  Platform Identity &amp; Academic Term
+                </h2>
+                <p className='text-xs text-slate-500 dark:text-slate-400'>
+                  Naming and current academic period displayed across the system.
+                </p>
+              </div>
+            </div>
+
+            <div className='space-y-4'>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
                   System Title
                 </label>
                 <input
@@ -151,13 +307,13 @@ export const SystemSettings = () => {
                   onChange={(e) =>
                     setSettings({ ...settings, systemName: e.target.value })
                   }
-                  className='mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white'
+                  className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                 />
               </div>
 
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                 <div>
-                  <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase'>
+                  <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
                     Academic Year
                   </label>
                   <input
@@ -166,12 +322,12 @@ export const SystemSettings = () => {
                     onChange={(e) =>
                       setSettings({ ...settings, academicYear: e.target.value })
                     }
-                    className='mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white'
+                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                   />
                 </div>
                 <div>
-                  <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase'>
-                    Current Term / Semester
+                  <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                    Current Semester / Term
                   </label>
                   <input
                     type='text'
@@ -182,28 +338,39 @@ export const SystemSettings = () => {
                         currentSemester: e.target.value,
                       })
                     }
-                    className='mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white'
+                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                   />
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Uploads & Media Constraints */}
-          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xs dark:border-slate-800 '>
-            <SectionHeader
-              title='Storage & Attachment Rules'
-              description='Configure upload size limits and allowed file extensions.'
-            />
+          {/* 2. Storage & Session Security */}
+          <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+            <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'>
+                <HardDrive className='h-4.5 w-4.5' />
+              </div>
+              <div>
+                <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
+                  Storage &amp; Session Security
+                </h2>
+                <p className='text-xs text-slate-500 dark:text-slate-400'>
+                  Control file attachment constraints and idle session expiration.
+                </p>
+              </div>
+            </div>
 
-            <div className='mt-4 space-y-4'>
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+            <div className='space-y-4'>
+              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                 <div>
-                  <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase'>
-                    Max File Size (MB)
+                  <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                    Max File Upload Size (MB)
                   </label>
                   <input
                     type='number'
+                    min={1}
+                    max={500}
                     value={settings.fileUploadLimit}
                     onChange={(e) =>
                       setSettings({
@@ -211,15 +378,18 @@ export const SystemSettings = () => {
                         fileUploadLimit: Number(e.target.value),
                       })
                     }
-                    className='mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white'
+                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                   />
                 </div>
                 <div>
-                  <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase'>
-                    Session Timeout (Mins)
+                  <label className='mb-1.5 flex items-center gap-1.5 sps-inline-label text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                    <Clock className='h-3.5 w-3.5 text-slate-400' />
+                    Session Timeout (Minutes)
                   </label>
                   <input
                     type='number'
+                    min={5}
+                    max={1440}
                     value={settings.sessionTimeout}
                     onChange={(e) =>
                       setSettings({
@@ -227,14 +397,14 @@ export const SystemSettings = () => {
                         sessionTimeout: Number(e.target.value),
                       })
                     }
-                    className='mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white'
+                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                   />
                 </div>
               </div>
 
               <div>
-                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase'>
-                  Allowed Extensions
+                <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Allowed File Extensions (comma-separated)
                 </label>
                 <input
                   type='text'
@@ -245,192 +415,139 @@ export const SystemSettings = () => {
                       allowedFileFormats: e.target.value,
                     })
                   }
-                  className='mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white'
+                  placeholder='pdf, docx, pptx, zip'
+                  className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                 />
+                {parsedFormats.length > 0 && (
+                  <div className='mt-2.5 flex flex-wrap gap-1.5'>
+                    {parsedFormats.map((ext) => (
+                      <span
+                        key={ext}
+                        className='rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      >
+                        .{ext}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Toggles & Automation */}
-          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xs dark:border-slate-800 '>
-            <SectionHeader
-              title='System Policies & Toggles'
-              description='Control platform availability, automated emails, and guide assignments.'
-            />
-
-            <div className='mt-4 space-y-3'>
-              <div className='flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 dark:bg-slate-800 p-4 dark:border-slate-800/50'>
-                <div>
-                  <p className='font-semibold text-slate-900 dark:text-white'>
-                    Maintenance Mode
-                  </p>
-                  <p className='text-xs text-slate-500 dark:text-slate-400'>
-                    Temporarily restrict access for scheduled maintenance.
-                  </p>
-                </div>
-                <button
-                  type='button'
-                  onClick={() => toggleField('maintenanceMode')}
-                  className='flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500/50'
-                >
-                  <div
-                    className={`relative inline-flex h-6 w-11 rounded-full transition-colors ${
-                      settings.maintenanceMode
-                        ? 'bg-indigo-600'
-                        : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        settings.maintenanceMode
-                          ? 'translate-x-5'
-                          : 'translate-x-0.5'
-                      } my-0.5`}
-                    />
-                  </div>
-                </button>
+          {/* 3. System Policies & Automation */}
+          <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+            <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'>
+                <ShieldCheck className='h-4.5 w-4.5' />
               </div>
-
-              <div className='flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 dark:bg-slate-800 p-4 dark:border-slate-800/50'>
-                <div>
-                  <p className='font-semibold text-slate-900 dark:text-white'>
-                    Email Notifications
-                  </p>
-                  <p className='text-xs text-slate-500 dark:text-slate-400'>
-                    Send automatic status updates & submission alerts.
-                  </p>
-                </div>
-                <button
-                  type='button'
-                  onClick={() => toggleField('emailNotifications')}
-                  className='flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500/50'
-                >
-                  <div
-                    className={`relative inline-flex h-6 w-11 rounded-full transition-colors ${
-                      settings.emailNotifications
-                        ? 'bg-indigo-600'
-                        : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        settings.emailNotifications
-                          ? 'translate-x-5'
-                          : 'translate-x-0.5'
-                      } my-0.5`}
-                    />
-                  </div>
-                </button>
-              </div>
-
-              <div className='flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 dark:bg-slate-800 p-4 dark:border-slate-800/50'>
-                <div>
-                  <p className='font-semibold text-slate-900 dark:text-white'>
-                    Auto-Assign Faculty Guides
-                  </p>
-                  <p className='text-xs text-slate-500 dark:text-slate-400'>
-                    Automatically assign guides based on topic tags.
-                  </p>
-                </div>
-                <button
-                  type='button'
-                  onClick={() => toggleField('autoAssignGuides')}
-                  className='flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500/50'
-                >
-                  <div
-                    className={`relative inline-flex h-6 w-11 rounded-full transition-colors ${
-                      settings.autoAssignGuides
-                        ? 'bg-indigo-600'
-                        : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        settings.autoAssignGuides
-                          ? 'translate-x-5'
-                          : 'translate-x-0.5'
-                      } my-0.5`}
-                    />
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Sidebar - Backup Schedule & Info */}
-        <div className='space-y-6'>
-          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 shadow-xs dark:border-slate-800 '>
-            <SectionHeader
-              title='Automated Backups'
-              description='Schedule database snapshots.'
-            />
-
-            <div className='mt-4 space-y-4'>
-              <Select
-                label='Backup Frequency'
-                value={settings.backupFrequency}
-                onChange={(e) =>
-                  setSettings({ ...settings, backupFrequency: e.target.value })
-                }
-                options={[
-                  { value: 'hourly', label: 'Hourly' },
-                  { value: 'daily', label: 'Daily (2:00 AM)' },
-                  { value: 'weekly', label: 'Weekly (Sundays)' },
-                  { value: 'disabled', label: 'Disabled' },
-                ]}
-              />
-
-              <div className='rounded-xl bg-indigo-50/70 p-4 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40'>
-                <div className='flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300'>
-                  <Database className='h-4 w-4' />
-                  Backup Schedule
-                </div>
-                <p className='mt-1 text-xs text-slate-600 dark:text-slate-300'>
-                  Current snapshot cadence:{' '}
-                  <strong className='capitalize'>{settings.backupFrequency}</strong>
+              <div>
+                <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
+                  Policies &amp; Automation
+                </h2>
+                <p className='text-xs text-slate-500 dark:text-slate-400'>
+                  Manage maintenance windows, alerts, and automated assignments.
                 </p>
               </div>
             </div>
-          </div>
 
-          <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 md:p-6 shadow-xs dark:border-slate-800'>
-            <SectionHeader
-              title='System Status'
-              description='Live service check'
-            />
-            <div className='mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-400'>
-              <div className='flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800'>
-                <span>API Health</span>
-                <span
-                  className={`font-semibold ${
-                    apiHealth === 'online'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : apiHealth === 'offline'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-slate-500'
-                  }`}
-                >
-                  {apiHealth === 'online'
-                    ? 'Online'
-                    : apiHealth === 'offline'
-                      ? 'Unavailable'
-                      : 'Checking...'}
-                </span>
+            <div className='space-y-2.5'>
+              <PolicyToggleRow
+                icon={Wrench}
+                tint='bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'
+                title='Maintenance Mode'
+                description='Temporarily restrict non-admin access for scheduled maintenance.'
+                checked={settings.maintenanceMode}
+                onToggle={() => toggleField('maintenanceMode')}
+                warning
+              />
+              <PolicyToggleRow
+                icon={Bell}
+                tint='bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                title='Email Notifications'
+                description='Send automated status updates, meeting reminders, and submission alerts.'
+                checked={settings.emailNotifications}
+                onToggle={() => toggleField('emailNotifications')}
+              />
+              <PolicyToggleRow
+                icon={Sparkles}
+                tint='bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'
+                title='Auto-Assign Faculty Guides'
+                description='Automatically match incoming proposals with guides based on topic tags.'
+                checked={settings.autoAssignGuides}
+                onToggle={() => toggleField('autoAssignGuides')}
+              />
+            </div>
+          </section>
+        </div>
+
+        {/* Right Sidebar — Automated Backups */}
+        <div className='space-y-4 lg:space-y-6'>
+          <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
+            <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400'>
+                <Database className='h-4.5 w-4.5' />
               </div>
-              <div className='flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800'>
-                <span>Academic Term</span>
-                <span className='font-semibold text-slate-900 dark:text-white'>
-                  {settings.currentSemester || '—'}
-                </span>
-              </div>
-              <div className='flex justify-between py-1.5'>
-                <span>Upload Limit</span>
-                <span className='font-semibold text-slate-900 dark:text-white'>
-                  {settings.fileUploadLimit || 0} MB
-                </span>
+              <div>
+                <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
+                  Automated Backups
+                </h2>
+                <p className='text-xs text-slate-500 dark:text-slate-400'>
+                  Database snapshot schedule.
+                </p>
               </div>
             </div>
+
+            <div className='space-y-4'>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Backup Frequency
+                </label>
+                <ThemedSelect
+                  name='backupFrequency'
+                  ariaLabel='Backup Frequency'
+                  value={settings.backupFrequency}
+                  onChange={(e) =>
+                    setSettings({ ...settings, backupFrequency: e.target.value })
+                  }
+                  options={BACKUP_OPTIONS}
+                />
+              </div>
+
+              <div className='rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-xs dark:border-indigo-900/40 dark:bg-indigo-950/30'>
+                <p className='font-semibold text-indigo-800 dark:text-indigo-300'>
+                  Active Schedule
+                </p>
+                <p className='mt-1 text-slate-600 dark:text-slate-300'>
+                  Snapshots are configured to run{' '}
+                  <strong className='capitalize'>
+                    {settings.backupFrequency}
+                  </strong>
+                  .
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Sticky Mobile Save Bar */}
+        <div className='fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 md:hidden'>
+          <div className='flex items-center gap-2'>
+            <button
+              type='button'
+              onClick={fetchSettings}
+              className='no-touch-target flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            >
+              <RefreshCw className='h-3.5 w-3.5' />
+              Reload
+            </button>
+            <button
+              type='submit'
+              disabled={saving}
+              className='no-touch-target flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white shadow-xs disabled:opacity-60'
+            >
+              <Save className='h-4 w-4' />
+              {saving ? 'Saving...' : 'Save Configuration'}
+            </button>
           </div>
         </div>
       </form>
