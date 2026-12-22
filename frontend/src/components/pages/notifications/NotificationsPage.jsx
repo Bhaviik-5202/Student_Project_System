@@ -137,19 +137,11 @@ const NotificationsPage = () => {
 
         {/* Animated Notifications List */}
         {loading && notifications.length === 0 ? (
-          <>
-            <Mobile3DLoader
-              variant='notifications'
-              message='Loading notifications...'
-              compact
-            />
-            <div className='hidden md:flex flex-col items-center justify-center py-12 text-center'>
-              <RefreshCw size={24} className='animate-spin text-blue-600 mb-2' />
-              <p className='text-xs font-medium text-slate-500 dark:text-slate-400'>
-                Loading notifications...
-              </p>
-            </div>
-          </>
+          <Mobile3DLoader
+            variant='notifications'
+            message='Loading notifications...'
+            compact
+          />
         ) : filteredNotifications.length === 0 ? (
           <div className='flex flex-col items-center justify-center py-16 text-center'>
             <div className='mb-3 rounded-full bg-gray-100 p-4 dark:bg-slate-800'>

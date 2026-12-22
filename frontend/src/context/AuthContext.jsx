@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { LOCAL_STORAGE_KEYS } from '../utils/constants';
 import authService from '../services/authService';
 import { loadPreferences, savePreferences } from '../utils/preferences';
+import ExitConfirmModal from '../components/common/ExitConfirmModal';
 
 /**
  * Authentication Context for managing user sessions and permissions
@@ -43,6 +44,11 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [sessionExpiringSoon, setSessionExpiringSoon] = useState(false);
+  const [exitConfirm, setExitConfirm] = useState({
+    isOpen: false,
+    showMessage: true,
+    onConfirm: null,
+  });
 
   /**
    * Safe localStorage wrapper with error handling
@@ -232,11 +238,13 @@ export const AuthProvider = ({ children }) => {
   );
 
   /**
-   * Log out from the application
-   * @param {boolean} showMessage - Whether to display a logout toast
+   * Perform immediate session teardown
    */
-  const logout = useCallback(
-    (showMessage = true) => {
+  const executeLogout = useCallback(
+    (showMessage = true, onConfirm = null) => {
+      if (typeof onConfirm === 'function') {
+        onConfirm();
+      }
       clearAuthData();
       if (showMessage) {
         toast.success('Logged out successfully');
@@ -244,6 +252,36 @@ export const AuthProvider = ({ children }) => {
     },
     [clearAuthData]
   );
+
+  /**
+   * Log out from the application (prompts ExitConfirmModal unless skipConfirm is set)
+   * @param {boolean} showMessage - Whether to display a logout toast
+   * @param {Object} options - Optional { skipConfirm, onConfirm }
+   */
+  const logout = useCallback(
+    (showMessage = true, options = {}) => {
+      if (options?.skipConfirm) {
+        executeLogout(showMessage, options?.onConfirm);
+        return;
+      }
+      setExitConfirm({
+        isOpen: true,
+        showMessage,
+        onConfirm: options?.onConfirm || null,
+      });
+    },
+    [executeLogout]
+  );
+
+  const handleCancelExit = useCallback(() => {
+    setExitConfirm({ isOpen: false, showMessage: true, onConfirm: null });
+  }, []);
+
+  const handleConfirmExit = useCallback(() => {
+    const { showMessage, onConfirm } = exitConfirm;
+    setExitConfirm({ isOpen: false, showMessage: true, onConfirm: null });
+    executeLogout(showMessage, onConfirm);
+  }, [exitConfirm, executeLogout]);
 
   /**
    * Register a new user account
@@ -562,7 +600,14 @@ export const AuthProvider = ({ children }) => {
   );
 
   return (
-    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={contextValue}>
+      {children}
+      <ExitConfirmModal
+        isOpen={exitConfirm.isOpen}
+        onCancel={handleCancelExit}
+        onConfirm={handleConfirmExit}
+      />
+    </AuthContext.Provider>
   );
 };
 

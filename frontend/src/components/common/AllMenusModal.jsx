@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, LogOut, Search, SearchX, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useMobileMenu } from '../../context/MobileMenuContext';
-import { getMobileMenuSections, MENU_TONES } from '../../config/mobileMenus';
+import { getMobileMenuSections } from '../../config/mobileMenus';
 
 const AUTH_ROUTES = [
   '/',
@@ -18,59 +18,25 @@ const AUTH_ROUTES = [
   '/super-admin/login',
 ];
 
-// Tactile 3D floating card styles (5px solid bottom edge that shrinks to 1px on tap)
-const TACTILE_STYLE = `
-  .sps-3d-tile {
-    box-shadow: 0 5px 0 #C7D4F2, 0 12px 24px -10px rgba(37, 99, 235, 0.18);
-    transition: transform 90ms ease-out, box-shadow 90ms ease-out, border-color 150ms ease;
-  }
-  .sps-3d-tile:active {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 #C7D4F2, 0 4px 10px -4px rgba(37, 99, 235, 0.18);
-  }
-  .dark .sps-3d-tile {
-    box-shadow: 0 5px 0 #0F172A, 0 12px 26px -10px rgba(0, 0, 0, 0.65);
-  }
-  .dark .sps-3d-tile:active {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 #0F172A, 0 4px 12px -4px rgba(0, 0, 0, 0.55);
-  }
-
-  .sps-3d-hero-active {
-    background: linear-gradient(135deg, #1D4ED8 0%, #3730A3 58%, #4338CA 100%);
-    box-shadow: 0 5px 0 #172554, 0 18px 34px -12px rgba(29, 78, 216, 0.5);
-    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
-  }
-  .sps-3d-hero-active:active {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 #172554, 0 6px 16px -6px rgba(29, 78, 216, 0.42);
-  }
-
-  .sps-3d-search {
-    box-shadow: 0 4px 18px -8px rgba(37, 99, 235, 0.14);
-  }
-  .dark .sps-3d-search {
-    box-shadow: 0 4px 18px -8px rgba(0, 0, 0, 0.45);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sps-3d-tile,
-    .sps-3d-hero-active {
-      transition: none !important;
-    }
-    .sps-3d-tile:active,
-    .sps-3d-hero-active:active {
-      transform: none !important;
-    }
-  }
-`;
+// Restrained stroke colors for bare icons (no circular or heavy backgrounds)
+const ICON_COLORS = {
+  blue: 'text-blue-600 dark:text-blue-400',
+  indigo: 'text-indigo-600 dark:text-indigo-400',
+  emerald: 'text-emerald-600 dark:text-emerald-400',
+  amber: 'text-amber-600 dark:text-amber-400',
+  rose: 'text-rose-600 dark:text-rose-400',
+  purple: 'text-purple-600 dark:text-purple-400',
+  cyan: 'text-cyan-600 dark:text-cyan-400',
+  teal: 'text-teal-600 dark:text-teal-400',
+  slate: 'text-slate-600 dark:text-slate-300',
+};
 
 /**
  * AllMenusModal
  *
- * Full-screen mobile All Menus view styled with calm 3D frosted-glass cards.
- * Uses consistent minimal neutral icons with subtle highlighting reserved strictly
- * for the active/selected route.
+ * Clean, minimal mobile All Menus directory featuring uniform square tiles,
+ * lightweight bare icons (no circular backgrounds or heavy shadows), crisp
+ * contrast in Light & Dark modes, and instant search across accessible routes.
  */
 const AllMenusModal = memo(() => {
   const { user, logout } = useAuth();
@@ -88,7 +54,7 @@ const AllMenusModal = memo(() => {
     normalizedPath.startsWith('/reset-password/');
   const shouldRenderOpen = Boolean(user) && !isAuthRoute && isOpen;
 
-  // Always start at the top and reset search when opened
+  // Reset scroll position and search query whenever opened
   useEffect(() => {
     if (!shouldRenderOpen) return undefined;
     if (scrollContainerRef.current) {
@@ -156,28 +122,15 @@ const AllMenusModal = memo(() => {
       .map((section) => ({
         ...section,
         items: section.items.filter((item) => {
-          const haystack = `${item.label} ${item.keywords || ''} ${section.title}`.toLowerCase();
+          const haystack =
+            `${item.label} ${item.keywords || ''} ${section.title}`.toLowerCase();
           return haystack.includes(normalizedQuery);
         }),
       }))
       .filter((section) => section.items.length > 0);
   }, [sections, normalizedQuery]);
 
-  const workspaceSection = filteredSections.find((s) => s.id === 'workspace');
-  const dashboardItem = workspaceSection?.items.find(
-    (item) => item.path === '/dashboard'
-  );
-  const otherWorkspaceItems =
-    workspaceSection?.items.filter((item) => item.path !== '/dashboard') || [];
-  const otherSections = filteredSections.filter((s) => s.id !== 'workspace');
-
-  const hasResults =
-    Boolean(dashboardItem) ||
-    otherWorkspaceItems.length > 0 ||
-    otherSections.length > 0;
-
-  const isDashboardActive =
-    normalizedPath === '/dashboard' || normalizedPath === '/';
+  const hasResults = filteredSections.length > 0;
 
   const handleSelect = (path) => {
     closeAllMenus();
@@ -196,19 +149,6 @@ const AllMenusModal = memo(() => {
         ? 'Faculty'
         : 'Student';
 
-  const cardMotion = (delay = 0) =>
-    prefersReducedMotion
-      ? { initial: false, animate: { opacity: 1, y: 0 } }
-      : {
-          initial: { opacity: 0, y: 10 },
-          animate: { opacity: 1, y: 0 },
-          transition: {
-            duration: 0.24,
-            delay: Math.min(delay, 0.22),
-            ease: [0.22, 1, 0.36, 1],
-          },
-        };
-
   if (typeof document === 'undefined' || !user || isAuthRoute) return null;
 
   const modalContent = (
@@ -219,276 +159,180 @@ const AllMenusModal = memo(() => {
           initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.14 }}
-          className='fixed inset-0 z-[400] flex h-[100dvh] w-screen md:hidden bg-[#F1F5F9] dark:bg-slate-950'
+          transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
+          className='fixed inset-0 z-[400] flex h-[100dvh] w-screen bg-[#F6F7F9] dark:bg-slate-950 md:hidden'
           role='dialog'
           aria-modal='true'
           aria-label='All menus'
         >
-          <style>{TACTILE_STYLE}</style>
-
           <motion.div
             key='all-menus-panel'
             initial={
-              prefersReducedMotion
-                ? { opacity: 1 }
-                : { opacity: 0, y: 18, scale: 0.98 }
+              prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }
             }
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 12, scale: 0.99 }
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }
             }
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
-            }
-            className='relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F1F5F9] dark:bg-slate-950'
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.18,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className='relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F6F7F9] dark:bg-slate-950'
           >
-            {/* Ambient Soft Glows — clipped strictly inside modal */}
+            {/* Minimal Sticky Top Bar */}
             <div
-              className='pointer-events-none absolute inset-0 overflow-hidden'
-              aria-hidden='true'
+              className='shrink-0 border-b border-slate-200/75 bg-white px-4 pb-3.5 dark:border-slate-800/90 dark:bg-slate-950'
+              style={{
+                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+              }}
             >
-              <div className='absolute -right-24 -top-20 h-72 w-72 rounded-full bg-indigo-400/22 blur-[85px] dark:bg-indigo-600/20' />
-              <div className='absolute -left-24 top-[38%] h-72 w-72 rounded-full bg-cyan-300/26 blur-[85px] dark:bg-cyan-500/14' />
-              <div className='absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-blue-400/20 blur-[90px] dark:bg-blue-600/18' />
+              <div className='flex items-center justify-between gap-3'>
+                <div className='flex min-w-0 items-center gap-1.5'>
+                  <button
+                    type='button'
+                    onClick={closeAllMenus}
+                    aria-label='Back to home'
+                    className='no-touch-target -ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white'
+                  >
+                    <ArrowLeft className='h-[22px] w-[22px] stroke-[1.5]' />
+                  </button>
+                  <h2 className='truncate text-[20px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white'>
+                    All Menus
+                  </h2>
+                </div>
+
+                <span className='inline-flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'>
+                  {roleBadgeLabel}
+                </span>
+              </div>
+
+              {/* Single Clean Flat Search Container */}
+              <div className='mt-3 flex h-11 items-center gap-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 transition-colors focus-within:border-indigo-400 focus-within:bg-white dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-indigo-500'>
+                <Search
+                  className='h-[18px] w-[18px] shrink-0 stroke-[1.6] text-slate-400 dark:text-slate-500'
+                  aria-hidden='true'
+                />
+                <input
+                  type='search'
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={`Search ${totalCount} menus`}
+                  aria-label={`Search ${totalCount} menus`}
+                  className='all-menus-search flex-1 text-[14px] font-normal text-slate-900 placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500'
+                />
+                {searchQuery && (
+                  <button
+                    type='button'
+                    onClick={() => setSearchQuery('')}
+                    aria-label='Clear search'
+                    className='no-touch-target flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                  >
+                    <X className='h-4 w-4 stroke-[1.75]' />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Scrollable All Menus Content */}
+            {/* Scrollable Clean Square-Grid Sections */}
             <div
               ref={scrollContainerRef}
-              className='no-scrollbar relative z-10 flex-1 overflow-y-auto px-4'
+              className='no-scrollbar flex-1 overflow-y-auto px-4 pt-5'
               style={{
-                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)',
                 paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
               }}
             >
-              <div className='space-y-4'>
-                {/* 1. Clean Header with Light Minimal Back Arrow (no sps-page-header class) */}
-                <div className='flex items-center justify-between gap-3 pt-1'>
-                  <div className='flex min-w-0 items-center gap-1.5'>
-                    <button
-                      type='button'
-                      onClick={closeAllMenus}
-                      aria-label='Back to home'
-                      className='flex h-10 w-10 -ml-2 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-white/65 hover:text-slate-900 active:scale-95 active:bg-white/90 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white'
-                    >
-                      <ArrowLeft className='h-[22px] w-[22px] stroke-[1.5]' />
-                    </button>
-                    <h2 className='truncate text-[22px] font-extrabold tracking-[-0.02em] text-[#0F172A] dark:text-white leading-none'>
-                      All menus
-                    </h2>
-                  </div>
-
-                  <span className='inline-flex shrink-0 items-center rounded-full bg-[#0F172A] px-3.5 py-1.5 text-[11px] font-extrabold tracking-wide text-white shadow-sm dark:bg-white/15 dark:text-white dark:ring-1 dark:ring-white/25'>
-                    {roleBadgeLabel}
-                  </span>
-                </div>
-
-                {/* 2. Single Clean Search Container */}
-                <div className='sps-3d-search flex h-[48px] items-center gap-2.5 rounded-[16px] border border-slate-200/85 bg-white/85 px-3.5 backdrop-blur-md transition-colors focus-within:border-blue-400 dark:border-slate-700/80 dark:bg-slate-900/80 dark:focus-within:border-blue-400/70'>
-                  <Search
-                    className='h-[18px] w-[18px] shrink-0 text-slate-400 dark:text-slate-500'
+              {!hasResults ? (
+                <div className='flex flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-white px-6 py-12 text-center dark:border-slate-800 dark:bg-slate-900'>
+                  <SearchX
+                    className='mb-3 h-8 w-8 stroke-[1.5] text-slate-400 dark:text-slate-500'
                     aria-hidden='true'
                   />
-                  <input
-                    type='search'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={`Search ${totalCount} menus`}
-                    aria-label={`Search ${totalCount} menus`}
-                    className='all-menus-search flex-1 text-[14px] font-medium text-[#0F172A] placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500'
-                  />
-                  {searchQuery && (
-                    <button
-                      type='button'
-                      onClick={() => setSearchQuery('')}
-                      aria-label='Clear search'
-                      className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-slate-600 active:scale-95 dark:bg-slate-800 dark:text-slate-300'
-                    >
-                      <X className='h-3.5 w-3.5' />
-                    </button>
-                  )}
-                </div>
-
-                {/* Empty Result State */}
-                {!hasResults ? (
-                  <motion.div
-                    {...cardMotion(0)}
-                    className='sps-3d-tile flex flex-col items-center justify-center rounded-[20px] border border-white bg-white/75 px-6 py-10 text-center backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/75'
+                  <p className='text-[15px] font-semibold text-slate-900 dark:text-white'>
+                    No menus found
+                  </p>
+                  <p className='mt-1 text-[13px] text-slate-500 dark:text-slate-400'>
+                    Nothing matches &ldquo;{searchQuery.trim()}&rdquo;. Try
+                    another keyword.
+                  </p>
+                  <button
+                    type='button'
+                    onClick={() => setSearchQuery('')}
+                    className='no-touch-target mt-4 inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-4 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   >
-                    <div className='mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'>
-                      <SearchX className='h-7 w-7 stroke-[1.75]' />
-                    </div>
-                    <p className='text-[15px] font-extrabold text-[#0F172A] dark:text-white'>
-                      No menus found
-                    </p>
-                    <p className='mt-1 text-[12.5px] font-medium text-slate-500 dark:text-slate-400'>
-                      Nothing matches &ldquo;{searchQuery.trim()}&rdquo;. Try a different keyword.
-                    </p>
-                    <button
-                      type='button'
-                      onClick={() => setSearchQuery('')}
-                      className='mt-4 min-h-[44px] rounded-[14px] bg-[#0F172A] px-5 text-[12.5px] font-bold text-white active:scale-95 dark:bg-blue-600'
-                    >
-                      Clear search
-                    </button>
-                  </motion.div>
-                ) : (
-                  <>
-                    {/* 3. Dashboard Hero Card (highlighted only when active) */}
-                    {dashboardItem && (
-                      <motion.button
-                        type='button'
-                        onClick={() => handleSelect(dashboardItem.path)}
-                        {...cardMotion(0.02)}
-                        aria-current={isDashboardActive ? 'page' : undefined}
-                        className={`relative flex min-h-[76px] w-full items-center justify-between overflow-hidden rounded-[20px] border px-5 py-4 text-left ${
-                          isDashboardActive
-                            ? 'sps-3d-hero-active border-blue-400/40 text-white'
-                            : 'sps-3d-tile border-white bg-white/75 text-[#0F172A] backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/75 dark:text-white'
-                        }`}
-                      >
-                        <div className='relative z-10 min-w-0'>
-                          <div className='text-[18px] font-extrabold tracking-[-0.02em] leading-tight'>
-                            {dashboardItem.label}
-                          </div>
-                          <div
-                            className={`mt-0.5 text-[12.5px] font-medium ${
-                              isDashboardActive
-                                ? 'text-blue-100/95'
-                                : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            Your workspace home
-                          </div>
-                        </div>
-                        <div
-                          className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${
-                            isDashboardActive
-                              ? 'bg-white/18 text-white ring-1 ring-white/25'
-                              : `${MENU_TONES.blue.tile}`
-                          }`}
-                        >
-                          <dashboardItem.icon className='h-7 w-7 stroke-[1.9]' />
-                        </div>
-                      </motion.button>
-                    )}
+                    Clear search
+                  </button>
+                </div>
+              ) : (
+                <div className='space-y-6'>
+                  {filteredSections.map((section) => (
+                    <section key={section.id} className='space-y-2.5'>
+                      <h3 className='px-0.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400'>
+                        {section.title}
+                      </h3>
 
-                    {/* 4. Other Workspace Menus in a 4-Column Row */}
-                    {otherWorkspaceItems.length > 0 && (
-                      <div className='grid grid-cols-4 gap-2 pt-0.5'>
-                        {otherWorkspaceItems.map((item, idx) => {
+                      <div className='grid grid-cols-3 gap-2.5'>
+                        {section.items.map((item) => {
                           const Icon = item.icon;
-                          const tone = MENU_TONES[item.tone] || MENU_TONES.blue;
-                          const isActive = normalizedPath === item.path;
+                          const iconColor =
+                            ICON_COLORS[item.tone] || ICON_COLORS.slate;
+                          const isActive =
+                            item.path === '/dashboard'
+                              ? normalizedPath === '/dashboard' ||
+                                normalizedPath === '/'
+                              : normalizedPath === item.path;
+
                           return (
-                            <motion.button
-                              key={`ws-${item.path}`}
+                            <button
+                              key={`${section.id}-${item.path}`}
                               type='button'
                               onClick={() => handleSelect(item.path)}
                               aria-current={isActive ? 'page' : undefined}
-                              {...cardMotion(0.04 + idx * 0.02)}
-                              className={`sps-3d-tile flex min-h-[106px] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-2.5 text-center backdrop-blur-md ${
+                              className={`flex aspect-square min-h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border p-2.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
                                 isActive
-                                  ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/20 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/25'
-                                  : 'border-white bg-white/75 dark:border-slate-700/70 dark:bg-slate-900/75'
+                                  ? 'border-indigo-500/45 bg-indigo-50/75 dark:border-indigo-400/45 dark:bg-indigo-500/12'
+                                  : 'border-slate-200/80 bg-white active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800/80'
                               }`}
                             >
-                              <div
-                                className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[15px] ${tone.tile} ${
-                                  isActive ? `ring-2 ${tone.ring}` : ''
-                                }`}
-                              >
-                                <Icon className='h-[26px] w-[26px] stroke-[1.85]' />
-                              </div>
-                              <span
-                                className={`line-clamp-2 w-full text-[11.5px] font-semibold leading-[1.2] ${
+                              <Icon
+                                className={`h-7 w-7 shrink-0 stroke-[1.5] ${
                                   isActive
-                                    ? 'text-blue-700 dark:text-blue-300'
-                                    : 'text-[#0F172A] dark:text-slate-100'
+                                    ? 'text-indigo-600 dark:text-indigo-400'
+                                    : iconColor
+                                }`}
+                                aria-hidden='true'
+                              />
+                              <span
+                                className={`line-clamp-2 w-full text-[12px] leading-[1.28] ${
+                                  isActive
+                                    ? 'font-semibold text-indigo-700 dark:text-indigo-300'
+                                    : 'font-medium text-slate-700 dark:text-slate-200'
                                 }`}
                               >
                                 {item.label}
                               </span>
-                            </motion.button>
+                            </button>
                           );
                         })}
                       </div>
-                    )}
-
-                    {/* 5. Every Other Section as Heading + 3-Column Floating Tile Grid */}
-                    <div className='space-y-5 pt-2'>
-                      {otherSections.map((section, sIdx) => (
-                        <section key={section.id} className='space-y-3'>
-                          <h3 className='px-0.5 text-[15px] font-extrabold tracking-[-0.015em] text-[#0F172A] dark:text-white'>
-                            {section.title}
-                          </h3>
-
-                          <div className='grid grid-cols-3 gap-2.5'>
-                            {section.items.map((item, iIdx) => {
-                              const Icon = item.icon;
-                              const tone =
-                                MENU_TONES[item.tone] || MENU_TONES.blue;
-                              const isActive = normalizedPath === item.path;
-                              return (
-                                <motion.button
-                                  key={`${section.id}-${item.path}`}
-                                  type='button'
-                                  onClick={() => handleSelect(item.path)}
-                                  aria-current={isActive ? 'page' : undefined}
-                                  {...cardMotion(
-                                    0.06 + Math.min(sIdx * 0.025 + iIdx * 0.01, 0.18)
-                                  )}
-                                  className={`sps-3d-tile flex min-h-[126px] flex-col items-center justify-center gap-2.5 rounded-[20px] border px-2 py-3 text-center backdrop-blur-md ${
-                                    isActive
-                                      ? 'border-blue-500/60 bg-white/95 ring-2 ring-blue-500/20 dark:border-blue-400/60 dark:bg-slate-800/90 dark:ring-blue-400/25'
-                                      : 'border-white bg-white/75 dark:border-slate-700/70 dark:bg-slate-900/75'
-                                  }`}
-                                >
-                                  <div
-                                    className={`flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[18px] ${tone.tile} ${
-                                      isActive ? `ring-2 ${tone.ring}` : ''
-                                    }`}
-                                  >
-                                    <Icon className='h-[30px] w-[30px] stroke-[1.85]' />
-                                  </div>
-                                  <span
-                                    className={`line-clamp-2 w-full text-[13px] font-semibold leading-[1.25] ${
-                                      isActive
-                                        ? 'text-blue-700 dark:text-blue-300'
-                                        : 'text-[#0F172A] dark:text-slate-100'
-                                    }`}
-                                  >
-                                    {item.label}
-                                  </span>
-                                </motion.button>
-                              );
-                            })}
-                          </div>
-                        </section>
-                      ))}
-                    </div>
-                  </>
-                )}
-
-                {/* 6. Simple Clean Sign Out Button */}
-                <div className='pt-3'>
-                  <button
-                    type='button'
-                    onClick={handleLogout}
-                    className='flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[14px] font-semibold text-rose-600 transition-colors active:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 dark:active:bg-rose-950/50'
-                  >
-                    <LogOut className='h-[18px] w-[18px] stroke-[2]' />
-                    Sign Out
-                  </button>
-                  <p className='mt-4 text-center text-[11px] font-semibold text-slate-500/80 dark:text-slate-500'>
-                    Student Project System • {roleBadgeLabel} Access
-                  </p>
+                    </section>
+                  ))}
                 </div>
+              )}
+
+              {/* Clean Minimal Sign Out Action */}
+              <div className='mt-7 border-t border-slate-200/80 pt-5 dark:border-slate-800'>
+                <button
+                  type='button'
+                  onClick={handleLogout}
+                  className='flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200/80 bg-white text-[13.5px] font-medium text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-50 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/30'
+                >
+                  <LogOut className='h-[17px] w-[17px] stroke-[1.6]' />
+                  Sign Out
+                </button>
+                <p className='mt-3.5 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500'>
+                  Student Project System • {roleBadgeLabel}
+                </p>
               </div>
             </div>
           </motion.div>

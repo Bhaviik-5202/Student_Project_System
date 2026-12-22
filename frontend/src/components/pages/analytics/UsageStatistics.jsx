@@ -6,7 +6,6 @@ import {
   Eye,
   GraduationCap,
   HardDrive,
-  LayoutGrid,
   RefreshCw,
   Shield,
   TrendingDown,
@@ -26,13 +25,13 @@ import {
   Tooltip,
   Cell,
 } from 'recharts';
+import PageHeader from '../../common/PageHeader';
+import Button from '../../ui/Button';
 import LoadingSpinner from '../../ui/LoadingSpinner';
 import ErrorState from '../../ui/ErrorState';
 import EmptyState from '../../ui/EmptyState';
 import api from '../../../utils/api';
 import analyticsService from '../../../services/analyticsService';
-import { useAuth } from '../../../hooks/useAuth';
-import { useMobileMenu } from '../../../context/MobileMenuContext';
 import useNotification from '../../../hooks/useNotification';
 import { downloadExcel } from '../../../utils/exportUtils';
 
@@ -80,22 +79,6 @@ const UsageStatistics = memo(() => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const { showSuccess, showError } = useNotification();
-  const { user } = useAuth();
-  const {
-    isOpen: isAllMenusOpen,
-    openAllMenus,
-    isProfileDrawerOpen,
-    openProfileDrawer,
-  } = useMobileMenu();
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
-
-  const userInitials = useMemo(() => {
-    if (!user?.name) return 'U';
-    const parts = user.name.trim().split(/\s+/);
-    return (parts[0][0] + (parts[1] ? parts[1][0] : ''))
-      .toUpperCase()
-      .slice(0, 2);
-  }, [user?.name]);
 
   const fetchUsage = useCallback(async () => {
     setLoading(true);
@@ -205,75 +188,35 @@ const UsageStatistics = memo(() => {
 
   return (
     <div className='space-y-4 md:space-y-6 animate-fade-in pt-0 pb-8'>
-      {/* Unified Inline Header (no separate card-like wrapper or split button row) */}
-      <div className='flex flex-col gap-3 border-b border-slate-200/80 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between'>
-        <div className='flex items-start justify-between gap-3 md:block min-w-0'>
-          <div className='min-w-0'>
-            <h1 className='text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl'>
-              Usage Statistics &amp; User Analytics
-            </h1>
-            <p className='mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm'>
-              User role distribution, feature adoption, and daily activity telemetry.
-            </p>
+      <PageHeader
+        title='Usage Statistics & User Analytics'
+        subtitle='User role distribution, feature adoption, and daily activity telemetry.'
+        icon={Activity}
+        badge={`${userBreakdown?.total ?? totalRolesCount} Users`}
+        actions={
+          <div className='flex items-center gap-2'>
+            <Button
+              variant='outline'
+              size='sm'
+              icon={RefreshCw}
+              onClick={fetchUsage}
+              disabled={loading}
+              aria-label='Refresh usage statistics'
+            >
+              Refresh
+            </Button>
+            <Button
+              variant='primary'
+              size='sm'
+              icon={Download}
+              onClick={handleDownloadReport}
+              disabled={loading || Boolean(error)}
+            >
+              Download Report
+            </Button>
           </div>
-
-          {user && (
-            <div className='flex md:hidden items-center gap-1.5 shrink-0 pt-0.5'>
-              <button
-                type='button'
-                onClick={() => openAllMenus()}
-                aria-label='Open All Menus'
-                aria-expanded={isAllMenusOpen}
-                className='no-touch-target flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-100/90 bg-indigo-50 text-indigo-600 transition-transform active:scale-90 dark:border-indigo-500/25 dark:bg-indigo-500/15 dark:text-indigo-300'
-              >
-                <LayoutGrid className='h-4 w-4 stroke-[2.2]' aria-hidden='true' />
-              </button>
-              <button
-                type='button'
-                onClick={openProfileDrawer}
-                aria-label='Open Profile Menu'
-                aria-expanded={isProfileDrawerOpen}
-                className='no-touch-target flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 transition-transform active:scale-90 dark:ring-slate-700'
-              >
-                {user?.avatar && failedAvatarUrl !== user.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt={user?.name || 'User avatar'}
-                    onError={() => setFailedAvatarUrl(user.avatar)}
-                    className='h-full w-full object-cover'
-                  />
-                ) : (
-                  <span className='flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-extrabold text-white'>
-                    {userInitials}
-                  </span>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className='flex shrink-0 items-center gap-2'>
-          <button
-            type='button'
-            onClick={fetchUsage}
-            disabled={loading}
-            aria-label='Refresh usage statistics'
-            className='no-touch-target inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-          <button
-            type='button'
-            onClick={handleDownloadReport}
-            disabled={loading || Boolean(error)}
-            className='no-touch-target inline-flex h-10 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400'
-          >
-            <Download className='h-3.5 w-3.5' />
-            <span>Download Report</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {loading ? (
         <LoadingSpinner variant='analytics' message='Loading usage & user analytics...' />

@@ -177,18 +177,10 @@ const MeetingDetails = memo(() => {
 
   if (loading) {
     return (
-      <>
-        <Mobile3DLoader
-          variant='meetings'
-          message='Loading meeting details...'
-        />
-        <div className='hidden md:flex min-h-[60vh] flex-col items-center justify-center gap-4'>
-          <div className='h-12 w-12 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-500' />
-          <p className='animate-pulse text-sm font-medium text-gray-400'>
-            Loading meeting details...
-          </p>
-        </div>
-      </>
+      <Mobile3DLoader
+        variant='meetings'
+        message='Loading meeting details...'
+      />
     );
   }
 

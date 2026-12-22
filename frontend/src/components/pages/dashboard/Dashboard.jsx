@@ -20,7 +20,6 @@ import { exportDashboardToCSV } from '../../../utils/exportUtils';
 import api from '../../../utils/api';
 import { timeAgo } from '../../../utils/helpers';
 import { subscribeDataChanged } from '../../../utils/eventBus';
-import { DashboardSkeleton } from '../../common/Skeleton';
 import Mobile3DLoader from '../../common/Mobile3DLoader';
 import useScreenSize from '../../../hooks/useScreenSize';
 import MobileDashboard from './MobileDashboard';
@@ -633,16 +632,11 @@ const Dashboard = () => {
   // Loading state: 3D animated illustration on mobile, DashboardSkeleton on desktop/tablet
   if (authLoading || isLoading) {
     return (
-      <>
-        <Mobile3DLoader
-          variant='dashboard'
-          message='Loading your dashboard...'
-          fullScreen
-        />
-        <div className='hidden md:block space-y-6 pt-0 px-0 pb-6'>
-          <DashboardSkeleton />
-        </div>
-      </>
+      <Mobile3DLoader
+        variant='dashboard'
+        message='Loading your dashboard...'
+        fullScreen
+      />
     );
   }
 

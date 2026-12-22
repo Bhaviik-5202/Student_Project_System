@@ -446,7 +446,7 @@ const MobileDashboard = ({
             </h1>
           </div>
 
-          {/* Raised metric tiles */}
+          {/* Minimal flat metric tiles */}
           <div
             className='relative z-10 mt-4 grid grid-cols-3 gap-2'
             style={{ transform: 'translateZ(24px)' }}
@@ -456,9 +456,9 @@ const MobileDashboard = ({
                 key={idx}
                 type='button'
                 onClick={m.onClick || (() => navigate(spotlight.path))}
-                className='no-touch-target flex min-w-0 flex-col items-start rounded-2xl border border-white bg-white/65 px-3 py-2.5 text-left shadow-[0_4px_0_rgba(148,163,184,0.3),0_10px_18px_-10px_rgba(30,58,138,0.35)] backdrop-blur-md transition-transform active:translate-y-1 active:shadow-none dark:border-white/10 dark:bg-white/[0.08] dark:shadow-[0_4px_0_rgba(0,0,0,0.35)]'
+                className='no-touch-target flex min-w-0 flex-col items-start rounded-lg border border-slate-200/85 bg-white/80 px-3 py-2.5 text-left transition-colors active:bg-slate-100/80 dark:border-white/10 dark:bg-white/[0.05] dark:active:bg-white/10'
               >
-                <span className='text-[22px] font-extrabold leading-none tabular-nums'>
+                <span className='text-[22px] font-extrabold leading-none tabular-nums text-slate-900 dark:text-white'>
                   {m.value}
                 </span>
                 <span className='mt-1.5 w-full truncate text-[11px] font-medium capitalize text-slate-600 dark:text-slate-300'>
@@ -468,25 +468,25 @@ const MobileDashboard = ({
             ))}
           </div>
 
-          {/* Workspace action */}
-          <div className='relative z-10 mt-4' style={{ transform: 'translateZ(28px)' }}>
+          {/* Minimal light workspace action */}
+          <div className='relative z-10 mt-3.5' style={{ transform: 'translateZ(28px)' }}>
             <button
               type='button'
               onClick={() => navigate(spotlight.path)}
-              className='flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#4338CA] p-3 text-left text-white shadow-[0_5px_0_#1E2A6E,0_14px_22px_-12px_rgba(29,78,216,0.8),inset_0_1px_0_rgba(255,255,255,0.3)] transition-all active:translate-y-1 active:shadow-[0_1px_0_#1E2A6E]'
+              className='flex w-full items-center gap-3 rounded-lg border border-slate-200/90 bg-white/85 p-3 text-left text-slate-900 transition-colors active:bg-slate-50 dark:border-white/12 dark:bg-white/[0.06] dark:text-white dark:active:bg-white/10'
             >
-              <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15'>
-                <SpotlightIcon className='h-5 w-5' aria-hidden='true' />
+              <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300'>
+                <SpotlightIcon className='h-[18px] w-[18px] stroke-[1.75]' aria-hidden='true' />
               </span>
               <span className='min-w-0 flex-1'>
-                <span className='block truncate text-[13px] font-bold'>
+                <span className='block truncate text-[13px] font-semibold text-slate-900 dark:text-white'>
                   {spotlight.title}
                 </span>
-                <span className='block truncate text-[11px] font-medium text-blue-100'>
+                <span className='block truncate text-[11px] font-normal text-slate-500 dark:text-slate-400'>
                   {spotlight.subtitle}
                 </span>
               </span>
-              <ArrowUpRight className='h-4 w-4 shrink-0' aria-hidden='true' />
+              <ArrowUpRight className='h-4 w-4 shrink-0 text-slate-400 dark:text-slate-400' aria-hidden='true' />
             </button>
           </div>
         </motion.div>

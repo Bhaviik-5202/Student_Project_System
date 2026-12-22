@@ -128,18 +128,10 @@ const StudentForm = memo(() => {
 
   if (loading) {
     return (
-      <>
-        <Mobile3DLoader
-          variant='users'
-          message='Retrieving student profile details...'
-        />
-        <div className='hidden md:flex min-h-[400px] flex-col items-center justify-center space-y-4 p-12'>
-          <div className='h-10 w-10 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent dark:border-indigo-400' />
-          <p className='text-sm font-medium text-slate-500 dark:text-slate-400'>
-            Retrieving student profile details...
-          </p>
-        </div>
-      </>
+      <Mobile3DLoader
+        variant='users'
+        message='Retrieving student profile details...'
+      />
     );
   }
 

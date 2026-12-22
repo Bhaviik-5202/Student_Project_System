@@ -6,7 +6,6 @@ import {
   X,
   BookOpen,
   HelpCircle,
-  Loader2,
   ShieldCheck,
   MessageSquare,
 } from 'lucide-react';
@@ -220,17 +219,11 @@ const HelpCenter = memo(() => {
         </div>
         <div className='divide-y divide-slate-100 dark:divide-slate-800'>
           {loading ? (
-            <>
-              <Mobile3DLoader
-                variant='help'
-                message='Loading help articles...'
-                compact
-              />
-              <div className='hidden md:block p-8 text-center text-xs text-slate-500 dark:text-slate-400'>
-                <Loader2 size={20} className='mr-2 inline-block animate-spin' />{' '}
-                Loading help articles...
-              </div>
-            </>
+            <Mobile3DLoader
+              variant='help'
+              message='Loading help articles...'
+              compact
+            />
           ) : filteredFaqs.length > 0 ? (
             filteredFaqs.map((faq) => (
               <div

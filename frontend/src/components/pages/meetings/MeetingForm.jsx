@@ -303,18 +303,10 @@ const MeetingForm = memo(() => {
       />
 
       {initialLoading ? (
-        <>
-          <Mobile3DLoader
-            variant='meetings'
-            message='Loading meeting form & resources...'
-          />
-          <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-            <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-            <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
-              Loading meeting form & resources...
-            </p>
-          </div>
-        </>
+        <Mobile3DLoader
+          variant='meetings'
+          message='Loading meeting form & resources...'
+        />
       ) : (
         <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
           <form onSubmit={handleSubmit} className='space-y-6'>

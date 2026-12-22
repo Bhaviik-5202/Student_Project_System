@@ -379,18 +379,10 @@ const RoadmapViewer = memo(() => {
       </div>
 
       {isLoading ? (
-        <>
-          <Mobile3DLoader
-            variant='timeline'
-            message='Loading project roadmap...'
-          />
-          <div className='hidden md:flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-14 md:p-20 text-center dark:border-slate-800 dark:bg-slate-900'>
-            <RefreshCw className='mb-3 h-7 w-7 animate-spin text-indigo-600' />
-            <span className='text-xs font-semibold text-slate-500 dark:text-slate-400'>
-              Loading project roadmap...
-            </span>
-          </div>
-        </>
+        <Mobile3DLoader
+          variant='timeline'
+          message='Loading project roadmap...'
+        />
       ) : error ? (
         <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-10 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
           <AlertCircle className='h-8 w-8 text-rose-500' />

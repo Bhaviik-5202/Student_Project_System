@@ -384,19 +384,11 @@ const MeetingList = () => {
 
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5'>
           {loading ? (
-            <>
-              <Mobile3DLoader
-                variant='meetings'
-                message='Loading meetings...'
-                className='col-span-full'
-              />
-              <div className='col-span-full hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-12 px-4 text-center dark:border-slate-800 dark:bg-slate-900'>
-                <RefreshCw className='h-6 w-6 animate-spin text-indigo-500' />
-                <span className='mt-3 text-xs font-semibold text-slate-500'>
-                  Loading meetings...
-                </span>
-              </div>
-            </>
+            <Mobile3DLoader
+              variant='meetings'
+              message='Loading meetings...'
+              className='col-span-full'
+            />
           ) : error ? (
             <div className='col-span-full flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 py-10 px-4 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
               <AlertCircle className='h-7 w-7 text-rose-500' />

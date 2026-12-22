@@ -219,16 +219,11 @@ const Profile = memo(() => {
 
   if (!user) {
     return (
-      <>
-        <Mobile3DLoader
-          variant='profile'
-          message='Loading your profile...'
-          fullScreen
-        />
-        <div className='hidden md:flex min-h-[400px] items-center justify-center'>
-          <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-        </div>
-      </>
+      <Mobile3DLoader
+        variant='profile'
+        message='Loading your profile...'
+        fullScreen
+      />
     );
   }
 

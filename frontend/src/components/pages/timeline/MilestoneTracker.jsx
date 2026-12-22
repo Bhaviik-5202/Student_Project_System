@@ -571,18 +571,10 @@ const MilestoneTracker = memo(() => {
 
       {/* Content */}
       {loading ? (
-        <>
-          <Mobile3DLoader
-            variant='timeline'
-            message='Loading milestones...'
-          />
-          <div className='hidden md:flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-14 md:p-20 text-center shadow-xs dark:border-slate-800'>
-            <RefreshCw className='h-7 w-7 animate-spin text-indigo-500' />
-            <p className='text-xs sm:text-sm text-slate-500 dark:text-slate-400'>
-              Loading milestones...
-            </p>
-          </div>
-        </>
+        <Mobile3DLoader
+          variant='timeline'
+          message='Loading milestones...'
+        />
       ) : error ? (
         <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-10 md:p-20 text-center dark:border-rose-900/30 dark:bg-rose-950/20'>
           <AlertCircle className='h-8 w-8 text-rose-500' />

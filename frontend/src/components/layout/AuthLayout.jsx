@@ -311,14 +311,7 @@ const AuthLayout = ({ children }) => {
           className={`z-10 w-full max-w-lg transition-all duration-500 ${showContent ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}
         >
           <Suspense
-            fallback={
-              <>
-                <Mobile3DLoader message='Loading...' compact />
-                <div className='hidden md:flex h-64 items-center justify-center'>
-                  <div className='border-indigo-650 h-8 w-8 animate-spin rounded-full border-4 border-t-transparent'></div>
-                </div>
-              </>
-            }
+            fallback={<Mobile3DLoader message='Loading...' compact />}
           >
             {children}
           </Suspense>

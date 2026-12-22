@@ -241,18 +241,10 @@ const UserForm = () => {
       />
 
       {loading ? (
-        <>
-          <Mobile3DLoader
-            variant='users'
-            message='Loading user profile details...'
-          />
-          <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-12 shadow-sm dark:border-slate-700 dark:bg-slate-800'>
-            <Loader2 className='h-8 w-8 animate-spin text-indigo-600' />
-            <p className='mt-3 text-sm font-medium text-slate-500 dark:text-slate-400'>
-              Loading user profile details...
-            </p>
-          </div>
-        </>
+        <Mobile3DLoader
+          variant='users'
+          message='Loading user profile details...'
+        />
       ) : (
         <div className='rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 shadow-xs md:shadow-sm dark:border-slate-800'>
           <form onSubmit={handleSubmit} className='space-y-5 md:space-y-6'>

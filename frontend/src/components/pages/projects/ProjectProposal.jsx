@@ -533,12 +533,6 @@ const ProjectProposal = () => {
           variant='projects'
           message='Preparing proposal workspace...'
         />
-        <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-center dark:border-slate-800 dark:bg-slate-900'>
-          <RefreshCw className='mb-3 h-7 w-7 animate-spin text-indigo-600' />
-          <p className='text-xs font-semibold text-slate-500 dark:text-slate-400'>
-            Preparing proposal workspace...
-          </p>
-        </div>
       </div>
     );
   }

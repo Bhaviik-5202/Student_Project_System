@@ -187,18 +187,10 @@ const ProjectTimeline = memo(() => {
       </div>
 
       {loading ? (
-        <>
-          <Mobile3DLoader
-            variant='timeline'
-            message='Loading timelines...'
-          />
-          <div className='hidden md:flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-14 md:p-20 text-center dark:border-slate-800 dark:bg-slate-900'>
-            <RefreshCw className='h-7 w-7 animate-spin text-indigo-600' />
-            <p className='text-xs sm:text-sm text-slate-500 dark:text-slate-400'>
-              Loading timelines...
-            </p>
-          </div>
-        </>
+        <Mobile3DLoader
+          variant='timeline'
+          message='Loading timelines...'
+        />
       ) : error ? (
         <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-10 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
           <AlertCircle className='h-8 w-8 text-rose-500' />

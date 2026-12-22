@@ -93,15 +93,10 @@ const ResourceDetails = memo(() => {
 
   if (loading) {
     return (
-      <>
-        <Mobile3DLoader
-          variant='resources'
-          message='Loading resource details...'
-        />
-        <div className='hidden md:block p-8 text-center text-slate-500 dark:text-slate-400'>
-          Loading resource details...
-        </div>
-      </>
+      <Mobile3DLoader
+        variant='resources'
+        message='Loading resource details...'
+      />
     );
   }
 

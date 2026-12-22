@@ -221,18 +221,10 @@ const SystemStatus = memo(() => {
       />
 
       {loading ? (
-        <>
-          <Mobile3DLoader
-            variant='progress'
-            message='Running live health checks...'
-          />
-          <div className='hidden md:flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-14 text-center dark:border-slate-800 dark:bg-slate-900'>
-            <RefreshCw className='h-6 w-6 animate-spin text-indigo-600 mb-3' />
-            <p className='text-sm font-medium text-slate-500 dark:text-slate-400'>
-              Running live health checks...
-            </p>
-          </div>
-        </>
+        <Mobile3DLoader
+          variant='progress'
+          message='Running live health checks...'
+        />
       ) : (
         <>
           {/* Overall Status Banner */}

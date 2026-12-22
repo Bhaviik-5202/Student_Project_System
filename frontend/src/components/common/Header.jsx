@@ -94,13 +94,16 @@ const Header = memo(
 
     const handleLogout = useCallback(() => {
       closeAllDropdowns();
-      if (clearNotificationsState) {
-        clearNotificationsState();
-      }
-      if (clearNotifications) {
-        clearNotifications();
-      }
-      logout();
+      logout(true, {
+        onConfirm: () => {
+          if (clearNotificationsState) {
+            clearNotificationsState();
+          }
+          if (clearNotifications) {
+            clearNotifications();
+          }
+        },
+      });
     }, [
       closeAllDropdowns,
       clearNotificationsState,
