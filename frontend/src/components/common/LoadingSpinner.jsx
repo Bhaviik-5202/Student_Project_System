@@ -212,7 +212,7 @@ const LoadingSpinner = ({
   if (fullPage) {
     return (
       <div
-        className='fixed inset-0 z-[9999] flex items-center justify-center bg-white/85 backdrop-blur-md dark:bg-slate-950/85'
+        className='fixed inset-0 z-[9999] flex items-start md:items-center justify-center bg-[#F6F8FC] md:bg-white/85 md:backdrop-blur-md pt-12 md:pt-0 px-4 md:px-0 dark:bg-slate-950 md:dark:bg-slate-950/85'
         role='dialog'
         aria-modal='true'
         aria-label='Loading'

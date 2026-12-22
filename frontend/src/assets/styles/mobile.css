@@ -30,14 +30,37 @@
   }
 
   /* GLOBAL FIX: Ensure all search inputs have enough left padding to clear icons */
-  input[type='text'][placeholder*='Search'],
+  input[type='text'][placeholder*='Search']:not(.all-menus-search),
   input[type='search']:not(.all-menus-search),
-  input[placeholder*='search' i],
+  input[placeholder*='search' i]:not(.all-menus-search),
   .relative>input.pl-8,
   .relative>input.pl-9,
   .relative>input.pl-10 {
     padding-left: 2.75rem !important;
     /* 44px */
+  }
+
+  /* Ensure All Menus search input stays borderless inside its single container */
+  input.all-menus-search {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    font-size: 0.9375rem !important;
+  }
+
+  input.all-menus-search::-webkit-search-decoration,
+  input.all-menus-search::-webkit-search-cancel-button,
+  input.all-menus-search::-webkit-search-results-button,
+  input.all-menus-search::-webkit-search-results-decoration {
+    display: none !important;
+    -webkit-appearance: none !important;
   }
 
   /* GLOBAL FIX: Touch targets for inputs */
@@ -1146,68 +1169,30 @@
   }
 
   /* ------------------------------------------------------------------------
-     24. CUSTOM 3D MOBILE LOADER & SMOOTH CONTENT REVEAL (Mobile Only)
+     24. MINIMAL MOBILE SKELETON LOADER & CONTENT REVEAL (Mobile Only)
      ------------------------------------------------------------------------ */
-  @keyframes sps3d-float-bob {
-    0%, 100% {
-      transform: translate3d(0, 2px, 0) rotateX(6deg) rotateY(-8deg) scale(0.985);
+  @keyframes sps-progress-slide {
+    0% {
+      transform: translate3d(-100%, 0, 0);
     }
-    50% {
-      transform: translate3d(0, -10px, 8px) rotateX(-5deg) rotateY(8deg) scale(1.03);
-    }
-  }
-
-  @keyframes sps3d-shadow-breathe {
-    0%, 100% {
-      transform: scale(1.04);
-      opacity: 0.55;
-    }
-    50% {
-      transform: scale(0.68);
-      opacity: 0.25;
+    100% {
+      transform: translate3d(260%, 0, 0);
     }
   }
 
-  @keyframes sps3d-halo-pulse {
-    0%, 100% {
-      transform: scale(0.92);
-      opacity: 0.36;
+  @keyframes sps-skel-sweep {
+    0% {
+      transform: translate3d(-100%, 0, 0);
     }
-    50% {
-      transform: scale(1.12);
-      opacity: 0.6;
+    100% {
+      transform: translate3d(100%, 0, 0);
     }
   }
 
-  @keyframes sps3d-spin-cw {
-    from { transform: rotateZ(0deg); }
-    to { transform: rotateZ(360deg); }
-  }
-
-  @keyframes sps3d-spin-ccw {
-    from { transform: rotateZ(360deg); }
-    to { transform: rotateZ(0deg); }
-  }
-
-  @keyframes sps3d-spark-drift-a {
-    0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); opacity: 0.65; }
-    50% { transform: translate3d(6px, -8px, 12px) scale(1.15); opacity: 1; }
-  }
-
-  @keyframes sps3d-spark-drift-b {
-    0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); opacity: 0.55; }
-    50% { transform: translate3d(-6px, -9px, 10px) scale(0.85); opacity: 0.95; }
-  }
-
-  @keyframes sps3d-shimmer-slide {
-    0% { transform: translateX(-110%); }
-    100% { transform: translateX(220%); }
-  }
-
-  @keyframes sps3d-reveal-in {
+  @keyframes sps-content-reveal {
     from {
       opacity: 0;
-      transform: translate3d(0, 8px, 0);
+      transform: translate3d(0, 6px, 0);
     }
     to {
       opacity: 1;
@@ -1215,90 +1200,81 @@
     }
   }
 
-  .sps3d-root {
-    animation: sps3d-reveal-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .sps-loader-root {
+    animation: sps-content-reveal 180ms ease-out both;
   }
 
-  .sps3d-cube {
-    transform-style: preserve-3d;
-    animation: sps3d-float-bob 3.4s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  .sps3d-plate-back {
-    transform: translate3d(9px, 9px, -16px);
-  }
-
-  .sps3d-plate-mid {
-    transform: translate3d(4px, 4px, -8px);
-  }
-
-  .sps3d-plate-front {
-    transform: translateZ(2px);
-  }
-
-  .sps3d-shadow {
-    animation: sps3d-shadow-breathe 3.4s ease-in-out infinite;
-    will-change: transform, opacity;
-  }
-
-  .sps3d-halo {
-    animation: sps3d-halo-pulse 2.8s ease-in-out infinite;
-    will-change: transform, opacity;
-  }
-
-  .sps3d-orbit-wrap {
-    transform: rotateX(70deg) rotateZ(-14deg);
-    transform-style: preserve-3d;
-  }
-
-  .sps3d-orbit-wrap-b {
-    transform: rotateX(68deg) rotateY(24deg) rotateZ(18deg);
-    transform-style: preserve-3d;
-  }
-
-  .sps3d-ring-a {
+  .sps-thin-progress-track {
     position: relative;
-    animation: sps3d-spin-cw 4.8s linear infinite;
+    overflow: hidden;
+    height: 2.5px;
+    border-radius: 9999px;
+    background-color: rgba(203, 213, 225, 0.55);
+  }
+
+  .dark .sps-thin-progress-track {
+    background-color: rgba(51, 65, 85, 0.65);
+  }
+
+  .sps-thin-progress-bar {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 38%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, rgba(79, 70, 229, 0.15) 0%, #4f46e5 45%, #2563eb 75%, rgba(37, 99, 235, 0.15) 100%);
+    animation: sps-progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     will-change: transform;
   }
 
-  .sps3d-ring-b {
+  .dark .sps-thin-progress-bar {
+    background: linear-gradient(90deg, rgba(129, 140, 248, 0.15) 0%, #818cf8 45%, #60a5fa 75%, rgba(96, 165, 250, 0.15) 100%);
+  }
+
+  .sps-skel {
     position: relative;
-    animation: sps3d-spin-ccw 6.2s linear infinite;
+    overflow: hidden;
+    background-color: #e6ecf4;
+  }
+
+  .dark .sps-skel {
+    background-color: #1e293b;
+  }
+
+  .sps-skel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.68) 50%,
+      transparent 100%
+    );
+    animation: sps-skel-sweep 1.55s ease-in-out infinite;
     will-change: transform;
   }
 
-  .sps3d-spark-a {
-    animation: sps3d-spark-drift-a 3.1s ease-in-out infinite;
+  .dark .sps-skel::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.065) 50%,
+      transparent 100%
+    );
   }
 
-  .sps3d-spark-b {
-    animation: sps3d-spark-drift-b 3.7s ease-in-out 0.4s infinite;
-  }
-
-  .sps3d-shimmer {
-    animation: sps3d-shimmer-slide 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    will-change: transform;
-  }
-
-  /* Smooth transition from loader to real page content on mobile */
+  /* Smooth transition from loading state to actual page content on mobile */
   .animate-fade-in,
   #main-content > div {
-    animation: sps3d-reveal-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: sps-content-reveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .sps3d-cube,
-  .sps3d-shadow,
-  .sps3d-halo,
-  .sps3d-ring-a,
-  .sps3d-ring-b,
-  .sps3d-spark-a,
-  .sps3d-spark-b,
-  .sps3d-shimmer,
-  .sps3d-root,
+  .sps-thin-progress-bar,
+  .sps-skel::after,
+  .sps-loader-root,
   .animate-fade-in,
   #main-content > div {
     animation: none !important;
