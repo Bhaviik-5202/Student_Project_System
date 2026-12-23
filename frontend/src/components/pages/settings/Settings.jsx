@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle,
@@ -175,6 +176,20 @@ const Settings = memo(() => {
     }, 0);
     return () => clearTimeout(timer);
   }, [activeTab, fetchDeletionStatus, isAdmin, user]);
+
+  useEffect(() => {
+    if (!showDeleteModal) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setShowDeleteModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showDeleteModal]);
 
   const handleSubmitDeletion = useCallback(async (e) => {
     e.preventDefault();
@@ -915,129 +930,143 @@ const Settings = memo(() => {
         </div>
       </div>
 
-      {/* Permanent Account Deletion Modal */}
-      <AnimatePresence>
-        {showDeleteModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className='fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs'
-            role='dialog'
-            aria-modal='true'
-            aria-label='Confirm Permanent Account Deletion'
-          >
-            <motion.form
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              onSubmit={handleSubmitDeletion}
-              className='w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900'
-            >
-              <div className='flex items-start justify-between gap-3'>
-                <div className='flex items-center gap-2.5'>
-                  <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
-                    <AlertTriangle className='h-5 w-5' />
-                  </span>
-                  <div>
-                    <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                      Permanently Delete Account
-                    </h3>
-                    <p className='text-[11.5px] text-slate-500 dark:text-slate-400'>
-                      This action cannot be undone after completion.
-                    </p>
+      {/* Permanent Account Deletion Modal (portaled to body to escape PageTransition transform stacking context) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {showDeleteModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget && !deleteSubmitting) {
+                    setShowDeleteModal(false);
+                  }
+                }}
+                className='fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm'
+                role='dialog'
+                aria-modal='true'
+                aria-label='Confirm Permanent Account Deletion'
+              >
+                <motion.form
+                  initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                  onSubmit={handleSubmitDeletion}
+                  className='max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900'
+                >
+                  <div className='flex items-start justify-between gap-3'>
+                    <div className='flex items-center gap-2.5'>
+                      <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
+                        <AlertTriangle className='h-5 w-5' />
+                      </span>
+                      <div>
+                        <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                          Permanently Delete Account
+                        </h3>
+                        <p className='text-[11.5px] text-slate-500 dark:text-slate-400'>
+                          This action cannot be undone after completion.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => setShowDeleteModal(false)}
+                      aria-label='Close modal'
+                      className='no-touch-target rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    >
+                      <X className='h-4 w-4' />
+                    </button>
                   </div>
-                </div>
-                <button
-                  type='button'
-                  onClick={() => setShowDeleteModal(false)}
-                  aria-label='Close modal'
-                  className='no-touch-target rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                >
-                  <X className='h-4 w-4' />
-                </button>
-              </div>
 
-              {deleteError && (
-                <p className='rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300'>
-                  {deleteError}
-                </p>
-              )}
+                  {deleteError && (
+                    <p className='rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300'>
+                      {deleteError}
+                    </p>
+                  )}
 
-              <div className='space-y-1.5'>
-                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                  Current Password (Identity Verification)
-                </label>
-                <input
-                  type='password'
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  placeholder='Enter your password'
-                  className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
-                />
-              </div>
+                  <div className='space-y-1.5'>
+                    <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                      Current Password (Identity Verification)
+                    </label>
+                    <input
+                      type='password'
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      placeholder='Enter your password'
+                      className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                    />
+                  </div>
 
-              <div className='space-y-1.5'>
-                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                  Reason (optional)
-                </label>
-                <textarea
-                  rows={2}
-                  maxLength={500}
-                  value={deleteReason}
-                  onChange={(e) => setDeleteReason(e.target.value)}
-                  placeholder='Optional reason for leaving'
-                  className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
-                />
-              </div>
+                  <div className='space-y-1.5'>
+                    <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                      Reason (optional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={deleteReason}
+                      onChange={(e) => setDeleteReason(e.target.value)}
+                      placeholder='Optional reason for leaving'
+                      className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                    />
+                  </div>
 
-              <label className='flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300'>
-                <input
-                  type='checkbox'
-                  checked={deleteAck}
-                  onChange={(e) => setDeleteAck(e.target.checked)}
-                  className='mt-0.5 h-4 w-4 rounded border-slate-300 text-rose-600'
-                />
-                <span>
-                  I understand my account will be queued for Admin review and automatically
-                  deleted within 7 days unless I cancel first.
-                </span>
-              </label>
+                  <label
+                    className='flex cursor-pointer items-start gap-2.5 text-xs leading-snug text-slate-700 dark:text-slate-300'
+                    style={{ display: 'flex' }}
+                  >
+                    <input
+                      type='checkbox'
+                      checked={deleteAck}
+                      onChange={(e) => setDeleteAck(e.target.checked)}
+                      className='mt-0.5 shrink-0 rounded border-slate-300 text-rose-600'
+                      style={{ width: 16, height: 16, minHeight: 16 }}
+                    />
+                    <span>
+                      I understand my account will be queued for Admin review and automatically
+                      deleted within 7 days unless I cancel first.
+                    </span>
+                  </label>
 
-              <div className='space-y-1.5'>
-                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                  Type <span className='font-mono font-bold text-rose-600'>DELETE</span> to confirm
-                </label>
-                <input
-                  type='text'
-                  value={deleteConfirmText}
-                  onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  placeholder='DELETE'
-                  className='w-full rounded-xl border border-rose-200 bg-rose-50/40 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-rose-500/40 dark:bg-rose-950/20 dark:text-white'
-                />
-              </div>
+                  <div className='space-y-1.5'>
+                    <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                      Type <span className='font-mono font-bold text-rose-600'>DELETE</span> to confirm
+                    </label>
+                    <input
+                      type='text'
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder='DELETE'
+                      className='w-full rounded-xl border border-rose-200 bg-rose-50/40 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-rose-500/40 dark:bg-rose-950/20 dark:text-white'
+                    />
+                  </div>
 
-              <div className='flex items-center justify-end gap-2 pt-1'>
-                <button
-                  type='button'
-                  onClick={() => setShowDeleteModal(false)}
-                  className='no-touch-target rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                >
-                  Cancel
-                </button>
-                <button
-                  type='submit'
-                  disabled={deleteSubmitting}
-                  className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
-                >
-                  {deleteSubmitting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
-                  Submit Deletion Request
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
+                  <div className='flex items-center justify-end gap-2 pt-1'>
+                    <button
+                      type='button'
+                      onClick={() => setShowDeleteModal(false)}
+                      disabled={deleteSubmitting}
+                      className='no-touch-target rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type='submit'
+                      disabled={deleteSubmitting}
+                      className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
+                    >
+                      {deleteSubmitting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+                      Submit Deletion Request
+                    </button>
+                  </div>
+                </motion.form>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 });

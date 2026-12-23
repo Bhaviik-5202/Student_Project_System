@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -178,6 +179,30 @@ export const AdminDashboard = () => {
     (r) => r.status === 'pending'
   );
 
+  // Lock body scroll & close confirm modal with Escape
+  useEffect(() => {
+    if (!confirmingRequest) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !confirmBusy) setConfirmingRequest(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [confirmBusy, confirmingRequest]);
+
+  // Auto-scroll to deletion requests section when navigated with hash
+  useEffect(() => {
+    if (!loading && window.location.hash === '#account-deletion-requests') {
+      document
+        .getElementById('account-deletion-requests')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [loading]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchAdminData();
@@ -304,6 +329,35 @@ export const AdminDashboard = () => {
         </div>
       ) : (
         <div className='relative z-10 space-y-4 sm:space-y-6'>
+          {/* Prominent Pending Deletion Alert Banner (visible immediately without scrolling) */}
+          {pendingDeletionRequests.length > 0 && (
+            <div className='flex flex-col justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50/90 p-3.5 text-xs dark:border-rose-500/40 dark:bg-rose-950/35 sm:flex-row sm:items-center'>
+              <div className='flex items-start gap-2.5'>
+                <AlertTriangle className='mt-0.5 h-4.5 w-4.5 shrink-0 text-rose-600 dark:text-rose-400' />
+                <div>
+                  <p className='font-bold text-rose-900 dark:text-rose-100'>
+                    {pendingDeletionRequests.length} Pending Account Deletion{' '}
+                    {pendingDeletionRequests.length === 1 ? 'Request' : 'Requests'}
+                  </p>
+                  <p className='text-[11.5px] text-rose-800/85 dark:text-rose-200/80'>
+                    Review and confirm permanent deletion before the 7-day automatic deadline.
+                  </p>
+                </div>
+              </div>
+              <button
+                type='button'
+                onClick={() =>
+                  document
+                    .getElementById('account-deletion-requests')
+                    ?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className='no-touch-target inline-flex shrink-0 items-center justify-center rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700'
+              >
+                Review Requests
+              </button>
+            </div>
+          )}
+
           {/* 1. Native 2×2 Bento KPI Grid (4 cols on desktop) */}
           <div className='grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4'>
             {kpis.map((item, idx) => {
@@ -874,115 +928,128 @@ export const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Real-Time Admin Popup Notification for Incoming Deletion Request */}
-      {latestDeletionAlert && (
-        <div
-          className='fixed bottom-4 right-4 z-[520] w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-rose-300 bg-white p-4 shadow-2xl dark:border-rose-500/40 dark:bg-slate-900'
-          role='alertdialog'
-          aria-label='New Account Deletion Request'
-        >
-          <div className='flex items-start gap-3'>
-            <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
-              <AlertTriangle className='h-5 w-5' />
-            </span>
-            <div className='min-w-0 flex-1 space-y-1 text-xs'>
-              <p className='font-bold text-slate-900 dark:text-white'>
-                Account Deletion Request
-              </p>
-              <p className='text-slate-600 dark:text-slate-300'>
-                {latestDeletionAlert.message}
-              </p>
-              <div className='flex items-center gap-2 pt-2'>
-                <button
-                  type='button'
-                  onClick={() => {
-                    dismissDeletionAlert?.();
-                    void fetchAdminData();
-                    document
-                      .getElementById('account-deletion-requests')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className='no-touch-target rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700'
-                >
-                  Review Request
-                </button>
-                <button
-                  type='button'
-                  onClick={() => dismissDeletionAlert?.()}
-                  className='no-touch-target rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300'
-                >
-                  Dismiss
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Admin Confirm Permanent Deletion Modal */}
-      {confirmingRequest && (
-        <div
-          className='fixed inset-0 z-[540] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs'
-          role='dialog'
-          aria-modal='true'
-          aria-label='Confirm Permanent Account Deletion'
-        >
-          <div className='w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900'>
-            <div className='flex items-start justify-between gap-2'>
-              <div className='flex items-center gap-2.5'>
-                <span className='flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
-                  <Trash2 className='h-5 w-5' />
-                </span>
-                <div>
-                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                    Confirm Permanent Deletion
-                  </h3>
-                  <p className='text-[11px] text-slate-500 dark:text-slate-400'>
-                    {confirmingRequest.userName} ({confirmingRequest.userEmail})
-                  </p>
+      {/* Real-Time Admin Popup Notification (portaled to body) */}
+      {typeof document !== 'undefined' &&
+        latestDeletionAlert &&
+        createPortal(
+          <div
+            className='fixed bottom-4 right-4 z-[9998] w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-rose-300 bg-white p-4 shadow-2xl dark:border-rose-500/40 dark:bg-slate-900'
+            role='alertdialog'
+            aria-label='New Account Deletion Request'
+          >
+            <div className='flex items-start gap-3'>
+              <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
+                <AlertTriangle className='h-5 w-5' />
+              </span>
+              <div className='min-w-0 flex-1 space-y-1 text-xs'>
+                <p className='font-bold text-slate-900 dark:text-white'>
+                  Account Deletion Request
+                </p>
+                <p className='text-slate-600 dark:text-slate-300'>
+                  {latestDeletionAlert.message}
+                </p>
+                <div className='flex items-center gap-2 pt-2'>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      dismissDeletionAlert?.();
+                      void fetchAdminData();
+                      document
+                        .getElementById('account-deletion-requests')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className='no-touch-target rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700'
+                  >
+                    Review Request
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => dismissDeletionAlert?.()}
+                    className='no-touch-target rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                  >
+                    Dismiss
+                  </button>
                 </div>
               </div>
-              <button
-                type='button'
-                onClick={() => setConfirmingRequest(null)}
-                className='no-touch-target rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-              >
-                <X className='h-4 w-4' />
-              </button>
             </div>
-            <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-300'>
-              This permanently deletes the user account, Student/Staff profile, personal
-              notifications, activities, drafts, and invalidates all active sessions. Shared
-              academic records will be anonymized. This cannot be undone.
-            </p>
-            <textarea
-              rows={2}
-              maxLength={500}
-              value={confirmNotes}
-              onChange={(e) => setConfirmNotes(e.target.value)}
-              placeholder='Optional admin review note'
-              className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
-            />
-            <div className='flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={() => setConfirmingRequest(null)}
-                className='no-touch-target rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200'
-              >
-                Cancel
-              </button>
-              <button
-                type='button'
-                disabled={confirmBusy}
-                onClick={handleConfirmDeletion}
-                className='no-touch-target rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
-              >
-                {confirmBusy ? 'Deleting...' : 'Permanently Delete User'}
-              </button>
+          </div>,
+          document.body
+        )}
+
+      {/* Admin Confirm Permanent Deletion Modal (portaled to body) */}
+      {typeof document !== 'undefined' &&
+        confirmingRequest &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !confirmBusy) {
+                setConfirmingRequest(null);
+              }
+            }}
+            className='fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm'
+            role='dialog'
+            aria-modal='true'
+            aria-label='Confirm Permanent Account Deletion'
+          >
+            <div className='max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900'>
+              <div className='flex items-start justify-between gap-2'>
+                <div className='flex items-center gap-2.5'>
+                  <span className='flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
+                    <Trash2 className='h-5 w-5' />
+                  </span>
+                  <div>
+                    <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                      Confirm Permanent Deletion
+                    </h3>
+                    <p className='text-[11px] text-slate-500 dark:text-slate-400'>
+                      {confirmingRequest.userName} ({confirmingRequest.userEmail})
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => setConfirmingRequest(null)}
+                  disabled={confirmBusy}
+                  className='no-touch-target rounded-lg p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800'
+                >
+                  <X className='h-4 w-4' />
+                </button>
+              </div>
+              <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-300'>
+                This permanently deletes the user account, Student/Staff profile, personal
+                notifications, activities, drafts, and invalidates all active sessions. Shared
+                academic records will be anonymized. This cannot be undone.
+              </p>
+              <textarea
+                rows={2}
+                maxLength={500}
+                value={confirmNotes}
+                onChange={(e) => setConfirmNotes(e.target.value)}
+                placeholder='Optional admin review note'
+                className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+              />
+              <div className='flex justify-end gap-2'>
+                <button
+                  type='button'
+                  onClick={() => setConfirmingRequest(null)}
+                  disabled={confirmBusy}
+                  className='no-touch-target rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200'
+                >
+                  Cancel
+                </button>
+                <button
+                  type='button'
+                  disabled={confirmBusy}
+                  onClick={handleConfirmDeletion}
+                  className='no-touch-target rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
+                >
+                  {confirmBusy ? 'Deleting...' : 'Permanently Delete User'}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

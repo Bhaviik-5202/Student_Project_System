@@ -369,7 +369,7 @@ async function createPendingDeletionRequest({
       reason: created.reason || 'Not specified',
       source,
       scheduledDeletionAt: scheduledDeletionAt.toISOString(),
-      link: '/admin-dashboard',
+      link: '/admin-dashboard#account-deletion-requests',
     },
   });
 
