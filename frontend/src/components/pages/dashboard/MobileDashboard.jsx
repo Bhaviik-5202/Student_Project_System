@@ -1,49 +1,50 @@
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from 'motion/react';
+import { toast } from 'react-hot-toast';
+import { CalendarCheck, ChevronRight, RefreshCw } from 'lucide-react';
 import RecentActivity from './RecentActivity';
 import ProgressVisualization from './ProgressVisualization';
 import SystemMetrics from './SystemMetrics';
-import { toast } from 'react-hot-toast';
 import { useNotificationsContext } from '../../../context/NotificationContext';
 import { getQuickAccessShortcuts } from '../../../config/mobileMenus';
-import {
-  AnimatedList,
-  NotificationCard,
-  getNotificationVisualMeta,
-} from '../../ui/AnimatedList';
+import { AnimatedList, NotificationCard, getNotificationVisualMeta } from '../../ui/AnimatedList';
 import { timeAgo } from '../../../utils/helpers';
-import {
-  ArrowUpRight,
-  CalendarDays,
-  Check as CheckIcon,
-  CheckCircle2 as CheckCircleIcon,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  FolderKanban,
-  MapPin,
-  RefreshCw,
-  ShieldCheck,
-  Tag,
-  Users,
-} from 'lucide-react';
 
-/**
- * MobileAlerts - Animated NotificationCard stack backed by NotificationContext
- */
+const SURFACE =
+  'overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
+
+const clean = (value) => String(value).replace(/_/g, ' ');
+
+const Section = ({ title, action, onAction, children }) => (
+  <section className='relative z-10'>
+    <div className='mb-1 flex min-h-11 items-center justify-between gap-3'>
+      <h2 className='mdash-title font-semibold text-slate-900 dark:text-white'>{title}</h2>
+      {action && (
+        <button
+          type='button'
+          onClick={onAction}
+          className='no-touch-target min-h-11 pl-3 text-[13px] font-medium text-blue-700 dark:text-blue-300'
+        >
+          {action}
+        </button>
+      )}
+    </div>
+    {children}
+  </section>
+);
+
+Section.propTypes = {
+  title: PropTypes.string.isRequired,
+  action: PropTypes.string,
+  onAction: PropTypes.func,
+  children: PropTypes.node,
+};
+
 const MobileAlerts = ({ navigate }) => {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } =
-    useNotificationsContext();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotificationsContext();
   const visible = notifications.slice(0, 4);
 
-  const handleMarkAllRead = async () => {
+  const markAll = async () => {
     try {
       await markAllAsRead();
       toast.success('All alerts marked as read');
@@ -52,92 +53,38 @@ const MobileAlerts = ({ navigate }) => {
     }
   };
 
-  if (visible.length === 0) return null;
+  if (!visible.length) return null;
 
   return (
-    <section className='relative z-10 space-y-2.5'>
-      <div className='flex items-center justify-between px-1'>
-        <div className='flex items-center gap-2'>
-          <h2 className='text-[12px] font-bold tracking-[0.02em] text-slate-800 dark:text-slate-100'>
-            Updates &amp; Alerts
-          </h2>
-          {unreadCount > 0 && (
-            <span className='inline-flex items-center rounded-full bg-rose-500/12 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-500/20 dark:text-rose-300'>
-              {unreadCount} new
-            </span>
-          )}
-        </div>
-        {unreadCount > 0 ? (
-          <button
-            type='button'
-            onClick={handleMarkAllRead}
-            className='no-touch-target inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 shadow-xs backdrop-blur-md dark:bg-white/10 dark:text-indigo-300'
-          >
-            <CheckIcon className='h-3 w-3' aria-hidden='true' />
-            Mark read
-          </button>
-        ) : (
-          <button
-            type='button'
-            onClick={() => navigate('/notifications')}
-            className='no-touch-target rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 shadow-xs backdrop-blur-md dark:bg-white/10 dark:text-indigo-300'
-          >
-            View all
-          </button>
-        )}
-      </div>
-
-      <AnimatedList delay={220} className='gap-2.5'>
-        {visible.map((notif, idx) => {
-          const id = notif._id || notif.id || idx;
-          const visual = getNotificationVisualMeta(notif.type);
-          const AlertIcon = visual.Icon;
+    <Section
+      title={unreadCount > 0 ? `Alerts (${unreadCount} new)` : 'Alerts'}
+      action={unreadCount > 0 ? 'Mark all read' : 'View all'}
+      onAction={unreadCount > 0 ? markAll : () => navigate('/notifications')}
+    >
+      <AnimatedList delay={220} className='gap-2'>
+        {visible.map((n, idx) => {
+          const visual = getNotificationVisualMeta(n.type);
+          const Icon = visual.Icon;
           return (
             <NotificationCard
-              key={id}
+              key={n._id || n.id || idx}
               fullWidth
-              name={notif.title || visual.label}
-              description={notif.message || notif.title}
-              time={timeAgo(notif.createdAt || notif.time)}
+              name={n.title || visual.label}
+              description={n.message || n.title}
+              time={timeAgo(n.createdAt || n.time)}
               color={visual.color}
-              unread={!notif.read}
-              icon={<AlertIcon size={18} strokeWidth={2.2} />}
-              onClick={() => markAsRead(notif._id || notif.id)}
+              unread={!n.read}
+              icon={<Icon size={18} strokeWidth={2} />}
+              onClick={() => markAsRead(n._id || n.id)}
             />
           );
         })}
       </AnimatedList>
-    </section>
+    </Section>
   );
 };
 
-MobileAlerts.propTypes = {
-  navigate: PropTypes.func.isRequired,
-};
-
-// 4 clearly distinct flat light pastel backgrounds (Light & Dark modes)
-const QUICK_CARD_PALETTE = [
-  {
-    card: 'border-sky-200/80 bg-[#EFF6FF] active:bg-sky-100/80 dark:border-sky-500/25 dark:bg-sky-500/12 dark:active:bg-sky-500/20',
-    icon: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
-    arrow: 'text-sky-500 dark:text-sky-300',
-  },
-  {
-    card: 'border-emerald-200/80 bg-[#ECFDF5] active:bg-emerald-100/80 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:active:bg-emerald-500/20',
-    icon: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-    arrow: 'text-emerald-500 dark:text-emerald-300',
-  },
-  {
-    card: 'border-amber-200/80 bg-[#FFFBEB] active:bg-amber-100/80 dark:border-amber-500/25 dark:bg-amber-500/12 dark:active:bg-amber-500/20',
-    icon: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-    arrow: 'text-amber-500 dark:text-amber-300',
-  },
-  {
-    card: 'border-violet-200/80 bg-[#F5F3FF] active:bg-violet-100/80 dark:border-violet-500/25 dark:bg-violet-500/12 dark:active:bg-violet-500/20',
-    icon: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-    arrow: 'text-violet-500 dark:text-violet-300',
-  },
-];
+MobileAlerts.propTypes = { navigate: PropTypes.func.isRequired };
 
 const MobileDashboard = ({
   user,
@@ -152,552 +99,204 @@ const MobileDashboard = ({
   recentActivities = [],
   navigate,
 }) => {
-  const [showAllAgenda, setShowAllAgenda] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const role = user?.role || 'student';
+  const name = user?.name?.trim() || 'User';
+  const today = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const shortcuts = useMemo(() => getQuickAccessShortcuts(role).slice(0, 4), [role]);
+  const hasMeetings = todayMeetings.length > 0;
 
-  const userRole = user?.role || 'student';
-  const firstName = user?.name?.trim()?.split(/\s+/)[0] || 'User';
-  const lastName = user?.name?.trim()?.split(/\s+/)[1] || '';
-
-  const quickShortcuts = useMemo(
-    () => getQuickAccessShortcuts(userRole).slice(0, 4),
-    [userRole]
-  );
-
-  const formattedDateLine = useMemo(() => {
-    const now = new Date();
-    const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
-    const day = now.getDate();
-    const month = now.toLocaleDateString('en-US', { month: 'short' });
-    return `${weekday}, ${day} ${month}`;
-  }, []);
-
-  const roleBadge =
-    userRole === 'admin'
-      ? 'Admin'
-      : userRole === 'faculty'
-        ? 'Faculty'
-        : 'Student';
-
-  const greetingLabel = timeOfDay || 'Welcome back';
-
-  // Unified agenda list (today's meetings first, otherwise upcoming deadlines)
-  const agendaItems = useMemo(() => {
-    if (todayMeetings.length > 0) {
-      return todayMeetings.map((m, idx) => ({
-        id: m.id || `m-${idx}`,
-        title: m.title || 'Scheduled Meeting',
-        timePrimary: m.time || 'Today',
-        timeSecondary: m.type ? String(m.type).replace(/_/g, ' ') : 'Meeting',
-        location: m.location || 'Academic Venue',
-        tag: m.participants ? `${m.participants} members` : 'Meeting',
-        badge: 'M',
-        pillTone:
-          'bg-gradient-to-br from-blue-500/12 to-indigo-500/12 text-indigo-700 dark:from-blue-500/20 dark:to-indigo-500/20 dark:text-indigo-200',
-        badgeTone:
-          'bg-blue-50 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300',
-        path: m.id ? `/meetings/${m.id}` : '/meetings',
-      }));
-    }
-    return upcomingDeadlines.map((d, idx) => ({
-      id: d.id || `d-${idx}`,
-      title: d.title || 'Upcoming Milestone',
-      timePrimary: d.due || d.date || 'Soon',
-      timeSecondary:
+  const agenda = hasMeetings
+    ? todayMeetings.map((m, i) => ({
+      id: m.id || `m-${i}`,
+      title: m.title || 'Scheduled meeting',
+      time: m.time || 'Today',
+      note: clean(m.type || 'Meeting'),
+      detail: m.location || 'Academic venue',
+      path: m.id ? `/meetings/${m.id}` : '/meetings',
+    }))
+    : upcomingDeadlines.map((d, i) => ({
+      id: d.id || `d-${i}`,
+      title: d.title || 'Upcoming milestone',
+      time: d.due || d.date || 'Soon',
+      note:
         typeof d.daysLeft === 'number'
-          ? d.daysLeft <= 0
-            ? 'Today'
-            : `${d.daysLeft}d left`
+          ? d.daysLeft <= 0 ? 'Today' : `${d.daysLeft}d left`
           : 'Due',
-      location: d.projectTitle || 'Project Deliverable',
-      tag: d.status
-        ? String(d.status).replace(/_/g, ' ')
-        : d.priority || 'Task',
-      badge: d.status === 'completed' ? '✓' : 'P',
-      pillTone:
-        d.status === 'completed'
-          ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-          : 'bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-      badgeTone:
-        d.status === 'completed'
-          ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300'
-          : 'bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300',
+      detail: [d.projectTitle || 'Project deliverable', clean(d.status || d.priority || '')]
+        .filter(Boolean)
+        .join(', '),
       path: '/timeline',
     }));
-  }, [todayMeetings, upcomingDeadlines]);
 
-  const visibleAgenda = showAllAgenda ? agendaItems : agendaItems.slice(0, 3);
-  const hiddenAgendaCount = Math.max(0, agendaItems.length - 3);
+  const stats = dashboardData.stats || [];
+  const pick = (i, label) => ({
+    label: stats[i]?.title?.replace(/^(Total|My|Active)\s+/i, '') || label,
+    value: stats[i]?.value ?? 0,
+    onClick: stats[i]?.onClick,
+  });
 
-  const avgProgress = useMemo(() => {
-    if (projectProgressData.length > 0) {
-      const total = projectProgressData.reduce(
-        (acc, p) => acc + (Number(p.progress) || 0),
-        0
-      );
-      return `${Math.round(total / projectProgressData.length)}%`;
-    }
-    if (typeof statsData.completionRate === 'number') {
-      return `${Math.round(statsData.completionRate)}%`;
-    }
-    return agendaItems.length > 0 ? `${agendaItems.length} due` : 'Clear';
-  }, [projectProgressData, statsData.completionRate, agendaItems.length]);
-
-  // Embedded hero spotlight summary + 3-column live metrics
-  const spotlight = useMemo(() => {
-    const stats = dashboardData.stats || [];
-    const pick = (i, fallbackLabel, fallbackVal) => ({
-      label:
-        stats[i]?.title?.replace(/^(Total|My|Active)\s+/i, '') || fallbackLabel,
-      value: stats[i]?.value ?? fallbackVal,
-      onClick: stats[i]?.onClick,
-    });
-
-    if (userRole === 'admin') {
-      return {
-        title: 'Administrator Console',
-        subtitle: `${statsData.pendingApprovals ?? 0} pending approvals`,
-        icon: ShieldCheck,
-        path: '/admin-dashboard',
-        metrics: [
-          pick(0, 'Projects', 0),
-          pick(1, 'Students', 0),
-          pick(2, 'Faculty', 0),
-        ],
-      };
-    }
-
-    if (userRole === 'faculty') {
-      return {
-        title: 'Guided Projects Workspace',
-        subtitle: `${statsData.pendingReviews ?? 0} reviews pending`,
-        icon: Users,
-        path: '/projects',
-        metrics: [
-          pick(0, 'Projects', 0),
-          pick(1, 'Students', 0),
-          pick(2, 'Reviews', 0),
-        ],
-      };
-    }
-
-    const formattedStatus = statsData.projectStatus
-      ? String(statsData.projectStatus)
-        .replace(/_/g, ' ')
-        .replace(/\b\w/g, (l) => l.toUpperCase())
-      : 'Pending Allocation';
-
-    return {
-      title: projectProgressData[0]?.name || 'My Academic Project',
-      subtitle: `${user?.department || 'Workspace'} • ${formattedStatus}`,
-      icon: FolderKanban,
+  let summary;
+  if (role === 'admin') {
+    summary = {
+      title: 'Administrator console',
+      subtitle: `${statsData.pendingApprovals ?? 0} pending approvals`,
+      path: '/admin-dashboard',
+      metrics: [pick(0, 'Projects'), pick(1, 'Students'), pick(2, 'Faculty')],
+    };
+  } else if (role === 'faculty') {
+    summary = {
+      title: 'Guided projects',
+      subtitle: `${statsData.pendingReviews ?? 0} reviews pending`,
+      path: '/projects',
+      metrics: [pick(0, 'Projects'), pick(1, 'Students'), pick(2, 'Reviews')],
+    };
+  } else {
+    const status = clean(statsData.projectStatus || 'pending allocation');
+    summary = {
+      title: projectProgressData[0]?.name || 'My academic project',
+      subtitle: [user?.department, status].filter(Boolean).join(', '),
       path: '/projects',
       metrics: [
         { label: 'Projects', value: statsData.myProjects ?? 0 },
-        { label: 'Meetings', value: todayMeetings.length },
+        { label: 'Meetings today', value: todayMeetings.length },
         { label: 'Milestones', value: statsData.myMilestones ?? 0 },
       ],
     };
-  }, [
-    dashboardData.stats,
-    projectProgressData,
-    statsData,
-    todayMeetings.length,
-    user?.department,
-    userRole,
-  ]);
-
-  const SpotlightIcon = spotlight.icon;
-
-  // Smooth interactive micro-tilt & specular glow for the command hero card
-  const tiltX = useMotionValue(0);
-  const tiltY = useMotionValue(0);
-  const glowX = useMotionValue(70);
-  const glowY = useMotionValue(20);
-  const rotateX = useSpring(useTransform(tiltY, [-0.5, 0.5], [6, -6]), {
-    stiffness: 240,
-    damping: 22,
-  });
-  const rotateY = useSpring(useTransform(tiltX, [-0.5, 0.5], [-7, 7]), {
-    stiffness: 240,
-    damping: 22,
-  });
-  const smoothGlowX = useSpring(glowX, { stiffness: 180, damping: 24 });
-  const smoothGlowY = useSpring(glowY, { stiffness: 180, damping: 24 });
-  const heroSheen = useMotionTemplate`radial-gradient(240px circle at ${smoothGlowX}% ${smoothGlowY}%, rgba(125, 211, 252, 0.28), rgba(99, 102, 241, 0.14) 40%, transparent 72%)`;
-
-  const updateHeroTilt = (clientX, clientY, target) => {
-    const rect = target.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const px = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-    const py = Math.min(Math.max((clientY - rect.top) / rect.height, 0), 1);
-    tiltX.set(px - 0.5);
-    tiltY.set(py - 0.5);
-    glowX.set(px * 100);
-    glowY.set(py * 100);
-  };
-
-  const resetHeroTilt = () => {
-    tiltX.set(0);
-    tiltY.set(0);
-    glowX.set(70);
-    glowY.set(20);
-  };
+  }
 
   return (
-    <div className='relative flex w-full max-w-full flex-col space-y-5 overflow-x-clip pb-6 pt-1'>
-      {/* Clean Minimal Neutral Surface Background (mobile only — zero blobs, zero grid lines) */}
-      <div
-        aria-hidden='true'
-        className='pointer-events-none fixed inset-0 z-0 bg-[#F5F6FA] dark:bg-[#0B0F17] md:hidden'
-      />
+    <div className='mdash relative flex w-full flex-col space-y-5 overflow-x-clip pb-6 pt-1'>
+      <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-0 bg-slate-100 dark:bg-slate-950 md:hidden' />
 
-      {/* 1. Signature Frosted-Glass 3D Command Hero Card (Greeting + Role + Embedded 3-KPI Strip) */}
-      <div className='relative z-10 pt-0.5' style={{ perspective: '900px' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 14, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          onPointerMove={(e) =>
-            updateHeroTilt(e.clientX, e.clientY, e.currentTarget)
-          }
-          onPointerLeave={resetHeroTilt}
-          onTouchMove={(e) => {
-            const touch = e.touches[0];
-            if (touch) updateHeroTilt(touch.clientX, touch.clientY, e.currentTarget);
-          }}
-          onTouchEnd={resetHeroTilt}
-          onTouchCancel={resetHeroTilt}
-          style={{
-            rotateX,
-            rotateY,
-            transformStyle: 'preserve-3d',
-            willChange: 'transform',
-            touchAction: 'pan-y',
-          }}
-          className='relative rounded-[28px] border border-white/80 bg-white/60 p-4 text-slate-900 shadow-[0_8px_0_-3px_rgba(147,167,214,0.45),0_28px_44px_-20px_rgba(37,61,140,0.45),inset_0_1px_0_#fff] backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/70 dark:text-white dark:shadow-[0_8px_0_-3px_rgba(30,41,82,0.9),0_28px_44px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]'
+      <div className='relative z-10 flex items-center justify-between gap-3'>
+        <div className='min-w-0'>
+          <div className='text-[13px] text-slate-600 dark:text-slate-400'>{today}</div>
+          <h1 className='mobile-dash-heading truncate font-bold text-slate-900 dark:text-white'>
+            {timeOfDay || 'Welcome back'}, {name.split(/\s+/)[0]}
+          </h1>
+        </div>
+        <button
+          type='button'
+          onClick={handleRefresh}
+          disabled={isLoading}
+          aria-label='Refresh dashboard'
+          className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
         >
-          {/* Colour behind the glass, clipped to the card */}
-          <div
-            aria-hidden='true'
-            className='pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]'
-          >
-            <div className='absolute -right-10 -top-14 h-48 w-48 rounded-full bg-blue-500/35 blur-3xl' />
-            <div className='absolute -left-14 top-16 h-40 w-40 rounded-full bg-cyan-300/40 blur-3xl dark:bg-cyan-500/20' />
-            <div className='absolute -bottom-16 right-6 h-44 w-44 rounded-full bg-indigo-400/35 blur-3xl' />
-            {/* Glass rings */}
-            <div className='absolute -right-16 -top-16 h-52 w-52 rounded-full border border-white/70 dark:border-white/10' />
-            <div className='absolute -right-8 -top-8 h-36 w-36 rounded-full border border-white/70 dark:border-white/10' />
-            <motion.div className='absolute inset-0' style={{ background: heroSheen }} />
-          </div>
-
-          {/* Top bar: role, date, refresh */}
-          <div
-            className='relative z-10 flex items-center justify-between gap-2'
-            style={{ transform: 'translateZ(18px)' }}
-          >
-            <div className='flex min-w-0 items-center gap-2.5'>
-              <span className='inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-white dark:text-slate-900'>
-                <span className='h-1.5 w-1.5 rounded-full bg-emerald-400' />
-                {roleBadge}
-              </span>
-              <span className='truncate text-[11.5px] font-medium text-slate-600 dark:text-slate-300'>
-                {formattedDateLine}
-              </span>
-            </div>
-
-            <motion.button
-              type='button'
-              whileTap={{ scale: 0.86, rotate: -35 }}
-              onClick={handleRefresh}
-              disabled={isLoading}
-              aria-label='Refresh Dashboard'
-              className='no-touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white bg-white/70 text-slate-700 shadow-[0_3px_0_rgba(148,163,184,0.35)] disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-white dark:shadow-none'
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-                aria-hidden='true'
-              />
-            </motion.button>
-          </div>
-
-          {/* Greeting + name */}
-          <div className='relative z-10 mt-4' style={{ transform: 'translateZ(32px)' }}>
-            <p className='text-[12px] font-medium text-slate-600 dark:text-slate-300'>
-              {greetingLabel},
-            </p>
-            <h1 className='mobile-dash-heading mt-0.5 truncate font-extrabold tracking-tight text-slate-900 dark:text-white'>
-              {firstName} {lastName}
-            </h1>
-          </div>
-
-          {/* Minimal flat metric tiles */}
-          <div
-            className='relative z-10 mt-4 grid grid-cols-3 gap-2'
-            style={{ transform: 'translateZ(24px)' }}
-          >
-            {spotlight.metrics.map((m, idx) => (
-              <button
-                key={idx}
-                type='button'
-                onClick={m.onClick || (() => navigate(spotlight.path))}
-                className='no-touch-target flex min-w-0 flex-col items-start rounded-lg border border-slate-200/85 bg-white/80 px-3 py-2.5 text-left transition-colors active:bg-slate-100/80 dark:border-white/10 dark:bg-white/[0.05] dark:active:bg-white/10'
-              >
-                <span className='text-[22px] font-extrabold leading-none tabular-nums text-slate-900 dark:text-white'>
-                  {m.value}
-                </span>
-                <span className='mt-1.5 w-full truncate text-[11px] font-medium capitalize text-slate-600 dark:text-slate-300'>
-                  {String(m.label).toLowerCase()}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Minimal light workspace action */}
-          <div className='relative z-10 mt-3.5' style={{ transform: 'translateZ(28px)' }}>
-            <button
-              type='button'
-              onClick={() => navigate(spotlight.path)}
-              className='flex w-full items-center gap-3 rounded-lg border border-slate-200/90 bg-white/85 p-3 text-left text-slate-900 transition-colors active:bg-slate-50 dark:border-white/12 dark:bg-white/[0.06] dark:text-white dark:active:bg-white/10'
-            >
-              <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300'>
-                <SpotlightIcon className='h-[18px] w-[18px] stroke-[1.75]' aria-hidden='true' />
-              </span>
-              <span className='min-w-0 flex-1'>
-                <span className='block truncate text-[13px] font-semibold text-slate-900 dark:text-white'>
-                  {spotlight.title}
-                </span>
-                <span className='block truncate text-[11px] font-normal text-slate-500 dark:text-slate-400'>
-                  {spotlight.subtitle}
-                </span>
-              </span>
-              <ArrowUpRight className='h-4 w-4 shrink-0 text-slate-400 dark:text-slate-400' aria-hidden='true' />
-            </button>
-          </div>
-        </motion.div>
+          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden='true' />
+        </button>
       </div>
 
-      {/* 2. Quick Access — Flat 2×2 Grid with 4 Distinct Light Pastel Backgrounds */}
-      <section className='relative z-10 space-y-2.5'>
-        <div className='px-1'>
-          <h2 className='text-[12px] font-bold tracking-[0.02em] text-slate-800 dark:text-slate-100'>
-            Quick Access
-          </h2>
-        </div>
-
-        <div className='grid grid-cols-2 gap-2.5'>
-          {quickShortcuts.map((item, idx) => {
-            const Icon = item.icon;
-            const theme = QUICK_CARD_PALETTE[idx % QUICK_CARD_PALETTE.length];
-            return (
-              <motion.button
-                key={item.path}
-                type='button'
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.24,
-                  delay: idx * 0.04,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => navigate(item.path)}
-                className={`no-touch-target flex flex-col items-start gap-3 rounded-lg border p-3.5 text-left transition-colors ${theme.card}`}
-              >
-                <div className='flex w-full items-center justify-between'>
-                  <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-md ${theme.icon}`}
-                  >
-                    <Icon className='h-[18px] w-[18px] stroke-[1.75]' aria-hidden='true' />
-                  </div>
-                  <ChevronRight
-                    className={`h-4 w-4 shrink-0 ${theme.arrow}`}
-                    aria-hidden='true'
-                  />
-                </div>
-                <div className='min-w-0 w-full'>
-                  <p className='truncate text-[13.5px] font-semibold leading-tight text-slate-900 dark:text-white'>
-                    {item.label}
-                  </p>
-                  {item.subtitle && (
-                    <p className='mt-0.5 truncate text-[11px] font-normal text-slate-600 dark:text-slate-300/80'>
-                      {item.subtitle}
-                    </p>
-                  )}
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. Today's Schedule — Sleek Time-Capsule Agenda Card */}
-      <section className='relative z-10 space-y-2.5'>
-        <div className='flex items-center justify-between px-1'>
-          <div className='flex items-center gap-2'>
-            <h2 className='text-[12px] font-bold tracking-[0.02em] text-slate-800 dark:text-slate-100'>
-              Today&apos;s Schedule
-            </h2>
-            <span className='rounded-full bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'>
-              {avgProgress}
-            </span>
-          </div>
-          <button
-            type='button'
-            onClick={() =>
-              navigate(todayMeetings.length > 0 ? '/meetings' : '/timeline')
-            }
-            className='no-touch-target rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 shadow-xs backdrop-blur-md dark:bg-white/10 dark:text-indigo-300'
-          >
-            View all
-          </button>
-        </div>
-
-        <div className='rounded-[24px] bg-white/82 p-3.5 shadow-[0_12px_30px_-16px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/80 backdrop-blur-xl dark:bg-slate-900/75 dark:shadow-[0_12px_30px_-16px_rgba(0,0,0,0.65)] dark:ring-white/10'>
-          <div className='mb-3 flex items-center justify-between gap-2 px-0.5'>
+      {/* The one strong element: project summary */}
+      <div className='relative z-10 overflow-hidden rounded-2xl bg-[#172A53] text-white dark:ring-1 dark:ring-white/10'>
+        <button
+          type='button'
+          onClick={() => navigate(summary.path)}
+          className='flex w-full items-center gap-3 p-4 text-left active:bg-white/10'
+        >
+          <span className='min-w-0 flex-1'>
+            <span className='block truncate text-[17px] font-semibold'>{summary.title}</span>
+            <span className='mt-0.5 block truncate text-[13px] capitalize text-blue-200'>{summary.subtitle}</span>
+          </span>
+          <ChevronRight className='h-5 w-5 shrink-0 text-blue-200' aria-hidden='true' />
+        </button>
+        <div className='grid grid-cols-3 divide-x divide-white/15 border-t border-white/15'>
+          {summary.metrics.map((m) => (
             <button
+              key={m.label}
               type='button'
-              onClick={() => navigate('/meetings/calendar')}
-              className='no-touch-target inline-flex min-w-0 items-center gap-2 rounded-full bg-slate-100/90 px-3 py-1.5 text-left dark:bg-slate-800/80'
+              onClick={m.onClick || (() => navigate(summary.path))}
+              className='min-w-0 px-3 py-3 text-left active:bg-white/10'
             >
-              <CalendarDays
-                className='h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400'
-                aria-hidden='true'
-              />
-              <span className='truncate text-[11.5px] font-bold text-slate-800 dark:text-slate-100'>
-                {formattedDateLine}
-              </span>
-              <ChevronRight
-                className='h-3.5 w-3.5 shrink-0 text-slate-400'
-                aria-hidden='true'
-              />
+              <span className='block text-2xl font-bold tabular-nums'>{m.value}</span>
+              <span className='block truncate text-[12px] text-blue-200'>{m.label}</span>
             </button>
-            <span className='text-[11px] font-semibold text-slate-400 dark:text-slate-500'>
-              {agendaItems.length}{' '}
-              {agendaItems.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
+          ))}
+        </div>
+      </div>
 
-          {agendaItems.length === 0 ? (
-            <div className='flex flex-col items-center justify-center gap-1.5 py-6 text-center'>
-              <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'>
-                <CheckCircleIcon className='h-5.5 w-5.5' aria-hidden='true' />
-              </div>
-              <p className='text-[13.5px] font-bold text-slate-800 dark:text-slate-100'>
-                Clear schedule today
-              </p>
-              <p className='text-[11.5px] text-slate-400 dark:text-slate-500'>
-                No meetings or urgent milestones due.
-              </p>
-            </div>
-          ) : (
-            <div className='space-y-2'>
-              {visibleAgenda.map((item) => (
-                <button
-                  key={item.id}
-                  type='button'
-                  onClick={() => navigate(item.path)}
-                  className='flex w-full items-center gap-3 rounded-2xl bg-slate-50/85 p-2.5 text-left transition-transform active:scale-[0.985] dark:bg-slate-800/55'
-                >
-                  <div
-                    className={`flex w-[70px] shrink-0 flex-col items-center justify-center rounded-xl px-1.5 py-2 text-center ${item.pillTone}`}
-                  >
-                    <span className='w-full truncate font-mono text-[10.5px] font-extrabold leading-tight tabular-nums'>
-                      {item.timePrimary}
-                    </span>
-                    <span className='mt-0.5 w-full truncate text-[9.5px] font-semibold capitalize opacity-80'>
-                      {item.timeSecondary}
-                    </span>
-                  </div>
+      <Section title='Quick access'>
+        <div className='grid grid-cols-2 gap-2'>
+          {shortcuts.map(({ path, label, icon: Icon }) => (
+            <button
+              key={path}
+              type='button'
+              onClick={() => navigate(path)}
+              className={`${SURFACE} flex min-h-14 items-center gap-2.5 p-3 text-left active:bg-slate-50 dark:active:bg-slate-800`}
+            >
+              <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'>
+                <Icon className='h-[18px] w-[18px]' aria-hidden='true' />
+              </span>
+              <span className='line-clamp-2 min-w-0 text-[13px] font-medium leading-tight text-slate-900 dark:text-white'>{label}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
 
-                  <div className='min-w-0 flex-1'>
-                    <p className='truncate text-[13px] font-bold text-slate-900 dark:text-white'>
-                      {item.title}
-                    </p>
-                    <div className='mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400'>
-                      <span className='inline-flex max-w-[130px] items-center gap-1 truncate'>
-                        <MapPin className='h-3 w-3 shrink-0' aria-hidden='true' />
-                        <span className='truncate'>{item.location}</span>
-                      </span>
-                      <span className='inline-flex items-center gap-1 capitalize'>
-                        <Tag className='h-3 w-3 shrink-0' aria-hidden='true' />
-                        {item.tag}
-                      </span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${item.badgeTone}`}
-                  >
-                    {item.badge}
-                  </span>
-                </button>
-              ))}
-
-              {hiddenAgendaCount > 0 && (
-                <button
-                  type='button'
-                  onClick={() => setShowAllAgenda((prev) => !prev)}
-                  className='no-touch-target mt-1 flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[12px] font-bold text-indigo-600 transition-colors active:bg-indigo-50 dark:text-indigo-300 dark:active:bg-indigo-500/10'
-                >
-                  {showAllAgenda ? (
-                    <>
-                      Show Less
-                      <ChevronUp className='h-4 w-4' aria-hidden='true' />
-                    </>
-                  ) : (
-                    <>
-                      Show More ({hiddenAgendaCount})
-                      <ChevronDown className='h-4 w-4' aria-hidden='true' />
-                    </>
-                  )}
-                </button>
-              )}
+      <Section
+        title={hasMeetings ? 'Today’s meetings' : 'Upcoming deadlines'}
+        action='View all'
+        onAction={() => navigate(hasMeetings ? '/meetings' : '/timeline')}
+      >
+        <div className={`${SURFACE} divide-y divide-slate-100 dark:divide-slate-800`}>
+          {!agenda.length && (
+            <div className='flex flex-col items-center gap-2 px-4 py-6 text-center'>
+              <CalendarCheck className='h-6 w-6 text-emerald-600' aria-hidden='true' />
+              <span className='text-[13px] text-slate-600 dark:text-slate-400'>No meetings or deadlines coming up.</span>
             </div>
           )}
+          {(showAll ? agenda : agenda.slice(0, 3)).map((item) => (
+            <button
+              key={item.id}
+              type='button'
+              onClick={() => navigate(item.path)}
+              className='flex w-full items-center gap-3 p-3 text-left active:bg-slate-50 dark:active:bg-slate-800'
+            >
+              <span className='w-[68px] shrink-0 border-r-2 border-blue-600 pr-2'>
+                <span className='block truncate text-[13px] font-semibold tabular-nums text-slate-900 dark:text-white'>{item.time}</span>
+                <span className='block truncate text-[11px] capitalize text-slate-500 dark:text-slate-400'>{item.note}</span>
+              </span>
+              <span className='min-w-0 flex-1'>
+                <span className='block truncate text-[14px] font-medium text-slate-900 dark:text-white'>{item.title}</span>
+                <span className='block truncate text-[12px] text-slate-500 dark:text-slate-400'>{item.detail}</span>
+              </span>
+              <ChevronRight className='h-4 w-4 shrink-0 text-slate-400' aria-hidden='true' />
+            </button>
+          ))}
+          {agenda.length > 3 && (
+            <button
+              type='button'
+              aria-expanded={showAll}
+              onClick={() => setShowAll((v) => !v)}
+              className='w-full py-2 text-[13px] font-medium text-blue-700 dark:text-blue-300'
+            >
+              {showAll ? 'Show less' : `Show ${agenda.length - 3} more`}
+            </button>
+          )}
         </div>
-      </section>
+      </Section>
 
-      {/* 4. Updates & Alerts */}
       <MobileAlerts navigate={navigate} />
 
-      {/* 5. Project Progress */}
-      <section className='relative z-10 space-y-2.5'>
-        <div className='flex items-center justify-between px-1'>
-          <h2 className='text-[12px] font-bold tracking-[0.02em] text-slate-800 dark:text-slate-100'>
-            Project Progress
-          </h2>
-          <button
-            type='button'
-            onClick={() => navigate('/projects')}
-            className='no-touch-target rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 shadow-xs backdrop-blur-md dark:bg-white/10 dark:text-indigo-300'
-          >
-            View all
-          </button>
+      <Section title='Project progress' action='View all' onAction={() => navigate('/projects')}>
+        <div className={`${SURFACE} p-4`}>
+          <ProgressVisualization projects={projectProgressData} userRole={role} />
         </div>
-        <div className='overflow-hidden rounded-[24px] bg-white/82 p-4 shadow-[0_12px_30px_-16px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/80 backdrop-blur-xl dark:bg-slate-900/75 dark:shadow-[0_12px_30px_-16px_rgba(0,0,0,0.65)] dark:ring-white/10'>
-          <ProgressVisualization
-            projects={projectProgressData}
-            userRole={userRole}
-          />
-        </div>
-      </section>
+      </Section>
 
-      {/* 6. System Telemetry (Admin only) */}
-      {userRole === 'admin' && (
+      {role === 'admin' && (
         <div className='relative z-10 w-full overflow-hidden'>
           <SystemMetrics stats={statsData} />
         </div>
       )}
 
-      {/* 7. Recent Activity */}
-      <div className='relative z-10 w-full overflow-hidden rounded-[24px] bg-white/82 shadow-[0_12px_30px_-16px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/80 backdrop-blur-xl dark:bg-slate-900/75 dark:shadow-[0_12px_30px_-16px_rgba(0,0,0,0.65)] dark:ring-white/10'>
-        <RecentActivity activities={recentActivities} userRole={userRole} />
+      <div className={`${SURFACE} relative z-10`}>
+        <RecentActivity activities={recentActivities} userRole={role} />
       </div>
-
-      {/* Subtle Footer Caption */}
-      <p className='relative z-10 pt-1 text-center text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500'>
-        Student Project System
-      </p>
     </div>
   );
 };
