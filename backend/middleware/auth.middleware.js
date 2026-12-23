@@ -1,7 +1,8 @@
 const jwt = require('jsonwebtoken');
+const User = require('../models/user.model');
 const sendResponse = require('../utils/response');
 
-module.exports = function (req, res, next) {
+module.exports = async function (req, res, next) {
   try {
     const JWT_SECRET = process.env.JWT_SECRET;
     if (!JWT_SECRET) {
@@ -42,7 +43,46 @@ module.exports = function (req, res, next) {
 
     const decoded = jwt.verify(token, JWT_SECRET);
 
-    req.user = decoded;
+    // Ensure the user still exists and the session has not been invalidated
+    const activeUser = await User.findById(decoded.id)
+      .select('_id role email name status tokenVersion')
+      .lean();
+
+    if (!activeUser || activeUser.status === 'inactive') {
+      return sendResponse(
+        res,
+        {
+          success: false,
+          message: 'Account no longer exists or session is inactive',
+          data: null,
+          error: 'Unauthorized',
+        },
+        401
+      );
+    }
+
+    const tokenVersion = decoded.tokenVersion ?? 0;
+    const currentVersion = activeUser.tokenVersion ?? 0;
+    if (tokenVersion !== currentVersion) {
+      return sendResponse(
+        res,
+        {
+          success: false,
+          message: 'Session has been invalidated. Please log in again.',
+          data: null,
+          error: 'Unauthorized',
+        },
+        401
+      );
+    }
+
+    req.user = {
+      ...decoded,
+      id: String(activeUser._id),
+      role: activeUser.role,
+      email: activeUser.email,
+      name: activeUser.name,
+    };
 
     next();
   } catch (error) {

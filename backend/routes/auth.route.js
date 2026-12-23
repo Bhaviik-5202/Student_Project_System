@@ -9,6 +9,7 @@ const router = express.Router();
 
 // Controllers and Middlewares
 const authController = require('../controllers/auth.controller');
+const accountDeletionController = require('../controllers/accountDeletion.controller');
 const authMiddleware = require('../middleware/auth.middleware');
 const validateRequest = require('../middleware/validateRequest');
 const upload = require('../utils/upload');
@@ -173,6 +174,99 @@ router.post('/change-password', authMiddleware, authController.changePassword);
  * @access  Private
  */
 router.patch('/settings', authMiddleware, authController.updateSettings);
+
+/**
+ * @route   GET /api/v1/auth/deletion-request
+ * @desc    Get current user's account deletion request status
+ * @access  Private
+ */
+router.get(
+  '/deletion-request',
+  authMiddleware,
+  accountDeletionController.getMyStatus
+);
+
+/**
+ * @route   POST /api/v1/auth/deletion-request
+ * @desc    Submit authenticated permanent account deletion request
+ * @access  Private
+ */
+router.post(
+  '/deletion-request',
+  authMiddleware,
+  [
+    body('password').notEmpty().withMessage('Password is required'),
+    body('confirmationText')
+      .notEmpty()
+      .withMessage('Confirmation text DELETE is required'),
+  ],
+  validateRequest,
+  accountDeletionController.createMyRequest
+);
+
+/**
+ * @route   DELETE /api/v1/auth/deletion-request
+ * @desc    Cancel current user's pending account deletion request
+ * @access  Private
+ */
+router.delete(
+  '/deletion-request',
+  authMiddleware,
+  accountDeletionController.cancelMyRequest
+);
+
+/**
+ * @route   POST /api/v1/auth/deletion-request/public/send-otp
+ * @desc    Send 6-digit OTP to verify identity for public web deletion
+ * @access  Public
+ */
+router.post(
+  '/deletion-request/public/send-otp',
+  [body('email').isEmail().withMessage('Valid email is required')],
+  validateRequest,
+  accountDeletionController.sendPublicOtp
+);
+
+/**
+ * @route   POST /api/v1/auth/deletion-request/public
+ * @desc    Submit account deletion request from public web portal (no login required)
+ * @access  Public
+ */
+router.post(
+  '/deletion-request/public',
+  [
+    body('email').isEmail().withMessage('Valid email is required'),
+    body('confirmationText')
+      .notEmpty()
+      .withMessage('Confirmation text DELETE is required'),
+  ],
+  validateRequest,
+  accountDeletionController.submitPublicRequest
+);
+
+/**
+ * @route   POST /api/v1/auth/deletion-request/public/status
+ * @desc    Check pending deletion request status from public web portal
+ * @access  Public
+ */
+router.post(
+  '/deletion-request/public/status',
+  [body('email').isEmail().withMessage('Valid email is required')],
+  validateRequest,
+  accountDeletionController.checkPublicStatus
+);
+
+/**
+ * @route   POST /api/v1/auth/deletion-request/public/cancel
+ * @desc    Cancel pending deletion request from public web portal
+ * @access  Public
+ */
+router.post(
+  '/deletion-request/public/cancel',
+  [body('email').isEmail().withMessage('Valid email is required')],
+  validateRequest,
+  accountDeletionController.cancelPublicRequest
+);
 
 /**
  * @route   DELETE /api/v1/auth/account

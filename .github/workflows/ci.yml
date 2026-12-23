@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (Lint & Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+  backend:
+    name: Backend (Validate & Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: test
+      MONGO_URI: memory
+      JWT_SECRET: ci-test-jwt-secret-key-2026-not-for-production
+      SUPER_ADMIN_EMAIL: ci-admin@example.com
+      SUPER_ADMIN_PASSWORD: CiTestAdminPassword!2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check entrypoint
+        run: node --check server.js
+
+      # backend/package.json "test" script uses Windows `set NODE_ENV=test&&`.
+      # On Linux runners, NODE_ENV=test is provided via job env and mocha runs directly.
+      - name: Run Mocha test suite
+        run: npx mocha --file tests/setup.js "tests/**/*.test.js" --exit
+
+  mobile:
+    name: Mobile (Typecheck & Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if mobile directory exists
+        id: check
+        working-directory: .
+        run: |
+          if [ -f mobile/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "mobile/ directory is not present in this repo — skipping mobile checks until mobile/ is added."
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+
+      - name: TypeScript typecheck
+        if: steps.check.outputs.exists == 'true'
+        run: npm run typecheck
+
+      - name: Run Jest tests
+        if: steps.check.outputs.exists == 'true'
+        run: npm test -- --ci

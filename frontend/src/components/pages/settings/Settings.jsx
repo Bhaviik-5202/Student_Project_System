@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  AlertTriangle,
   Bell,
   CalendarDays,
   Check,
@@ -24,14 +25,18 @@ import {
   Sliders,
   Smartphone,
   Sun,
+  Trash2,
   Type,
   UserCog,
   Users,
+  X,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import ThemedSelect from '../../ui/ThemedSelect';
 import { useTheme } from '../../../hooks/useTheme';
 import { useAuth } from '../../../hooks/useAuth';
+import authService from '../../../services/authService';
+import { isAdminOrSuperAdmin } from '../../../config/roles';
 import {
   DEFAULT_PREFERENCES,
   loadPreferences,
@@ -138,10 +143,86 @@ const ToggleRow = ({
 const Settings = memo(() => {
   const { themeMode, setThemeMode, THEME_MODES } = useTheme();
   const { user, updateSettings } = useAuth();
+  const isAdmin = isAdminOrSuperAdmin(user);
   const [activeTab, setActiveTab] = useState('general');
   const [loading, setLoading] = useState(false);
 
   const [draftSettings, setDraftSettings] = useState(null);
+  const [deletionStatus, setDeletionStatus] = useState(null);
+  const [deletionLoading, setDeletionLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteAck, setDeleteAck] = useState(false);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const fetchDeletionStatus = useCallback(async () => {
+    if (!user || isAdmin) return;
+    setDeletionLoading(true);
+    const res = await authService.getDeletionRequestStatus();
+    if (res.success && res.data) {
+      setDeletionStatus(res.data);
+    }
+    setDeletionLoading(false);
+  }, [user, isAdmin]);
+
+  useEffect(() => {
+    if (activeTab !== 'account' || !user || isAdmin) return undefined;
+    const timer = setTimeout(() => {
+      void fetchDeletionStatus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [activeTab, fetchDeletionStatus, isAdmin, user]);
+
+  const handleSubmitDeletion = useCallback(async (e) => {
+    e.preventDefault();
+    setDeleteError('');
+    if (!deletePassword) {
+      setDeleteError('Please enter your current password to verify your identity.');
+      return;
+    }
+    if (!deleteAck) {
+      setDeleteError('Please acknowledge that permanent deletion cannot be undone.');
+      return;
+    }
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      setDeleteError('Type DELETE exactly to confirm.');
+      return;
+    }
+    setDeleteSubmitting(true);
+    const res = await authService.submitDeletionRequest({
+      password: deletePassword,
+      confirmationText: deleteConfirmText.trim(),
+      reason: deleteReason.trim(),
+      source: 'in_app',
+    });
+    setDeleteSubmitting(false);
+    if (res.success) {
+      setShowDeleteModal(false);
+      setDeletePassword('');
+      setDeleteConfirmText('');
+      setDeleteReason('');
+      setDeleteAck(false);
+      toast.success('Account deletion request submitted.');
+      await fetchDeletionStatus();
+    } else {
+      setDeleteError(res.message || 'Could not submit deletion request.');
+    }
+  }, [deleteAck, deleteConfirmText, deletePassword, deleteReason, fetchDeletionStatus]);
+
+  const handleCancelDeletion = useCallback(async () => {
+    setDeletionLoading(true);
+    const res = await authService.cancelDeletionRequest();
+    setDeletionLoading(false);
+    if (res.success) {
+      toast.success('Deletion request cancelled. Your account remains active.');
+      await fetchDeletionStatus();
+    } else {
+      toast.error(res.message || 'Could not cancel deletion request.');
+    }
+  }, [fetchDeletionStatus]);
 
   const settings = useMemo(() => {
     const persisted = loadPreferences(user?.settings || {});
@@ -680,7 +761,7 @@ const Settings = memo(() => {
             )}
 
             {activeTab === 'account' && (
-              <div className='space-y-3.5 p-4 sm:p-6'>
+              <div className='space-y-4 p-4 sm:p-6'>
                 <div className='flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40 sm:flex-row sm:items-center'>
                   <div>
                     <h4 className='text-sm font-bold text-slate-900 dark:text-white'>
@@ -698,6 +779,99 @@ const Settings = memo(() => {
                     <Download className='h-4 w-4' aria-hidden='true' />
                     Export Data
                   </button>
+                </div>
+
+                {/* Account Management — Permanent Delete Account */}
+                <div className='rounded-2xl border border-rose-200 bg-rose-50/60 p-4 dark:border-rose-500/30 dark:bg-rose-950/20'>
+                  <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-start'>
+                    <div className='space-y-1'>
+                      <h4 className='flex items-center gap-2 text-sm font-bold text-rose-800 dark:text-rose-200'>
+                        <Trash2 className='h-4 w-4' aria-hidden='true' />
+                        Delete Account
+                      </h4>
+                      <p className='text-xs leading-relaxed text-rose-900/80 dark:text-rose-100/80'>
+                        Permanently remove your account, login credentials, active sessions, profile
+                        records, notifications, and personal drafts. Shared academic records are
+                        anonymized and unlinked. Requests are reviewed by an Admin and{' '}
+                        <strong>auto-completed after {deletionStatus?.graceDays || 7} days</strong>{' '}
+                        if not processed earlier.
+                      </p>
+                    </div>
+
+                    {!isAdmin && !deletionStatus?.pendingRequest && (
+                      <button
+                        type='button'
+                        onClick={() => {
+                          setDeleteError('');
+                          setShowDeleteModal(true);
+                        }}
+                        disabled={deletionLoading}
+                        className='no-touch-target inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-60 sm:w-auto'
+                      >
+                        <Trash2 className='h-4 w-4' aria-hidden='true' />
+                        Delete Account
+                      </button>
+                    )}
+                  </div>
+
+                  {isAdmin && (
+                    <p className='mt-3 rounded-xl border border-rose-200/80 bg-white/70 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-500/25 dark:bg-slate-900/50 dark:text-rose-200'>
+                      Super Admin accounts cannot be deleted through self-service to preserve
+                      system administration continuity.
+                    </p>
+                  )}
+
+                  {!isAdmin && deletionLoading && (
+                    <div className='mt-3 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300'>
+                      <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                      Checking deletion request status...
+                    </div>
+                  )}
+
+                  {!isAdmin && deletionStatus?.pendingRequest && (
+                    <div className='mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-500/40 dark:bg-amber-950/30'>
+                      <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
+                        <div className='space-y-0.5 text-xs text-amber-900 dark:text-amber-100'>
+                          <p className='font-bold'>
+                            Deletion Request Pending Review
+                          </p>
+                          <p>
+                            Requested:{' '}
+                            {new Date(
+                              deletionStatus.pendingRequest.requestedAt
+                            ).toLocaleString()}
+                          </p>
+                          <p className='font-semibold text-rose-700 dark:text-rose-300'>
+                            Scheduled auto-deletion deadline:{' '}
+                            {new Date(
+                              deletionStatus.pendingRequest.scheduledDeletionAt
+                            ).toLocaleString()}
+                          </p>
+                        </div>
+                        <button
+                          type='button'
+                          onClick={handleCancelDeletion}
+                          disabled={deletionLoading}
+                          className='no-touch-target inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                        >
+                          Cancel Request
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isAdmin &&
+                    !deletionStatus?.pendingRequest &&
+                    deletionStatus?.latestRequest?.status === 'cancelled' && (
+                      <p className='mt-3 text-[11.5px] font-medium text-slate-600 dark:text-slate-300'>
+                        Your previous deletion request was cancelled on{' '}
+                        {new Date(
+                          deletionStatus.latestRequest.cancelledAt ||
+                            deletionStatus.latestRequest.updatedAt
+                        ).toLocaleString()}
+                        .
+                      </p>
+                    )}
                 </div>
               </div>
             )}
@@ -740,6 +914,130 @@ const Settings = memo(() => {
           </div>
         </div>
       </div>
+
+      {/* Permanent Account Deletion Modal */}
+      <AnimatePresence>
+        {showDeleteModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className='fixed inset-0 z-[500] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs'
+            role='dialog'
+            aria-modal='true'
+            aria-label='Confirm Permanent Account Deletion'
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              onSubmit={handleSubmitDeletion}
+              className='w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900'
+            >
+              <div className='flex items-start justify-between gap-3'>
+                <div className='flex items-center gap-2.5'>
+                  <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'>
+                    <AlertTriangle className='h-5 w-5' />
+                  </span>
+                  <div>
+                    <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                      Permanently Delete Account
+                    </h3>
+                    <p className='text-[11.5px] text-slate-500 dark:text-slate-400'>
+                      This action cannot be undone after completion.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => setShowDeleteModal(false)}
+                  aria-label='Close modal'
+                  className='no-touch-target rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                >
+                  <X className='h-4 w-4' />
+                </button>
+              </div>
+
+              {deleteError && (
+                <p className='rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300'>
+                  {deleteError}
+                </p>
+              )}
+
+              <div className='space-y-1.5'>
+                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Current Password (Identity Verification)
+                </label>
+                <input
+                  type='password'
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder='Enter your password'
+                  className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                />
+              </div>
+
+              <div className='space-y-1.5'>
+                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Reason (optional)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  placeholder='Optional reason for leaving'
+                  className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                />
+              </div>
+
+              <label className='flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300'>
+                <input
+                  type='checkbox'
+                  checked={deleteAck}
+                  onChange={(e) => setDeleteAck(e.target.checked)}
+                  className='mt-0.5 h-4 w-4 rounded border-slate-300 text-rose-600'
+                />
+                <span>
+                  I understand my account will be queued for Admin review and automatically
+                  deleted within 7 days unless I cancel first.
+                </span>
+              </label>
+
+              <div className='space-y-1.5'>
+                <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Type <span className='font-mono font-bold text-rose-600'>DELETE</span> to confirm
+                </label>
+                <input
+                  type='text'
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder='DELETE'
+                  className='w-full rounded-xl border border-rose-200 bg-rose-50/40 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-rose-500/40 dark:bg-rose-950/20 dark:text-white'
+                />
+              </div>
+
+              <div className='flex items-center justify-end gap-2 pt-1'>
+                <button
+                  type='button'
+                  onClick={() => setShowDeleteModal(false)}
+                  className='no-touch-target rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                >
+                  Cancel
+                </button>
+                <button
+                  type='submit'
+                  disabled={deleteSubmitting}
+                  className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
+                >
+                  {deleteSubmitting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+                  Submit Deletion Request
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 });

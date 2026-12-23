@@ -187,6 +187,9 @@ const SystemStatus = lazy(
 const PrivacyPolicy = lazy(
   () => import('../components/pages/public/PrivacyPolicy')
 );
+const DeleteAccount = lazy(
+  () => import('../components/pages/public/DeleteAccount')
+);
 const TermsAndConditions = lazy(
   () => import('../components/pages/public/TermsAndConditions')
 );
@@ -273,6 +276,7 @@ const AppRoutes = () => {
 
       {/* Public Pages accessible without login requirement */}
       <Route path='/privacy' element={<PrivacyPolicy />} />
+      <Route path='/delete-account' element={<DeleteAccount />} />
       <Route path='/terms' element={<TermsAndConditions />} />
       <Route
         path='/privacy-policy'

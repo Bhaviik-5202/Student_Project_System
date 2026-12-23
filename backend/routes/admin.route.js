@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/admin.controller');
 const userController = require('../controllers/user.controller');
+const accountDeletionController = require('../controllers/accountDeletion.controller');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
 
@@ -69,5 +70,25 @@ router.delete('/backups/:id', adminController.deleteBackup);
  * @access  Private (Admin Only)
  */
 router.post('/batch-operation', adminController.batchOperation);
+
+/**
+ * @route   GET /api/v1/admin/deletion-requests
+ * @desc    List account deletion requests (also processes overdue requests)
+ * @access  Private (Admin Only)
+ */
+router.get(
+  '/deletion-requests',
+  accountDeletionController.listAdminRequests
+);
+
+/**
+ * @route   POST /api/v1/admin/deletion-requests/:id/confirm
+ * @desc    Confirm and permanently delete a user account
+ * @access  Private (Admin Only)
+ */
+router.post(
+  '/deletion-requests/:id/confirm',
+  accountDeletionController.confirmAdminRequest
+);
 
 module.exports = router;

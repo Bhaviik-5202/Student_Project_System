@@ -57,6 +57,34 @@ const adminService = {
       };
     }
   },
+
+  getDeletionRequests: async (params = {}) => {
+    try {
+      return await api.get('/admin/deletion-requests', { params });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to fetch deletion requests',
+        data: { requests: [], pendingCount: 0, graceDays: 7 },
+      };
+    }
+  },
+
+  confirmDeletionRequest: async (requestId, adminNotes = '') => {
+    try {
+      return await api.post(`/admin/deletion-requests/${requestId}/confirm`, {
+        adminNotes,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message ||
+          'Failed to confirm account deletion',
+      };
+    }
+  },
 };
 
 export default adminService;

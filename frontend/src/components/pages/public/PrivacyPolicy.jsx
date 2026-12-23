@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 
@@ -6,7 +7,7 @@ const PrivacyPolicy = () => {
     <div className='sps-public-page space-y-8 animate-fade-in pt-6 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       <PageHeader
         title='Privacy Policy'
-        subtitle='How we collect, protect, and manage academic user data and records.'
+        subtitle='How we collect, protect, retain, and permanently delete academic user data.'
         icon={Shield}
       />
 
@@ -54,14 +55,77 @@ const PrivacyPolicy = () => {
           </p>
         </div>
 
-        <div className='space-y-2'>
+        <div className='space-y-2 border-b border-slate-100 dark:border-slate-800 pb-4'>
           <h2 className='text-lg font-bold text-slate-900 dark:text-white'>
-            4. Data Protection & Security
+            4. Data Protection &amp; Security
           </h2>
           <p>
             All user credentials and sensitive records are protected with
             industry-standard encryption, tokenized authentication, and strict
             Role-Based Access Control (RBAC).
+          </p>
+        </div>
+
+        <div className='space-y-2'>
+          <h2 className='text-lg font-bold text-slate-900 dark:text-white'>
+            5. Permanent Account Deletion &amp; Data Retention
+          </h2>
+          <p>
+            Student and Faculty users can request permanent deletion of their
+            account at any time:
+          </p>
+          <ul className='list-disc list-inside space-y-1 text-slate-600 dark:text-slate-400'>
+            <li>
+              <strong>In-App / Web Dashboard:</strong> Open{' '}
+              <em>Application Settings → Account → Delete Account</em>, verify
+              your password, and type <code>DELETE</code>.
+            </li>
+            <li>
+              <strong>Without Installing the App:</strong> Submit a request at{' '}
+              <Link
+                to='/delete-account'
+                className='font-semibold text-indigo-600 underline dark:text-indigo-400'
+              >
+                /delete-account
+              </Link>{' '}
+              using your password or a 6-digit email verification code.
+            </li>
+            <li>
+              <strong>Processing Timeframe:</strong> An administrator is notified
+              immediately to review and confirm deletion. You may cancel your
+              request while it is pending. If not confirmed sooner, pending
+              requests are{' '}
+              <strong>automatically and permanently deleted after 7 days</strong>.
+            </li>
+            <li>
+              <strong>What Is Permanently Deleted:</strong> Your user account,
+              password hash, active login sessions (immediately invalidated),
+              Student/Staff profile, notifications, personal activity entries,
+              pending OTPs, draft resources, solo meetings, and solo
+              draft/proposed projects.
+            </li>
+            <li>
+              <strong>Retention Exceptions:</strong> Collaborative team projects,
+              active shared academic resources, and institutional reports are
+              retained with your identity unlinked/anonymized so other team
+              members and academic records remain intact. Anonymized security
+              audit entries (using a non-reversible SHA-256 reference instead of
+              plaintext email) are retained for security and compliance.
+            </li>
+            <li>
+              <strong>Administrator Accounts:</strong> Institution Super Admin
+              accounts cannot be deleted through self-service.
+            </li>
+          </ul>
+          <p className='pt-1 text-slate-600 dark:text-slate-400'>
+            For deletion assistance, contact{' '}
+            <a
+              href='mailto:er.bhavik5202@gmail.com'
+              className='font-semibold text-indigo-600 underline dark:text-indigo-400'
+            >
+              er.bhavik5202@gmail.com
+            </a>
+            .
           </p>
         </div>
       </div>

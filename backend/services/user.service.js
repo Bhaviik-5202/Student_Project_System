@@ -160,6 +160,7 @@ exports.login = async ({ email, password }) => {
         role: user.role,
         email: user.email,
         name: user.name,
+        tokenVersion: user.tokenVersion ?? 0,
       },
       JWT_SECRET,
       { expiresIn }

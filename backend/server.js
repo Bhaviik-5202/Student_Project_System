@@ -203,6 +203,22 @@ if (require.main === module) {
         sendEmail.verifyEmailService().catch((err) => {
           logger.warn(`[Email] Background verification notice: ${err.message}`);
         });
+
+        // Process overdue permanent account deletion requests on startup and every 15 minutes
+        const accountDeletionService = require('./services/accountDeletion.service');
+        accountDeletionService.processExpiredDeletionRequests().catch((err) => {
+          logger.warn(`[Account Deletion] Startup check notice: ${err.message}`);
+        });
+        if (process.env.NODE_ENV !== 'test') {
+          const deletionTimer = setInterval(() => {
+            accountDeletionService.processExpiredDeletionRequests().catch((err) => {
+              logger.warn(`[Account Deletion] Scheduled check notice: ${err.message}`);
+            });
+          }, 15 * 60 * 1000);
+          if (typeof deletionTimer.unref === 'function') {
+            deletionTimer.unref();
+          }
+        }
       });
 
       /* Graceful Shutdown */

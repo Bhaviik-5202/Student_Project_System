@@ -374,7 +374,108 @@ function getVerificationEmail(
   return getBaseEmailTemplate({ title, preheader, contentHtml });
 }
 
+/**
+ * Returns the HTML for an Account Deletion OTP verification email
+ */
+function getAccountDeletionOtpEmail(userName, otp) {
+  const title = 'Verify Account Deletion Request';
+  const preheader =
+    'Use this 6-digit verification code to confirm your account deletion request.';
+
+  const contentHtml = `
+    <p class="text-title" style="margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: #0f172a;">
+      Hello ${userName},
+    </p>
+    <p class="text-body" style="margin: 0 0 24px 0; font-size: 15px; color: #475569; line-height: 1.6;">
+      We received a request to permanently delete your Student Project System account via the web portal. Enter this verification code to confirm your identity:
+    </p>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 32px 0;">
+      <tr>
+        <td align="center">
+          <table class="code-container" cellpadding="0" cellspacing="0" border="0" style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 14px; width: 260px;">
+            <tr>
+              <td align="center" style="padding: 18px; font-family: monospace;">
+                <span style="font-size: 34px; font-weight: 700; letter-spacing: 6px; color: #b91c1c; display: block;">
+                  ${otp}
+                </span>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px; background-color: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 4px 8px 8px 4px;">
+      <tr>
+        <td style="padding: 14px 18px;">
+          <p style="margin: 0; font-size: 13px; color: #92400e; line-height: 1.5;">
+            This code expires in <strong>10 minutes</strong>. If you did not request account deletion, ignore this email and consider changing your password.
+          </p>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  return getBaseEmailTemplate({ title, preheader, contentHtml });
+}
+
+/**
+ * Returns the HTML confirming a deletion request is queued
+ */
+function getAccountDeletionRequestEmail(userName, scheduledDate, graceDays) {
+  const title = 'Account Deletion Scheduled';
+  const preheader = `Your permanent account deletion request has been received (completes by ${scheduledDate}).`;
+
+  const contentHtml = `
+    <p class="text-title" style="margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: #0f172a;">
+      Hello ${userName},
+    </p>
+    <p class="text-body" style="margin: 0 0 20px 0; font-size: 15px; color: #475569; line-height: 1.6;">
+      Your request to permanently delete your Student Project System account has been recorded and sent to an administrator for review.
+    </p>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px; background-color: #fef2f2; border-left: 4px solid #dc2626; border-radius: 4px 8px 8px 4px;">
+      <tr>
+        <td style="padding: 16px 20px;">
+          <p style="margin: 0; font-size: 13.5px; color: #991b1b; line-height: 1.6;">
+            <strong>Processing deadline:</strong> ${scheduledDate} (within ${graceDays} days).<br />
+            If an administrator does not process your request sooner, your account and personal data will be <strong>permanently deleted automatically</strong> on this date.
+          </p>
+        </td>
+      </tr>
+    </table>
+    <p class="text-body" style="margin: 0 0 12px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+      Changed your mind? Sign in and visit <strong>Application Settings → Account Management</strong> (or use the public web deletion page) to cancel your request before permanent deletion completes.
+    </p>
+  `;
+
+  return getBaseEmailTemplate({ title, preheader, contentHtml });
+}
+
+/**
+ * Returns the HTML confirming permanent account deletion is complete
+ */
+function getAccountDeletedEmail(userName, modeLabel) {
+  const title = 'Account Permanently Deleted';
+  const preheader = 'Your Student Project System account has been permanently deleted.';
+
+  const contentHtml = `
+    <p class="text-title" style="margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: #0f172a;">
+      Hello ${userName},
+    </p>
+    <p class="text-body" style="margin: 0 0 20px 0; font-size: 15px; color: #475569; line-height: 1.6;">
+      Your Student Project System account and personal profile records have been <strong>permanently deleted</strong> (${modeLabel}). All active login sessions have been invalidated and you can no longer sign in with this account.
+    </p>
+    <p class="text-body" style="margin: 0; font-size: 13.5px; color: #64748b; line-height: 1.6;">
+      Only anonymized security audit references and shared institutional academic artifacts (with your identity unlinked) are retained as described in our Privacy Policy.
+    </p>
+  `;
+
+  return getBaseEmailTemplate({ title, preheader, contentHtml });
+}
+
 module.exports = {
   getPasswordResetEmail,
   getVerificationEmail,
+  getAccountDeletionOtpEmail,
+  getAccountDeletionRequestEmail,
+  getAccountDeletedEmail,
 };

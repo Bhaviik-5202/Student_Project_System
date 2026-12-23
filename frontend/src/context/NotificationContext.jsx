@@ -28,6 +28,7 @@ const PUBLIC_OR_AUTH_ROUTES = [
   '/docs',
   '/status',
   '/privacy',
+  '/delete-account',
   '/terms',
   '/terms-and-conditions',
   '/feedback',
@@ -53,6 +54,7 @@ export const NotificationProvider = ({ children }) => {
   const location = useLocation();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [latestDeletionAlert, setLatestDeletionAlert] = useState(null);
   const isInitial = useRef(true);
   const currentUserId = useRef(null);
 
@@ -113,19 +115,27 @@ export const NotificationProvider = ({ children }) => {
           notifs.forEach((n) => {
             const notifId = (n._id || n.id)?.toString();
             if (!n.read && notifId && !prevIds.has(notifId)) {
-              toast(
-                (t) => (
-                  <div className='flex items-start gap-2.5'>
-                    <div className='flex-1 text-xs font-semibold text-slate-800 dark:text-white'>
-                      {n.message}
-                    </div>
-                  </div>
-                ),
-                {
-                  duration: 4000,
+              if (n.metadata?.type === 'account_deletion_request') {
+                setLatestDeletionAlert(n);
+                toast.error(n.message, {
+                  duration: 8000,
                   position: 'top-right',
-                }
-              );
+                });
+              } else {
+                toast(
+                  () => (
+                    <div className='flex items-start gap-2.5'>
+                      <div className='flex-1 text-xs font-semibold text-slate-800 dark:text-white'>
+                        {n.message}
+                      </div>
+                    </div>
+                  ),
+                  {
+                    duration: 4000,
+                    position: 'top-right',
+                  }
+                );
+              }
             }
           });
         }
@@ -219,6 +229,8 @@ export const NotificationProvider = ({ children }) => {
         deleteNotification,
         clearAll,
         clearNotificationsState,
+        latestDeletionAlert,
+        dismissDeletionAlert: () => setLatestDeletionAlert(null),
       }}
     >
       {children}

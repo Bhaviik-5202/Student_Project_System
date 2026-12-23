@@ -635,57 +635,28 @@ exports.updateSettings = async (req, res) => {
  */
 exports.deleteAccount = async (req, res) => {
   try {
-    const superAdminEmail = (
-      process.env.SUPER_ADMIN_EMAIL ||
-      process.env.ADMIN_EMAIL ||
-      'er.bhavik5202@gmail.com'
-    )
-      .toLowerCase()
-      .trim();
+    const accountDeletionService = require('../services/accountDeletion.service');
+    const result = await accountDeletionService.executePermanentDeletion({
+      userId: req.user.id,
+      processedBy: req.user.id,
+      processingMode: 'admin_confirmed',
+      ip: req.ip || '127.0.0.1',
+    });
 
-    // Protect Super Admin from self-deletion
-    const userResult = await userService.getById(req.user.id);
-    if (
-      userResult.data &&
-      (userResult.data.role === 'admin' ||
-        userResult.data.email.toLowerCase().trim() === superAdminEmail)
-    ) {
-      return sendResponse(
-        res,
-        {
-          success: false,
-          message: 'Super Admin account cannot be deleted',
-        },
-        403
-      );
-    }
-
-    const result = await userService.remove(req.user.id);
-
-    if (!result.error) {
-      await auditLogService.create({
-        action: 'Account Deletion',
-        user: req.user.id,
-        details: `User deleted their own account: ${userResult.data.email}`,
-        status: 'Success',
-        ip: req.ip || '127.0.0.1',
-      });
-    }
-
-    sendResponse(
+    return sendResponse(
       res,
       {
         success: !result.error,
         message: result.error
-          ? 'Failed to delete account'
+          ? result.message || 'Failed to delete account'
           : 'Account deleted successfully',
         data: null,
         error: result.error || null,
       },
-      result.error ? 400 : 200
+      result.statusCode || (result.error ? 400 : 200)
     );
   } catch (error) {
-    sendResponse(
+    return sendResponse(
       res,
       {
         success: false,
@@ -864,6 +835,7 @@ exports.verifyOtp = async (req, res) => {
       role: newUser.role,
       email: newUser.email,
       name: newUser.name,
+      tokenVersion: newUser.tokenVersion ?? 0,
     };
     const token = jwt.sign(tokenPayload, process.env.JWT_SECRET || 'secret', {
       expiresIn: process.env.TOKEN_EXPIRES_IN || '1d',

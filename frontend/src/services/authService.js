@@ -388,7 +388,7 @@ const authService = {
   },
 
   /**
-   * Delete current user account
+   * Delete current user account (legacy immediate endpoint)
    * @returns {Promise<Object>} Delete response
    */
   deleteAccount: async () => {
@@ -402,6 +402,143 @@ const authService = {
       return {
         success: false,
         message: error.response?.data?.message || 'Account deletion failed',
+      };
+    }
+  },
+
+  /**
+   * Get current user's account deletion request status
+   */
+  getDeletionRequestStatus: async () => {
+    try {
+      return await api.get('/auth/deletion-request');
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to load deletion status',
+      };
+    }
+  },
+
+  /**
+   * Submit authenticated permanent account deletion request
+   */
+  submitDeletionRequest: async ({
+    password,
+    confirmationText,
+    reason,
+    source = 'in_app',
+  }) => {
+    try {
+      return await api.post('/auth/deletion-request', {
+        password,
+        confirmationText,
+        reason,
+        source,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to submit deletion request',
+        data: error.response?.data?.data || null,
+      };
+    }
+  },
+
+  /**
+   * Cancel current user's pending account deletion request
+   */
+  cancelDeletionRequest: async () => {
+    try {
+      return await api.delete('/auth/deletion-request');
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to cancel deletion request',
+      };
+    }
+  },
+
+  /**
+   * Public web deletion: send 6-digit email OTP (no login required)
+   */
+  sendPublicDeletionOtp: async (email) => {
+    try {
+      return await api.post('/auth/deletion-request/public/send-otp', { email });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to send verification code',
+      };
+    }
+  },
+
+  /**
+   * Public web deletion: submit request with email + password or OTP
+   */
+  submitPublicDeletionRequest: async ({
+    email,
+    password,
+    otp,
+    confirmationText,
+    reason,
+  }) => {
+    try {
+      return await api.post('/auth/deletion-request/public', {
+        email,
+        password,
+        otp,
+        confirmationText,
+        reason,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to submit deletion request',
+        data: error.response?.data?.data || null,
+      };
+    }
+  },
+
+  /**
+   * Public web deletion: check status with email + password or OTP
+   */
+  checkPublicDeletionStatus: async ({ email, password, otp }) => {
+    try {
+      return await api.post('/auth/deletion-request/public/status', {
+        email,
+        password,
+        otp,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to check deletion status',
+      };
+    }
+  },
+
+  /**
+   * Public web deletion: cancel pending request with email + password or OTP
+   */
+  cancelPublicDeletionRequest: async ({ email, password, otp }) => {
+    try {
+      return await api.post('/auth/deletion-request/public/cancel', {
+        email,
+        password,
+        otp,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Failed to cancel deletion request',
       };
     }
   },

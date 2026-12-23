@@ -121,6 +121,10 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     settings: {
       language: { type: String, default: 'English' },
       timezone: { type: String, default: 'UTC-05:00' },
