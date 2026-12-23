@@ -30,8 +30,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           compileSdkVersion: 37,
           targetSdkVersion: 36,
           minSdkVersion: 24,
+          usesCleartextTraffic: false,
           enableProguardInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
+          extraProguardRules:
+            '-keep class com.swmansion.reanimated.** { *; }\n-keep class com.facebook.react.turbomodule.** { *; }',
         },
       },
     ],
@@ -41,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: 'SPS Academic',
     slug: 'sps-academic',
+    owner: 'erbhaviiks-team',
     version: '1.0.0',
     orientation: 'portrait',
     scheme: 'spsacademic',
@@ -93,7 +97,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins,
     extra: {
       eas: {
-        projectId: '2a3b8bdd-d82e-4e63-a5fc-14d7e3d7002b',
+        projectId: 'fb65e6ca-9f26-4c3b-b513-50b08d940154',
       },
       apiBaseUrl:
         process.env.EXPO_PUBLIC_API_URL ||
