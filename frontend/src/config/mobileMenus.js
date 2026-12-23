@@ -551,8 +551,18 @@ export const MOBILE_MENU_SECTIONS = [
   },
 ];
 
+function normalizeMenuRole(role = 'student') {
+  const normalized = String(role || 'student')
+    .toLowerCase()
+    .trim();
+  if (normalized === 'super_admin' || normalized === 'superadmin') {
+    return 'admin';
+  }
+  return normalized || 'student';
+}
+
 export function getMobileMenuSections(role = 'student') {
-  const safeRole = role || 'student';
+  const safeRole = normalizeMenuRole(role);
   return MOBILE_MENU_SECTIONS.map((section) => ({
     ...section,
     items: section.items.filter((item) => item.roles.includes(safeRole)),
@@ -560,7 +570,8 @@ export function getMobileMenuSections(role = 'student') {
 }
 
 export function getQuickAccessShortcuts(role = 'student') {
-  if (role === 'admin') {
+  const safeRole = normalizeMenuRole(role);
+  if (safeRole === 'admin') {
     return [
       {
         label: 'Projects',
@@ -592,7 +603,7 @@ export function getQuickAccessShortcuts(role = 'student') {
       },
     ];
   }
-  if (role === 'faculty') {
+  if (safeRole === 'faculty') {
     return [
       {
         label: 'Projects',
