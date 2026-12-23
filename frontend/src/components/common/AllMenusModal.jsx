@@ -180,55 +180,51 @@ const AllMenusModal = memo(() => {
             }}
             className='relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F6F7F9] dark:bg-slate-950'
           >
-            {/* Minimal Sticky Top Bar */}
-            <div
-              className='shrink-0 border-b border-slate-200/75 bg-white px-4 pb-3.5 dark:border-slate-800/90 dark:bg-slate-950'
-              style={{
-                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-              }}
-            >
-              <div className='flex items-center justify-between gap-3'>
-                <div className='flex min-w-0 items-center gap-1.5'>
+            {/* Compact Sticky Top Bar (no duplicate safe-area-inset-top) */}
+            <div className='shrink-0 border-b border-slate-200/80 bg-white px-4 pt-2.5 pb-3 dark:border-slate-800 dark:bg-slate-950'>
+              <div className='flex items-center justify-between gap-2.5'>
+                <div className='flex min-w-0 items-center gap-1'>
                   <button
                     type='button'
                     onClick={closeAllMenus}
                     aria-label='Back to home'
-                    className='no-touch-target -ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white'
+                    className='no-touch-target -ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white'
                   >
-                    <ArrowLeft className='h-[22px] w-[22px] stroke-[1.5]' />
+                    <ArrowLeft className='h-5 w-5 stroke-[1.5]' />
                   </button>
-                  <h2 className='truncate text-[20px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white'>
+                  <h2 className='truncate text-[18px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white'>
                     All Menus
                   </h2>
                 </div>
 
-                <span className='inline-flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'>
+                <span className='inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'>
+                  <span className='h-1.5 w-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400' />
                   {roleBadgeLabel}
                 </span>
               </div>
 
               {/* Single Clean Flat Search Container */}
-              <div className='mt-3 flex h-11 items-center gap-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 transition-colors focus-within:border-indigo-400 focus-within:bg-white dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-indigo-500'>
+              <div className='mt-2.5 flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 transition-colors focus-within:border-indigo-400 focus-within:bg-white dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-indigo-500'>
                 <Search
-                  className='h-[18px] w-[18px] shrink-0 stroke-[1.6] text-slate-400 dark:text-slate-500'
+                  className='h-4 w-4 shrink-0 stroke-[1.6] text-slate-400 dark:text-slate-500'
                   aria-hidden='true'
                 />
                 <input
                   type='search'
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`Search ${totalCount} menus`}
+                  placeholder={`Search ${totalCount} menus…`}
                   aria-label={`Search ${totalCount} menus`}
-                  className='all-menus-search flex-1 text-[14px] font-normal text-slate-900 placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500'
+                  className='all-menus-search flex-1 text-[13.5px] font-normal text-slate-900 placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500'
                 />
                 {searchQuery && (
                   <button
                     type='button'
                     onClick={() => setSearchQuery('')}
                     aria-label='Clear search'
-                    className='no-touch-target flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                    className='no-touch-target flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
                   >
-                    <X className='h-4 w-4 stroke-[1.75]' />
+                    <X className='h-3.5 w-3.5 stroke-[1.75]' />
                   </button>
                 )}
               </div>
@@ -237,41 +233,46 @@ const AllMenusModal = memo(() => {
             {/* Scrollable Clean Square-Grid Sections */}
             <div
               ref={scrollContainerRef}
-              className='no-scrollbar flex-1 overflow-y-auto px-4 pt-5'
+              className='no-scrollbar flex-1 overflow-y-auto px-3.5 pt-3.5'
               style={{
-                paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
+                paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)',
               }}
             >
               {!hasResults ? (
-                <div className='flex flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-white px-6 py-12 text-center dark:border-slate-800 dark:bg-slate-900'>
+                <div className='flex flex-col items-center justify-center rounded-lg border border-slate-200/80 bg-white px-6 py-10 text-center dark:border-slate-800 dark:bg-slate-900'>
                   <SearchX
-                    className='mb-3 h-8 w-8 stroke-[1.5] text-slate-400 dark:text-slate-500'
+                    className='mb-3 h-7 w-7 stroke-[1.5] text-slate-400 dark:text-slate-500'
                     aria-hidden='true'
                   />
-                  <p className='text-[15px] font-semibold text-slate-900 dark:text-white'>
+                  <p className='text-[14.5px] font-semibold text-slate-900 dark:text-white'>
                     No menus found
                   </p>
-                  <p className='mt-1 text-[13px] text-slate-500 dark:text-slate-400'>
+                  <p className='mt-1 text-[12.5px] text-slate-500 dark:text-slate-400'>
                     Nothing matches &ldquo;{searchQuery.trim()}&rdquo;. Try
                     another keyword.
                   </p>
                   <button
                     type='button'
                     onClick={() => setSearchQuery('')}
-                    className='no-touch-target mt-4 inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-4 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    className='no-touch-target mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-4 text-[12.5px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   >
                     Clear search
                   </button>
                 </div>
               ) : (
-                <div className='space-y-6'>
+                <div className='space-y-5'>
                   {filteredSections.map((section) => (
-                    <section key={section.id} className='space-y-2.5'>
-                      <h3 className='px-0.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400'>
-                        {section.title}
-                      </h3>
+                    <section key={section.id} className='space-y-2'>
+                      <div className='flex items-center justify-between px-0.5'>
+                        <h3 className='text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400'>
+                          {section.title}
+                        </h3>
+                        <span className='text-[10.5px] font-medium tabular-nums text-slate-400 dark:text-slate-500'>
+                          {section.items.length}
+                        </span>
+                      </div>
 
-                      <div className='grid grid-cols-3 gap-2.5'>
+                      <div className='grid grid-cols-3 gap-2'>
                         {section.items.map((item) => {
                           const Icon = item.icon;
                           const iconColor =
@@ -288,14 +289,20 @@ const AllMenusModal = memo(() => {
                               type='button'
                               onClick={() => handleSelect(item.path)}
                               aria-current={isActive ? 'page' : undefined}
-                              className={`flex aspect-square min-h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border p-2.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                              className={`relative flex aspect-square min-h-[96px] w-full flex-col items-center justify-center gap-2 rounded-lg border px-2 py-2.5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
                                 isActive
-                                  ? 'border-indigo-500/45 bg-indigo-50/75 dark:border-indigo-400/45 dark:bg-indigo-500/12'
-                                  : 'border-slate-200/80 bg-white active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800/80'
+                                  ? 'border-indigo-500/50 bg-indigo-50/75 dark:border-indigo-400/50 dark:bg-indigo-500/12'
+                                  : 'border-slate-200/85 bg-white active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800/80'
                               }`}
                             >
+                              {isActive && (
+                                <span
+                                  aria-hidden='true'
+                                  className='absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400'
+                                />
+                              )}
                               <Icon
-                                className={`h-7 w-7 shrink-0 stroke-[1.5] ${
+                                className={`h-6 w-6 shrink-0 stroke-[1.5] ${
                                   isActive
                                     ? 'text-indigo-600 dark:text-indigo-400'
                                     : iconColor
@@ -303,7 +310,7 @@ const AllMenusModal = memo(() => {
                                 aria-hidden='true'
                               />
                               <span
-                                className={`line-clamp-2 w-full text-[12px] leading-[1.28] ${
+                                className={`line-clamp-2 w-full text-[11.5px] leading-[1.28] ${
                                   isActive
                                     ? 'font-semibold text-indigo-700 dark:text-indigo-300'
                                     : 'font-medium text-slate-700 dark:text-slate-200'
@@ -321,16 +328,16 @@ const AllMenusModal = memo(() => {
               )}
 
               {/* Clean Minimal Sign Out Action */}
-              <div className='mt-7 border-t border-slate-200/80 pt-5 dark:border-slate-800'>
+              <div className='mt-6 border-t border-slate-200/80 pt-4 dark:border-slate-800'>
                 <button
                   type='button'
                   onClick={handleLogout}
-                  className='flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200/80 bg-white text-[13.5px] font-medium text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-50 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/30'
+                  className='flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-rose-200/80 bg-white text-[13px] font-medium text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-50 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/30'
                 >
-                  <LogOut className='h-[17px] w-[17px] stroke-[1.6]' />
+                  <LogOut className='h-4 w-4 stroke-[1.6]' />
                   Sign Out
                 </button>
-                <p className='mt-3.5 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500'>
+                <p className='mt-3 text-center text-[10.5px] font-medium text-slate-400 dark:text-slate-500'>
                   Student Project System • {roleBadgeLabel}
                 </p>
               </div>
