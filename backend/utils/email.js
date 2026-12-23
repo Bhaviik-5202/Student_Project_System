@@ -85,8 +85,45 @@ async function verifyEmailService() {
 
   // 1. Check Brevo HTTPS API if key exists (Preferred for Cloud Hosts like Render)
   if (brevoApiKey) {
-    logger.info('[Email Service] Brevo HTTPS REST API ready (Port 443)');
-    return true;
+    if (brevoApiKey.startsWith('xsmtpsib-')) {
+      logger.warn(
+        '[Email Service] BREVO_API_KEY starts with "xsmtpsib-" (SMTP key, not REST API key). Generate a v3 key starting with "xkeysib-" in Brevo → SMTP & API → API Keys.'
+      );
+    } else {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch('https://api.brevo.com/v3/account', {
+          method: 'GET',
+          headers: {
+            'api-key': brevoApiKey,
+            Accept: 'application/json',
+          },
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          logger.info('[Email Service] Brevo HTTPS REST API verified (Port 443)');
+          return true;
+        }
+        const data = await res.json().catch(() => ({}));
+        const msg = data.message || `HTTP ${res.status}`;
+        if (msg.toLowerCase().includes('unrecognised ip')) {
+          logger.warn(
+            `[Email Service] Brevo rejected this IP address: ${msg} — Disable IP restriction or authorize your IP at https://app.brevo.com/security/authorised_ips`
+          );
+        } else {
+          logger.warn(
+            `[Email Service] Brevo API key verification failed (${res.status}): ${msg}`
+          );
+        }
+      } catch (err) {
+        logger.warn(
+          `[Email Service] Brevo HTTPS REST API configured, but startup check failed: ${err.message}`
+        );
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
   }
 
   // 2. Check Resend HTTPS API if key exists
@@ -247,14 +284,7 @@ async function sendViaResend({
       `[Email Service] Resend Notice (Recipient: ${to}): ${errorMsg}`
     );
 
-    if (process.env.NODE_ENV !== 'production') {
-      return {
-        messageId: 'resend-sandbox-simulated-id',
-        sandboxRestricted: true,
-        notice: errorMsg,
-      };
-    }
-
+    // Fall through to the next transport (e.g., Gmail SMTP) instead of stopping early
     throw new Error(`Resend API Error (${response.status}): ${errorMsg}`);
   }
 
@@ -288,7 +318,7 @@ async function sendViaSmtp({ to, subject, text, html, formattedFrom }) {
 
 /**
  * Main function to dispatch an email.
- * Cascades through Nodemailer SMTP -> Brevo HTTPS API -> Resend HTTPS API -> Dev Fallback.
+ * Cascades through Brevo HTTPS API -> Resend HTTPS API -> Nodemailer SMTP -> Dev Fallback.
  */
 async function sendEmail({ to, subject, text, html }) {
   if (!to || !subject) {
@@ -330,19 +360,31 @@ async function sendEmail({ to, subject, text, html }) {
 
   // ── 1. Brevo HTTPS REST API (Port 443 - Unblocked on Render/Cloud hosts) ──
   if (brevoApiKey) {
-    try {
-      return await sendViaBrevo({
-        to,
-        subject,
-        text,
-        html,
-        fromName,
-        fromEmail,
-        brevoApiKey,
-      });
-    } catch (brevoErr) {
-      logger.warn(`[Email Service] Brevo API notice: ${brevoErr.message}`);
-      errors.push(`Brevo: ${brevoErr.message}`);
+    if (brevoApiKey.startsWith('xsmtpsib-')) {
+      logger.warn(
+        '[Email Service] BREVO_API_KEY starts with "xsmtpsib-" (an SMTP key, not a REST API key). Generate a v3 API key starting with "xkeysib-" in Brevo → SMTP & API → API Keys.'
+      );
+      errors.push('Brevo: SMTP key provided instead of REST API key (xkeysib-)');
+    } else {
+      try {
+        return await sendViaBrevo({
+          to,
+          subject,
+          text,
+          html,
+          fromName,
+          fromEmail,
+          brevoApiKey,
+        });
+      } catch (brevoErr) {
+        const ipHint = brevoErr.message.toLowerCase().includes('unrecognised ip')
+          ? ' (Authorize this IP or disable IP restriction at https://app.brevo.com/security/authorised_ips)'
+          : '';
+        logger.warn(
+          `[Email Service] Brevo API notice: ${brevoErr.message}${ipHint}`
+        );
+        errors.push(`Brevo: ${brevoErr.message}`);
+      }
     }
   }
 
