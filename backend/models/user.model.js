@@ -83,17 +83,12 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '2024-25',
     },
-    rollNumber: {
+    enrollmentNumber: {
       type: String,
       unique: true,
       sparse: true,
       trim: true,
       uppercase: true,
-    },
-    enrollmentNumber: {
-      type: String,
-      trim: true,
-      default: '',
     },
     facultyId: {
       type: String,

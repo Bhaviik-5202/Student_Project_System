@@ -422,12 +422,29 @@ const authService = {
   },
 
   /**
+   * Verify current password securely against backend
+   */
+  verifyPassword: async (password) => {
+    try {
+      return await api.post('/auth/verify-password', { password });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || 'Current password is incorrect',
+        data: { valid: false },
+      };
+    }
+  },
+
+  /**
    * Submit authenticated permanent account deletion request
    */
   submitDeletionRequest: async ({
     password,
     confirmationText,
     reason,
+    reasonCategory,
     source = 'in_app',
   }) => {
     try {
@@ -435,6 +452,7 @@ const authService = {
         password,
         confirmationText,
         reason,
+        reasonCategory,
         source,
       });
     } catch (error) {

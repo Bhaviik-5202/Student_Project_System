@@ -11,6 +11,7 @@ import { authService, RegisterPayload } from '../services/authService';
 import { registerUnauthorizedHandler } from '../services/api';
 import { isJwtExpired, secureStorage } from '../utils/secureStorage';
 import { getErrorMessage, NormalizedApiError } from '../utils/errorHandler';
+import { normalizeUserByRole } from '../utils/formatters';
 import { User, UserRole, UserSettings } from '../types';
 import { SESSION_CONFIG } from '../config/env';
 import { ExitConfirmModal } from '../components/animations';
@@ -114,15 +115,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      setUser(storedUser);
+      setUser(normalizeUserByRole(storedUser));
 
       // Sync latest profile & role in background
       authService
         .getProfile()
         .then(async (res) => {
           if (res.success && res.data) {
-            setUser(res.data);
-            await secureStorage.saveUser(res.data);
+            const normalized = normalizeUserByRole(res.data);
+            setUser(normalized);
+            await secureStorage.saveUser(normalized);
           }
         })
         .catch(() => {
@@ -158,9 +160,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSessionMessage(null);
       const res = await authService.login({ email: email.trim(), password });
       if (res.success && res.data?.token && res.data?.user) {
-        await secureStorage.saveAuthSession(res.data.token, res.data.user);
-        setUser(res.data.user);
-        return { success: true, user: res.data.user };
+        const normalized = normalizeUserByRole(res.data.user);
+        await secureStorage.saveAuthSession(res.data.token, normalized);
+        setUser(normalized);
+        return { success: true, user: normalized };
       }
       return {
         success: false,
@@ -196,9 +199,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await authService.verifyOTP(email.trim(), otp.trim());
       if (res.success && res.data?.token && res.data?.user) {
-        await secureStorage.saveAuthSession(res.data.token, res.data.user);
-        setUser(res.data.user);
-        return { success: true, user: res.data.user };
+        const normalized = normalizeUserByRole(res.data.user);
+        await secureStorage.saveAuthSession(res.data.token, normalized);
+        setUser(normalized);
+        return { success: true, user: normalized };
       }
       return { success: false, message: res.message || 'OTP verification failed.' };
     } catch (error) {
@@ -213,9 +217,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await authService.getProfile();
       if (res.success && res.data) {
-        setUser(res.data);
-        await secureStorage.saveUser(res.data);
-        return res.data;
+        const normalized = normalizeUserByRole(res.data);
+        setUser(normalized);
+        await secureStorage.saveUser(normalized);
+        return normalized;
       }
       return null;
     } catch {
@@ -228,9 +233,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const res = await authService.updateProfile(data);
         if (res.success && res.data) {
-          setUser(res.data);
-          await secureStorage.saveUser(res.data);
-          return { success: true, user: res.data, message: 'Profile updated successfully.' };
+          const normalized = normalizeUserByRole(res.data);
+          setUser(normalized);
+          await secureStorage.saveUser(normalized);
+          return { success: true, user: normalized, message: 'Profile updated successfully.' };
         }
         return { success: false, message: res.message || 'Failed to update profile.' };
       } catch (error) {
@@ -260,7 +266,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const res = await authService.updateSettings(settings);
         if (res.success && user) {
-          const updated = { ...user, settings: res.data || { ...user.settings, ...settings } };
+          const mergedSettings: UserSettings = {
+            ...(user.settings || {}),
+            ...(res.data || {}),
+            ...settings,
+          };
+          const updated = { ...user, settings: mergedSettings };
           setUser(updated);
           await secureStorage.saveUser(updated);
           return { success: true, user: updated, message: 'Settings saved.' };

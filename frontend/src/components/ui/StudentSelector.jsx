@@ -67,7 +67,7 @@ const StudentSelector = ({
   onClearAll,
   searchValue,
   onSearchChange,
-  placeholder = 'Search by name, roll no, email, or department...',
+  placeholder = 'Search by name, enrollment no, email, or department...',
   loading = false,
   emptyTitle,
   emptyMessage,
@@ -98,12 +98,12 @@ const StudentSelector = ({
       if (!q) return true;
       const name = getDisplayName(item).toLowerCase();
       const email = String(item.email || '').toLowerCase();
-      const roll = String(item.rollNumber || item.studentId || '').toLowerCase();
+      const enrollment = String(item.enrollmentNumber || '').toLowerCase();
       const dept = String(item.department || '').toLowerCase();
       return (
         name.includes(q) ||
         email.includes(q) ||
-        roll.includes(q) ||
+        enrollment.includes(q) ||
         dept.includes(q)
       );
     });
@@ -272,7 +272,7 @@ const StudentSelector = ({
             const isSelected = selectedIds.includes(id);
             const avatarUrl =
               item.avatar && !failedAvatars[id] ? item.avatar : null;
-            const roll = item.rollNumber || item.studentId;
+            const enrollment = item.enrollmentNumber;
             const roleKey = String(item.role || '').toLowerCase();
 
             return (
@@ -331,12 +331,12 @@ const StudentSelector = ({
                     </p>
                   )}
 
-                  {(roll || item.department || item.semester) && (
+                  {(enrollment || item.department || item.semester) && (
                     <div className='flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-0.5 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400'>
-                      {roll && (
+                      {enrollment && (
                         <span className='inline-flex items-center gap-0.5 font-mono text-indigo-600 dark:text-indigo-400'>
                           <Hash size={10} />
-                          {roll}
+                          {enrollment}
                         </span>
                       )}
                       {item.department && (

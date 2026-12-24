@@ -25,7 +25,7 @@ const StudentForm = memo(() => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    rollNumber: '',
+    enrollmentNumber: '',
     department: '',
     customDepartment: '',
     year: '',
@@ -44,7 +44,7 @@ const StudentForm = memo(() => {
             setFormData({
               name: res.data.name || '',
               email: res.data.email || '',
-              rollNumber: res.data.rollNumber || '',
+              enrollmentNumber: res.data.enrollmentNumber || '',
               department: [
                 'Computer Science',
                 'Information Technology',
@@ -259,16 +259,16 @@ const StudentForm = memo(() => {
                     Academic Classification
                   </h3>
                   <p className='text-xs text-slate-400 dark:text-slate-500 dark:text-slate-400'>
-                    Institutional roll number, department, and year of study
+                    Institutional enrollment number, department, and year of study
                   </p>
                 </div>
               </div>
 
               <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-                {/* Roll Number */}
+                {/* Enrollment Number */}
                 <div className='space-y-1.5'>
                   <label className='block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
-                    Roll Number <span className='text-rose-500'>*</span>
+                    Enrollment Number
                   </label>
                   <div className='group relative flex items-center'>
                     <HashIcon
@@ -278,12 +278,11 @@ const StudentForm = memo(() => {
                     <div className='absolute left-11 h-5 w-[1px] bg-slate-200 dark:bg-slate-700' />
                     <input
                       type='text'
-                      name='rollNumber'
-                      value={formData.rollNumber}
-                      onChange={handleChange}
-                      placeholder='Roll No (e.g. 2026CS01)'
-                      className='w-full rounded-xl border border-slate-200/80 bg-slate-50 dark:bg-slate-800/50 py-3 !pl-14 pr-4 font-mono text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:bg-white dark:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950/50  dark:placeholder-slate-500 dark:focus:border-indigo-500/40 dark:focus:bg-slate-950'
-                      required
+                      name='enrollmentNumber'
+                      value={formData.enrollmentNumber}
+                      readOnly
+                      placeholder='Auto-generated (e.g. 24CE001)'
+                      className='w-full cursor-not-allowed rounded-xl border border-slate-200/80 bg-slate-100 py-3 !pl-14 pr-4 font-mono text-sm font-semibold text-slate-600 outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                     />
                   </div>
                 </div>

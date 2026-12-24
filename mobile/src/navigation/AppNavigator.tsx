@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -12,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { ROLE_COMBINATIONS, hasRole } from '../config/roles';
 import { LoadingState } from '../components/UI';
+import { useSmartSafeInsets } from '../components/ScreenContainer';
 
 // Auth Screens
 import { LoginScreen } from '../screens/auth/LoginScreen';
@@ -80,24 +82,48 @@ const GuardedStudentsList = withRoleGuard(StudentsListScreen, ROLE_COMBINATIONS.
 const GuardedStaffList = withRoleGuard(StaffListScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
 const GuardedMeetingForm = withRoleGuard(MeetingFormScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
 
+interface PillIconProps {
+  focused: boolean;
+  color: string;
+  activeBg: string;
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+}
+
+const TabPillIcon: React.FC<PillIconProps> = ({ focused, color, activeBg, Icon }) => (
+  <View style={[styles.pillWrap, focused && { backgroundColor: activeBg }]}>
+    <Icon size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
+  </View>
+);
+
 const MainTabs: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
+  const bottomInset = Math.max(8, safe.bottom);
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: colors.tabBarBorder,
-          height: 62,
-          paddingBottom: 8,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 58 + bottomInset,
+          paddingBottom: bottomInset,
           paddingTop: 6,
+          elevation: 8,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 2,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: '700',
+          marginTop: 2,
+          letterSpacing: 0.1,
         },
       }}
     >
@@ -106,7 +132,14 @@ const MainTabs: React.FC = () => {
         component={DashboardScreen}
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <Home size={size - 1} color={color} strokeWidth={1.9} />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabPillIcon
+              focused={focused}
+              color={color}
+              activeBg={colors.primarySoft}
+              Icon={Home}
+            />
+          ),
         }}
       />
       <Tab.Screen
@@ -114,7 +147,14 @@ const MainTabs: React.FC = () => {
         component={ProjectsListScreen}
         options={{
           title: 'Projects',
-          tabBarIcon: ({ color, size }) => <FolderKanban size={size - 1} color={color} strokeWidth={1.9} />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabPillIcon
+              focused={focused}
+              color={color}
+              activeBg={colors.primarySoft}
+              Icon={FolderKanban}
+            />
+          ),
         }}
       />
       <Tab.Screen
@@ -122,7 +162,14 @@ const MainTabs: React.FC = () => {
         component={MeetingsListScreen}
         options={{
           title: 'Meetings',
-          tabBarIcon: ({ color, size }) => <CalendarDays size={size - 1} color={color} strokeWidth={1.9} />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabPillIcon
+              focused={focused}
+              color={color}
+              activeBg={colors.primarySoft}
+              Icon={CalendarDays}
+            />
+          ),
         }}
       />
       <Tab.Screen
@@ -130,15 +177,29 @@ const MainTabs: React.FC = () => {
         component={ResourcesListScreen}
         options={{
           title: 'Resources',
-          tabBarIcon: ({ color, size }) => <BookOpen size={size - 1} color={color} strokeWidth={1.9} />,
+          tabBarIcon: ({ focused, color }) => (
+            <TabPillIcon
+              focused={focused}
+              color={color}
+              activeBg={colors.primarySoft}
+              Icon={BookOpen}
+            />
+          ),
         }}
       />
       <Tab.Screen
         name="AllMenusTab"
         component={AllMenusScreen}
         options={{
-          title: 'All Menus',
-          tabBarIcon: ({ color, size }) => <Grid2x2 size={size - 1} color={color} strokeWidth={1.9} />,
+          title: 'Menus',
+          tabBarIcon: ({ focused, color }) => (
+            <TabPillIcon
+              focused={focused}
+              color={color}
+              activeBg={colors.primarySoft}
+              Icon={Grid2x2}
+            />
+          ),
         }}
       />
     </Tab.Navigator>
@@ -147,6 +208,7 @@ const MainTabs: React.FC = () => {
 
 export const AppNavigator: React.FC = () => {
   const { isAuthenticated, isInitializing } = useAuth();
+  const { colors } = useTheme();
 
   if (isInitializing) {
     return <LoadingState message="Restoring secure session..." />;
@@ -158,6 +220,7 @@ export const AppNavigator: React.FC = () => {
         headerShown: false,
         animation: 'slide_from_right',
         animationDuration: 240,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       {!isAuthenticated ? (
@@ -184,7 +247,14 @@ export const AppNavigator: React.FC = () => {
             component={MainTabs}
             options={{ animation: 'fade' }}
           />
-          <Stack.Screen name="ProfileTab" component={ProfileScreen} />
+          <Stack.Screen
+            name="ProfileTab"
+            component={ProfileScreen}
+            options={{
+              animation: 'slide_from_left',
+              animationDuration: 280,
+            }}
+          />
           <Stack.Screen name="AllMenus" component={AllMenusScreen} />
           <Stack.Screen name="ProjectDetails" component={ProjectDetailsScreen} />
           <Stack.Screen name="ProjectForm" component={GuardedProjectForm} />
@@ -208,3 +278,13 @@ export const AppNavigator: React.FC = () => {
     </Stack.Navigator>
   );
 };
+
+const styles = StyleSheet.create({
+  pillWrap: {
+    width: 54,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

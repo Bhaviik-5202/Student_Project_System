@@ -54,7 +54,7 @@ export const ResetPasswordScreen: React.FC<Props> = ({ route, navigation }) => {
 
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="Reset Password" showBack showBell={false} />
+      <AppHeader title="Reset Password" showBack showBell={false} showProfile={false} />
       <ScreenContainer edges={['left', 'right', 'bottom']}>
         <Card>
           {errorMsg && (

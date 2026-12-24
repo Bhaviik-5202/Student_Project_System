@@ -110,7 +110,7 @@ const MeetingForm = memo(() => {
               avatar: s.avatar || null,
               department: s.department || '',
               semester: s.semester || '',
-              rollNumber: s.rollNumber || s.studentId || '',
+              enrollmentNumber: s.enrollmentNumber || '',
             }))
           );
         }
@@ -484,7 +484,7 @@ const MeetingForm = memo(() => {
                   }
                   searchValue={participantSearch}
                   onSearchChange={setParticipantSearch}
-                  placeholder='Filter students by name, roll no, or email...'
+                  placeholder='Filter students by name, enrollment no, or email...'
                   maxHeightClass='max-h-60'
                   disabled={isViewing}
                 />

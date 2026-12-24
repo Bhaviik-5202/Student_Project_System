@@ -69,7 +69,7 @@ const options = {
             _id: { type: 'string' },
             name: { type: 'string' },
             email: { type: 'string', format: 'email' },
-            rollNumber: { type: 'string' },
+            enrollmentNumber: { type: 'string', example: '24CE001' },
             department: { type: 'string' },
             year: { type: 'integer', minimum: 1, maximum: 5 },
             projects: { type: 'array', items: { type: 'string' } },

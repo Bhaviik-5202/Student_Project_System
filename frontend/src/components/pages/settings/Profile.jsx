@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useState, memo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useAuth } from '../../../hooks/useAuth';
+import authService from '../../../services/authService';
 import { isAdminOrSuperAdmin } from '../../../config/roles';
 import PageHeader from '../../common/PageHeader';
 import Mobile3DLoader from '../../common/Mobile3DLoader';
 import toast from 'react-hot-toast';
 import {
+  Check,
   Loader2,
   User,
   Mail,
   Phone,
   Building2,
   GraduationCap,
+  Hash,
   Save,
   Shield,
   Eye,
@@ -31,18 +35,33 @@ import {
  * remains hidden for Admin & Super Admin accounts.
  */
 const Profile = memo(() => {
+  const navigate = useNavigate();
   const { user, updateProfile, changePassword, fetchProfile } = useAuth();
   const isPrivilegedAdmin = isAdminOrSuperAdmin(user);
 
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [securityLoading, setSecurityLoading] = useState(false);
+  const [deletionStatus, setDeletionStatus] = useState(null);
 
   useEffect(() => {
     if (fetchProfile) {
       fetchProfile();
     }
   }, [fetchProfile]);
+
+  useEffect(() => {
+    if (isPrivilegedAdmin) return undefined;
+    let active = true;
+    authService.getDeletionRequestStatus().then((res) => {
+      if (active && res?.success && res?.data) {
+        setDeletionStatus(res.data);
+      }
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isPrivilegedAdmin]);
 
   const buildFormData = useCallback((currentUser) => {
     if (!currentUser) {
@@ -81,10 +100,58 @@ const Profile = memo(() => {
     newPassword: '',
     confirmPassword: '',
   });
+  const [currentPwStatus, setCurrentPwStatus] = useState('idle'); // 'idle' | 'checking' | 'valid' | 'invalid'
+  const [currentPwError, setCurrentPwError] = useState('');
 
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Debounced backend verification for Current Password
+  useEffect(() => {
+    if (isPrivilegedAdmin) return undefined;
+    if (!securityData.currentPassword) {
+      setCurrentPwStatus('idle');
+      setCurrentPwError('');
+      return undefined;
+    }
+    setCurrentPwStatus('checking');
+    setCurrentPwError('');
+    const timer = setTimeout(async () => {
+      const res = await authService.verifyPassword(securityData.currentPassword);
+      if (res.success && res.data?.valid) {
+        setCurrentPwStatus('valid');
+        setCurrentPwError('');
+      } else {
+        setCurrentPwStatus('invalid');
+        setCurrentPwError(res.message || 'Current password is incorrect.');
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [isPrivilegedAdmin, securityData.currentPassword]);
+
+  const newPasswordError =
+    securityData.newPassword && securityData.newPassword.length < 6
+      ? 'New password must be at least 6 characters.'
+      : securityData.newPassword &&
+          securityData.currentPassword &&
+          securityData.newPassword === securityData.currentPassword
+        ? 'New password must be different from your current password.'
+        : '';
+
+  const confirmPasswordError =
+    securityData.confirmPassword &&
+    securityData.confirmPassword !== securityData.newPassword
+      ? 'Passwords do not match.'
+      : '';
+
+  const canChangePassword =
+    currentPwStatus === 'valid' &&
+    Boolean(securityData.newPassword) &&
+    Boolean(securityData.confirmPassword) &&
+    !newPasswordError &&
+    !confirmPasswordError &&
+    !securityLoading;
 
   // Keep form synced when user profile loads or refreshes
   useEffect(() => {
@@ -158,12 +225,7 @@ const Profile = memo(() => {
 
   const handleSecuritySubmit = async (e) => {
     e.preventDefault();
-    if (isPrivilegedAdmin) return;
-
-    if (securityData.newPassword !== securityData.confirmPassword) {
-      toast.error('New passwords do not match');
-      return;
-    }
+    if (isPrivilegedAdmin || !canChangePassword) return;
 
     try {
       setSecurityLoading(true);
@@ -177,7 +239,11 @@ const Profile = memo(() => {
           newPassword: '',
           confirmPassword: '',
         });
+        setCurrentPwStatus('idle');
+        setCurrentPwError('');
         toast.success('Password updated successfully!');
+      } else {
+        toast.error(res.message || 'Failed to change password.');
       }
     } catch (error) {
       console.error('Security update failed:', error);
@@ -358,7 +424,13 @@ const Profile = memo(() => {
                 >
                   {roleLabels[user.role] || 'Administrator'}
                 </span>
-                {user.department && (
+                {user.role === 'student' && user.enrollmentNumber && (
+                  <span className='inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'>
+                    <Hash className='h-3 w-3' aria-hidden='true' />
+                    {user.enrollmentNumber}
+                  </span>
+                )}
+                {!isPrivilegedAdmin && user.department && (
                   <span className='inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
                     <Building2 className='h-3 w-3' aria-hidden='true' />
                     {user.department}
@@ -482,6 +554,21 @@ const Profile = memo(() => {
                   <>
                     <div>
                       <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
+                        <Hash
+                          className='h-3.5 w-3.5 shrink-0 text-slate-400'
+                          aria-hidden='true'
+                        />
+                        <span>Enrollment Number</span>
+                      </label>
+                      <input
+                        type='text'
+                        value={user.enrollmentNumber || 'Pending Assignment'}
+                        disabled
+                        className={`${inputBase} ${inputDisabled} font-mono`}
+                      />
+                    </div>
+                    <div>
+                      <label className='sps-inline-label text-xs font-semibold text-slate-600 dark:text-slate-300'>
                         <GraduationCap
                           className='h-3.5 w-3.5 shrink-0 text-slate-400'
                           aria-hidden='true'
@@ -594,7 +681,13 @@ const Profile = memo(() => {
                         value={securityData.currentPassword}
                         onChange={handleSecurityChange}
                         disabled={securityLoading}
-                        className={`${inputBase} ${inputEnabled} pr-10`}
+                        className={`${inputBase} ${inputEnabled} pr-10 ${
+                          currentPwStatus === 'valid'
+                            ? '!border-emerald-500'
+                            : currentPwStatus === 'invalid'
+                              ? '!border-rose-500'
+                              : ''
+                        }`}
                         required
                       />
                       <button
@@ -614,6 +707,21 @@ const Profile = memo(() => {
                         )}
                       </button>
                     </div>
+                    {currentPwStatus === 'checking' && (
+                      <p className='mt-1 flex items-center gap-1 text-[11px] text-slate-500'>
+                        <Loader2 className='h-3 w-3 animate-spin' /> Verifying password...
+                      </p>
+                    )}
+                    {currentPwStatus === 'valid' && (
+                      <p className='mt-1 flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400'>
+                        <Check className='h-3 w-3' /> Current password verified
+                      </p>
+                    )}
+                    {currentPwStatus === 'invalid' && (
+                      <p className='mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400'>
+                        {currentPwError}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className='mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300'>
@@ -626,7 +734,9 @@ const Profile = memo(() => {
                         value={securityData.newPassword}
                         onChange={handleSecurityChange}
                         disabled={securityLoading}
-                        className={`${inputBase} ${inputEnabled} pr-10`}
+                        className={`${inputBase} ${inputEnabled} pr-10 ${
+                          newPasswordError ? '!border-rose-500' : ''
+                        }`}
                         required
                       />
                       <button
@@ -646,6 +756,11 @@ const Profile = memo(() => {
                         )}
                       </button>
                     </div>
+                    {newPasswordError && (
+                      <p className='mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400'>
+                        {newPasswordError}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className='mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300'>
@@ -658,7 +773,9 @@ const Profile = memo(() => {
                         value={securityData.confirmPassword}
                         onChange={handleSecurityChange}
                         disabled={securityLoading}
-                        className={`${inputBase} ${inputEnabled} pr-10`}
+                        className={`${inputBase} ${inputEnabled} pr-10 ${
+                          confirmPasswordError ? '!border-rose-500' : ''
+                        }`}
                         required
                       />
                       <button
@@ -678,23 +795,83 @@ const Profile = memo(() => {
                         )}
                       </button>
                     </div>
+                    {confirmPasswordError && (
+                      <p className='mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400'>
+                        {confirmPasswordError}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className='flex justify-end pt-1'>
                   <button
                     type='submit'
-                    disabled={securityLoading}
-                    className='no-touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 sm:w-auto'
+                    disabled={!canChangePassword}
+                    className='no-touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 sm:w-auto'
                   >
                     {securityLoading ? (
                       <Loader2 className='h-4 w-4 animate-spin' />
                     ) : (
                       <Shield className='h-4 w-4' />
                     )}
-                    Update Password
+                    Change Password
                   </button>
                 </div>
               </form>
+            </div>
+          )}
+
+          {/* Account Deletion Status & Quick Link (Strictly Hidden for Admin & Super Admin) */}
+          {!isPrivilegedAdmin && (
+            <div className='rounded-2xl border border-rose-200/80 bg-white/85 p-4 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-md dark:border-rose-500/30 dark:bg-slate-900/80 sm:p-6'>
+              <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
+                <div className='flex items-start gap-2.5'>
+                  <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'>
+                    <Trash2 className='h-4 w-4' aria-hidden='true' />
+                  </span>
+                  <div className='space-y-1'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                        Account Deletion
+                      </h3>
+                      {deletionStatus?.pendingRequest && (
+                        <span className='rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'>
+                          Pending
+                        </span>
+                      )}
+                      {!deletionStatus?.pendingRequest &&
+                        deletionStatus?.latestRequest?.status === 'rejected' && (
+                          <span className='rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'>
+                            Rejected
+                          </span>
+                        )}
+                      {!deletionStatus?.pendingRequest &&
+                        deletionStatus?.latestRequest?.status === 'completed' && (
+                          <span className='rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'>
+                            Approved
+                          </span>
+                        )}
+                      {!deletionStatus?.pendingRequest &&
+                        deletionStatus?.latestRequest?.status === 'cancelled' && (
+                          <span className='rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                            Cancelled
+                          </span>
+                        )}
+                    </div>
+                    <p className='text-[11.5px] text-slate-500 dark:text-slate-400'>
+                      {deletionStatus?.pendingRequest
+                        ? `Pending admin review — scheduled for ${new Date(deletionStatus.pendingRequest.scheduledDeletionAt).toLocaleString()}.`
+                        : 'Submit or review a permanent account deletion request in Account settings.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => navigate('/settings?tab=account')}
+                  className='no-touch-target shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300'
+                >
+                  {deletionStatus?.pendingRequest ? 'Manage Request' : 'Request Deletion'}
+                </button>
+              </div>
             </div>
           )}
         </div>

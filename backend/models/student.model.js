@@ -22,18 +22,13 @@ const studentSchema = new mongoose.Schema(
       maxlength: [200, 'Email cannot exceed 200 characters'],
       match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
     },
-    rollNumber: {
+    enrollmentNumber: {
       type: String,
-      required: [true, 'Roll number is required'],
+      required: [true, 'Enrollment number is required'],
       unique: true,
       trim: true,
       uppercase: true,
-      maxlength: [50, 'Roll number cannot exceed 50 characters'],
-    },
-    enrollmentNumber: {
-      type: String,
-      trim: true,
-      default: '',
+      maxlength: [50, 'Enrollment number cannot exceed 50 characters'],
     },
     department: {
       type: String,

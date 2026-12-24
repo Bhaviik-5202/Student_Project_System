@@ -808,12 +808,12 @@ class ProjectService {
       filter.$or = [
         { name: new RegExp(search, 'i') },
         { email: new RegExp(search, 'i') },
-        { studentId: new RegExp(search, 'i') },
+        { enrollmentNumber: new RegExp(search, 'i') },
         { department: new RegExp(search, 'i') },
       ];
     }
     return await User.find(filter)
-      .select('name email avatar studentId department rollNumber status')
+      .select('name email avatar department enrollmentNumber status')
       .limit(30)
       .lean();
   }

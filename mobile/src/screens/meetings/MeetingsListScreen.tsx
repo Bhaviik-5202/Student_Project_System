@@ -82,17 +82,6 @@ export const MeetingsListScreen: React.FC = () => {
       <AppHeader
         title="Meetings"
         subtitle="Project Consultations & Reviews"
-        rightAction={
-          canSchedule ? (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('MeetingForm')}
-              style={[styles.addBtn, { backgroundColor: colors.primary }]}
-              accessibilityLabel="Schedule meeting"
-            >
-              <Plus size={18} color="#ffffff" />
-            </TouchableOpacity>
-          ) : null
-        }
       />
 
       <View style={styles.filterHeader}>
@@ -212,16 +201,26 @@ export const MeetingsListScreen: React.FC = () => {
           }
         />
       )}
+
+      {canSchedule && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('MeetingForm')}
+          style={[styles.fab, { backgroundColor: colors.primary }]}
+          accessibilityLabel="Schedule meeting"
+        >
+          <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+        </TouchableOpacity>
+      )}
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  filterHeader: { paddingHorizontal: 16, paddingTop: 12 },
+  filterHeader: { paddingHorizontal: 14, paddingTop: 12 },
   chipRow: { gap: 8, paddingBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
-  listContent: { padding: 16, paddingTop: 4, paddingBottom: 30, gap: 12 },
+  listContent: { padding: 14, paddingTop: 4, paddingBottom: 88, gap: 11 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metaBar: {
     flexDirection: 'row',
@@ -231,4 +230,19 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
 });

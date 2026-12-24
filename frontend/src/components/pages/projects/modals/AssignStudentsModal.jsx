@@ -91,7 +91,7 @@ const AssignStudentsModal = ({ isOpen, onClose, project, onSuccess }) => {
           searchValue={search}
           onSearchChange={setSearch}
           loading={loading}
-          placeholder='Search students by name, roll no, email, or dept...'
+          placeholder='Search students by name, enrollment no, email, or dept...'
           emptyTitle='No Students Found'
           emptyMessage='No active students match your search criteria.'
           maxHeightClass='max-h-72'

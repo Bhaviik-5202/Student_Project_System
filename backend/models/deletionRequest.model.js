@@ -44,6 +44,12 @@ const deletionRequestSchema = new mongoose.Schema(
       maxlength: [500, 'Reason cannot exceed 500 characters'],
       default: '',
     },
+    reasonCategory: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Reason category cannot exceed 120 characters'],
+      default: '',
+    },
     source: {
       type: String,
       enum: ['in_app', 'web_public', 'mobile'],
@@ -61,6 +67,7 @@ const deletionRequestSchema = new mongoose.Schema(
         'pending',
         'processing',
         'completed',
+        'rejected',
         'cancelled',
       ],
       default: 'pending',
@@ -76,6 +83,10 @@ const deletionRequestSchema = new mongoose.Schema(
       index: true,
     },
     cancelledAt: {
+      type: Date,
+      default: null,
+    },
+    rejectedAt: {
       type: Date,
       default: null,
     },

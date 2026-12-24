@@ -1,23 +1,31 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { LogOut, X } from 'lucide-react-native';
+import { LogOut } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 
 interface ExitConfirmModalProps {
   visible: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  title?: string;
+  description?: string;
+  cancelLabel?: string;
+  confirmLabel?: string;
 }
 
 /**
  * ExitConfirmModal
- * Clean, themed confirmation dialog displayed before ending a user session.
- * Mirrors the web app's ExitConfirmModal ("Are you sure you want to exit?").
+ * Clean, themed confirmation dialog displayed before ending a user session
+ * or exiting the app from the Login screen.
  */
 export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
   visible,
   onCancel,
   onConfirm,
+  title = 'Exit session?',
+  description = 'You will be returned to the login screen.',
+  cancelLabel = 'Cancel',
+  confirmLabel = 'Yes, Exit',
 }) => {
   const { colors, isDark } = useTheme();
 
@@ -37,14 +45,6 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
           ]}
           onPress={() => {}}
         >
-          <TouchableOpacity
-            onPress={onCancel}
-            style={styles.closeBtn}
-            accessibilityLabel="Close exit confirmation"
-          >
-            <X size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-
           <View
             style={[
               styles.iconBox,
@@ -54,14 +54,14 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
               },
             ]}
           >
-            <LogOut size={22} color={colors.error} strokeWidth={1.75} />
+            <LogOut size={22} color={colors.error} strokeWidth={1.9} />
           </View>
 
           <Text style={[styles.title, { color: colors.text }]}>
-            Are you sure you want to exit?
+            {title}
           </Text>
           <Text style={[styles.desc, { color: colors.textSecondary }]}>
-            Your current session will end and you will return to the login screen.
+            {description}
           </Text>
 
           <View style={styles.actions}>
@@ -77,7 +77,7 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.btnText, { color: colors.text }]}>Cancel</Text>
+              <Text style={[styles.btnText, { color: colors.text }]}>{cancelLabel}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -85,7 +85,7 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
               activeOpacity={0.85}
               style={[styles.btn, { backgroundColor: colors.error }]}
             >
-              <Text style={[styles.btnText, { color: '#ffffff' }]}>Yes, Exit</Text>
+              <Text style={[styles.btnText, { color: '#ffffff' }]}>{confirmLabel}</Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -103,25 +103,18 @@ const styles = StyleSheet.create({
   },
   dialog: {
     width: '100%',
-    maxWidth: 360,
-    borderRadius: 18,
+    maxWidth: 320,
+    borderRadius: 22,
     borderWidth: 1,
-    padding: 22,
-  },
-  closeBtn: {
-    position: 'absolute',
-    right: 14,
-    top: 14,
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 20,
     alignItems: 'center',
-    justifyContent: 'center',
   },
   iconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -130,22 +123,25 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     marginTop: 14,
-    letterSpacing: -0.2,
+    letterSpacing: -0.25,
+    textAlign: 'center',
   },
   desc: {
     fontSize: 13.5,
-    lineHeight: 20,
-    marginTop: 6,
+    lineHeight: 19,
+    marginTop: 5,
+    textAlign: 'center',
   },
   actions: {
     flexDirection: 'row',
+    width: '100%',
     gap: 10,
-    marginTop: 22,
+    marginTop: 20,
   },
   btn: {
     flex: 1,
     height: 44,
-    borderRadius: 11,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

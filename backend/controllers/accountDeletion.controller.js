@@ -30,12 +30,13 @@ exports.getMyStatus = async (req, res) => {
 
 exports.createMyRequest = async (req, res) => {
   try {
-    const { password, confirmationText, reason, source } = req.body || {};
+    const { password, confirmationText, reason, reasonCategory, source } = req.body || {};
     const result = await accountDeletionService.requestAuthenticatedDeletion({
       userId: req.user.id,
       password,
       confirmationText,
       reason,
+      reasonCategory,
       source: source || 'in_app',
       ip: req.ip || '127.0.0.1',
     });
@@ -219,6 +220,33 @@ exports.listAdminRequests = async (req, res) => {
 exports.confirmAdminRequest = async (req, res) => {
   try {
     const result = await accountDeletionService.confirmAdminDeletion({
+      requestId: req.params.id,
+      adminId: req.user.id,
+      adminNotes: req.body?.adminNotes || '',
+      ip: req.ip || '127.0.0.1',
+    });
+    return sendResponse(
+      res,
+      {
+        success: !result.error,
+        message: result.message,
+        data: result.data,
+        error: result.error ? result.message : null,
+      },
+      result.statusCode
+    );
+  } catch (error) {
+    return sendResponse(
+      res,
+      { success: false, message: 'Internal server error', error: error.message },
+      500
+    );
+  }
+};
+
+exports.rejectAdminRequest = async (req, res) => {
+  try {
+    const result = await accountDeletionService.rejectAdminDeletion({
       requestId: req.params.id,
       adminId: req.user.id,
       adminNotes: req.body?.adminNotes || '',

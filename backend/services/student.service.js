@@ -6,7 +6,10 @@ const studentRepository = require('../repositories/student.repository');
 const projectRepository = require('../repositories/project.repository');
 const userRepository = require('../repositories/user.repository');
 const cascadeUserCleanup = require('../utils/cascadeCleanup');
-const { normalizeDepartment } = require('../utils/idGenerator');
+const {
+  generateEnrollmentNumber,
+  normalizeDepartment,
+} = require('../utils/idGenerator');
 
 /**
  * Standardized response helper for services
@@ -77,14 +80,10 @@ exports.getAll = async (currentUser = null) => {
         id: u._id,
         name: u.name,
         email: u.email,
-        rollNumber:
-          u.rollNumber ||
-          `STU${new Date().getFullYear()}${u._id.toString().slice(-4).toUpperCase()}`,
-        enrollmentNumber:
-          u.enrollmentNumber ||
-          `EN${new Date().getFullYear()}${u._id.toString().slice(-6).toUpperCase()}`,
+        enrollmentNumber: u.enrollmentNumber || '',
         department: normalizeDepartment(u.department),
         semester: u.semester || 'Sem 1',
+        academicYear: u.academicYear || '2024-25',
         year: u.year || '1',
         phone: u.phone || '',
         status: u.status === 'inactive' ? 'Inactive' : 'Active',
@@ -99,10 +98,10 @@ exports.getAll = async (currentUser = null) => {
         const existing = studentMap.get(email);
         studentMap.set(email, {
           ...existing,
-          rollNumber: s.rollNumber || existing.rollNumber,
           enrollmentNumber: s.enrollmentNumber || existing.enrollmentNumber,
           department: normalizeDepartment(s.department || existing.department),
           semester: s.semester || existing.semester,
+          academicYear: s.academicYear || existing.academicYear,
           year: s.year || existing.year,
           phone: s.phone || existing.phone,
           status: s.status || existing.status,
@@ -114,10 +113,10 @@ exports.getAll = async (currentUser = null) => {
           id: s._id,
           name: s.name,
           email: s.email || '',
-          rollNumber: s.rollNumber || '',
           enrollmentNumber: s.enrollmentNumber || '',
           department: normalizeDepartment(s.department),
           semester: s.semester || 'Sem 1',
+          academicYear: s.academicYear || '2024-25',
           year: s.year || '1',
           phone: s.phone || '',
           status: s.status || 'Active',
@@ -164,14 +163,10 @@ exports.getById = async (id) => {
             id: user._id,
             name: user.name,
             email: user.email,
-            rollNumber:
-              user.rollNumber ||
-              `STU${new Date().getFullYear()}${user._id.toString().slice(-4).toUpperCase()}`,
-            enrollmentNumber:
-              user.enrollmentNumber ||
-              `EN${new Date().getFullYear()}${user._id.toString().slice(-6).toUpperCase()}`,
+            enrollmentNumber: user.enrollmentNumber || '',
             department: normalizeDepartment(user.department),
             semester: user.semester || 'Sem 1',
+            academicYear: user.academicYear || '2024-25',
             year: user.year || 1,
             phone: user.phone || '',
             status: user.status === 'inactive' ? 'Inactive' : 'Active',
@@ -199,6 +194,7 @@ exports.update = async (id, data) => {
       ? normalizeDepartment(data.department)
       : undefined;
     const updateData = { ...data };
+    delete updateData.rollNumber;
     if (cleanDepartment) updateData.department = cleanDepartment;
 
     let student = await studentRepository.update(id, updateData);
@@ -211,9 +207,11 @@ exports.update = async (id, data) => {
           name: data.name || user.name,
           department: cleanDepartment || user.department,
           year: data.year ? String(data.year) : user.year,
+          semester: data.semester || user.semester,
+          academicYear: data.academicYear || user.academicYear,
           phone: data.phone !== undefined ? data.phone : user.phone,
           status: data.status ? data.status.toLowerCase() : user.status,
-          rollNumber: data.rollNumber || user.rollNumber,
+          enrollmentNumber: data.enrollmentNumber || user.enrollmentNumber,
         });
       }
     } else {
@@ -223,9 +221,11 @@ exports.update = async (id, data) => {
           name: data.name || user.name,
           department: cleanDepartment || user.department,
           year: data.year ? String(data.year) : user.year,
+          semester: data.semester || user.semester,
+          academicYear: data.academicYear || user.academicYear,
           phone: data.phone !== undefined ? data.phone : user.phone,
           status: data.status ? data.status.toLowerCase() : user.status,
-          rollNumber: data.rollNumber || user.rollNumber,
+          enrollmentNumber: data.enrollmentNumber || user.enrollmentNumber,
         });
         let studentRecord = await studentRepository.findByEmail(user.email);
         if (studentRecord) {
@@ -234,14 +234,21 @@ exports.update = async (id, data) => {
             updateData
           );
         } else {
+          const finalEnrollment =
+            data.enrollmentNumber ||
+            user.enrollmentNumber ||
+            (await generateEnrollmentNumber({
+              department: cleanDepartment || user.department,
+              academicYear: data.academicYear || user.academicYear,
+              createdAt: user.createdAt,
+            }));
           student = await studentRepository.create({
             name: user.name,
             email: user.email,
-            rollNumber:
-              data.rollNumber ||
-              user.rollNumber ||
-              `STU${new Date().getFullYear()}${user._id.toString().slice(-4).toUpperCase()}`,
+            enrollmentNumber: finalEnrollment,
             department: cleanDepartment || user.department,
+            semester: data.semester || user.semester || 'Sem 1',
+            academicYear: data.academicYear || user.academicYear || '2024-25',
             year: Number(data.year) || 1,
             phone: data.phone || '',
             status: 'Active',
@@ -267,8 +274,18 @@ exports.create = async (data) => {
     const cleanDepartment = data.department
       ? normalizeDepartment(data.department)
       : 'Computer Engineering';
+    const academicYear = data.academicYear || '2024-25';
 
     let user = await userRepository.findByEmail(data.email);
+    let enrollmentNumber = data.enrollmentNumber || user?.enrollmentNumber || '';
+    if (!enrollmentNumber) {
+      enrollmentNumber = await generateEnrollmentNumber({
+        department: cleanDepartment,
+        academicYear,
+        admissionYear: data.admissionYear,
+      });
+    }
+
     if (!user) {
       user = await userRepository.create({
         name: data.name,
@@ -276,10 +293,11 @@ exports.create = async (data) => {
         password: data.password || 'Student@123',
         role: 'student',
         department: cleanDepartment,
+        semester: data.semester || 'Sem 1',
+        academicYear,
         phone: data.phone || '',
         year: data.year ? String(data.year) : '1',
-        rollNumber: data.rollNumber || '',
-        enrollmentNumber: data.enrollmentNumber || '',
+        enrollmentNumber,
         status: 'active',
       });
     }
@@ -289,17 +307,11 @@ exports.create = async (data) => {
       student = await studentRepository.create({
         name: data.name,
         email: data.email,
-        rollNumber:
-          data.rollNumber ||
-          user.rollNumber ||
-          `STU${new Date().getFullYear()}${user._id.toString().slice(-4).toUpperCase()}`,
-        enrollmentNumber:
-          data.enrollmentNumber ||
-          user.enrollmentNumber ||
-          `EN${new Date().getFullYear()}${user._id.toString().slice(-6).toUpperCase()}`,
+        enrollmentNumber: user.enrollmentNumber || enrollmentNumber,
         department: cleanDepartment,
         year: Number(data.year) || 1,
         semester: data.semester || 'Sem 1',
+        academicYear,
         phone: data.phone || '',
         status: 'Active',
       });

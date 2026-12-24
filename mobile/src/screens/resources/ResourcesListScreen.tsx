@@ -21,7 +21,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -46,6 +46,7 @@ const TYPE_FILTERS = ['All', 'document', 'template', 'video'];
 export const ResourcesListScreen: React.FC = () => {
   const { user } = useAuth();
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const navigation = useNavigation<any>();
 
   const [resources, setResources] = useState<Resource[]>([]);
@@ -173,17 +174,6 @@ export const ResourcesListScreen: React.FC = () => {
       <AppHeader
         title="Resources"
         subtitle="Documents, Templates & Guides"
-        rightAction={
-          canUpload ? (
-            <TouchableOpacity
-              onPress={() => setUploadOpen(true)}
-              style={[styles.addBtn, { backgroundColor: colors.primary }]}
-              accessibilityLabel="Upload resource"
-            >
-              <Plus size={18} color="#ffffff" />
-            </TouchableOpacity>
-          ) : null
-        }
       />
 
       <View style={styles.filterHeader}>
@@ -291,52 +281,75 @@ export const ResourcesListScreen: React.FC = () => {
         />
       )}
 
+      {canUpload && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => setUploadOpen(true)}
+          style={[styles.fab, { backgroundColor: colors.primary }]}
+          accessibilityLabel="Upload resource"
+        >
+          <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+        </TouchableOpacity>
+      )}
+
       {/* Admin Upload Modal */}
-      <Modal visible={uploadOpen} transparent animationType="slide">
+      <Modal visible={uploadOpen} transparent animationType="slide" onRequestClose={() => setUploadOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setUploadOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
-            <View style={styles.rowBetween}>
-              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
-                Upload Resource
-              </Text>
-              <TouchableOpacity onPress={() => setUploadOpen(false)}>
-                <X size={20} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <InputField label="Title" required value={title} onChangeText={setTitle} placeholder="e.g. IEEE Project Report Template" />
-            <SelectPickerField
-              label="Resource Type"
-              value={type}
-              onSelect={setType}
-              options={[
-                { label: 'Document', value: 'document' },
-                { label: 'Template', value: 'template' },
-                { label: 'Tutorial Video', value: 'video' },
-              ]}
-            />
-            <InputField label="Category" value={category} onChangeText={setCategory} />
-            <InputField
-              label="Description"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              style={{ minHeight: 64, textAlignVertical: 'top' }}
-            />
-            <Button
-              title={pickedFile ? `Selected: ${pickedFile.name}` : 'Pick File from Device'}
-              variant="outline"
-              onPress={handlePickFile}
-              icon={<UploadCloud size={16} color={colors.primary} />}
-              style={{ marginBottom: 10 }}
-            />
-            <InputField
-              label="Or External Resource URL"
-              value={externalUrl}
-              onChangeText={setExternalUrl}
-              placeholder="https://..."
-              autoCapitalize="none"
-            />
-            <Button title="Publish Resource" onPress={handleUpload} loading={uploading} />
+          <Pressable
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.card,
+                paddingBottom: Math.max(24, safe.bottom + 14),
+              },
+            ]}
+            onPress={() => {}}
+          >
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <View style={styles.rowBetween}>
+                <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
+                  Upload Resource
+                </Text>
+                <TouchableOpacity onPress={() => setUploadOpen(false)}>
+                  <X size={20} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+              <InputField label="Title" required value={title} onChangeText={setTitle} placeholder="e.g. IEEE Project Report Template" />
+              <SelectPickerField
+                label="Resource Type"
+                value={type}
+                onSelect={setType}
+                options={[
+                  { label: 'Document', value: 'document' },
+                  { label: 'Template', value: 'template' },
+                  { label: 'Tutorial Video', value: 'video' },
+                ]}
+              />
+              <InputField label="Category" value={category} onChangeText={setCategory} />
+              <InputField
+                label="Description"
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                style={{ minHeight: 64, textAlignVertical: 'top' }}
+              />
+              <Button
+                title={pickedFile ? `Selected: ${pickedFile.name}` : 'Pick File from Device'}
+                variant="outline"
+                onPress={handlePickFile}
+                icon={<UploadCloud size={16} color={colors.primary} />}
+                style={{ marginBottom: 10 }}
+              />
+              <InputField
+                label="Or External Resource URL"
+                value={externalUrl}
+                onChangeText={setExternalUrl}
+                placeholder="https://..."
+                autoCapitalize="none"
+              />
+              <Button title="Publish Resource" onPress={handleUpload} loading={uploading} />
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -345,14 +358,29 @@ export const ResourcesListScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  filterHeader: { paddingHorizontal: 16, paddingTop: 12 },
+  filterHeader: { paddingHorizontal: 14, paddingTop: 12 },
   chipRow: { gap: 8, paddingBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
-  listContent: { padding: 16, paddingTop: 4, paddingBottom: 30, gap: 12 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  listContent: { padding: 14, paddingTop: 4, paddingBottom: 88, gap: 11 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 10, maxHeight: '88%' },
+  dragHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
 });

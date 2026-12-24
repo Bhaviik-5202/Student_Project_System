@@ -75,3 +75,45 @@ export function getInitials(name?: string | null): string {
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
+
+export function getAdminId(user?: {
+  adminId?: string;
+  _id?: string;
+  id?: string;
+} | null): string {
+  if (user?.adminId && user.adminId.trim()) {
+    return user.adminId.trim().toUpperCase();
+  }
+  const rawId = String(user?._id || user?.id || '').replace(/[^a-zA-Z0-9]/g, '');
+  if (rawId.length >= 6) {
+    return `ADM-${rawId.slice(-6).toUpperCase()}`;
+  }
+  return 'ADM-0001';
+}
+
+export function normalizeUserByRole<
+  T extends {
+    role?: string;
+    _id?: string;
+    id?: string;
+    adminId?: string;
+    department?: string;
+    year?: string;
+    semester?: string;
+    academicYear?: string;
+    enrollmentNumber?: string;
+    facultyId?: string;
+  }
+>(rawUser: T): T {
+  if (rawUser.role !== 'admin') return rawUser;
+  return {
+    ...rawUser,
+    adminId: getAdminId(rawUser),
+    department: undefined,
+    year: undefined,
+    semester: undefined,
+    academicYear: undefined,
+    enrollmentNumber: undefined,
+    facultyId: undefined,
+  };
+}

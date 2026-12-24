@@ -534,6 +534,40 @@ exports.updateProfile = async (req, res) => {
 };
 
 /**
+ * Verify current password for authenticated user
+ * @route   POST /api/v1/auth/verify-password
+ * @desc    Check whether supplied current password matches stored hash
+ * @access  Private
+ */
+exports.verifyPassword = async (req, res) => {
+  try {
+    const password = req.body?.password ?? req.body?.currentPassword ?? '';
+    const result = await userService.verifyPassword(req.user.id, password);
+    return sendResponse(
+      res,
+      {
+        success: !result.error,
+        message: result.message,
+        data: result.data || { valid: false },
+        error: result.error ? result.message : null,
+      },
+      result.statusCode || (result.error ? 401 : 200)
+    );
+  } catch (error) {
+    return sendResponse(
+      res,
+      {
+        success: false,
+        message: 'Internal server error',
+        data: { valid: false },
+        error: error.message,
+      },
+      500
+    );
+  }
+};
+
+/**
  * Change account password
  * @route   POST /api/auth/change-password
  * @desc    Update password while authenticated
@@ -562,18 +596,18 @@ exports.changePassword = async (req, res) => {
       currentPassword,
       newPassword
     );
-    sendResponse(
+    return sendResponse(
       res,
       {
         success: !result.error,
         message: result.message,
         data: null,
-        error: result.error || null,
+        error: result.error ? result.message : null,
       },
-      result.error ? 400 : 200
+      result.statusCode || (result.error ? 400 : 200)
     );
   } catch (error) {
-    sendResponse(
+    return sendResponse(
       res,
       {
         success: false,

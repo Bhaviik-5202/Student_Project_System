@@ -33,9 +33,9 @@ export interface User {
   year?: string;
   semester?: string;
   academicYear?: string;
-  rollNumber?: string;
   enrollmentNumber?: string;
   facultyId?: string;
+  adminId?: string;
   designation?: string;
   joiningDate?: string;
   settings?: UserSettings;
@@ -247,8 +247,7 @@ export interface StudentRecord {
   id?: string;
   name: string;
   email: string;
-  rollNumber: string;
-  enrollmentNumber?: string;
+  enrollmentNumber: string;
   department: string;
   year?: number;
   semester?: string;
@@ -349,7 +348,10 @@ export interface AdminDashboardData {
   projectGrowth?: string;
   userGrowth?: string;
   systemHealth?: number;
+  systemPerformance?: number;
   activeUsers?: number;
+  telemetry?: Array<{ time?: string; performance?: number; users?: number }>;
+  chartData?: Array<{ time?: string; performance?: number; users?: number }>;
   todayMeetings: DashboardMeeting[];
   upcomingDeadlines: DashboardDeadline[];
   recentActivities: DashboardActivity[];

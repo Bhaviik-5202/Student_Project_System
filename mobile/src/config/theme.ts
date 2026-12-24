@@ -9,6 +9,7 @@ export interface AppColors {
   indigoSoft: string;
   background: string;
   surface: string;
+  surfaceMuted: string;
   card: string;
   cardElevated: string;
   text: string;
@@ -16,6 +17,7 @@ export interface AppColors {
   textMuted: string;
   border: string;
   divider: string;
+  overlay: string;
   success: string;
   successSoft: string;
   warning: string;
@@ -36,20 +38,22 @@ export const LIGHT_COLORS: AppColors = {
   primary: '#2563eb',
   primaryDark: '#1d4ed8',
   primaryLight: '#3b82f6',
-  primarySoft: '#eff6ff',
+  primarySoft: '#e8f0fe',
   indigo: '#4f46e5',
   indigoSoft: '#eef2ff',
-  background: '#f8fafc',
-  surface: '#f1f5f9',
+  background: '#f3f5f9',
+  surface: '#eef1f6',
+  surfaceMuted: '#e6eaf2',
   card: '#ffffff',
   cardElevated: '#ffffff',
   text: '#0f172a',
-  textSecondary: '#475569',
+  textSecondary: '#334155',
   textMuted: '#64748b',
-  border: '#e2e8f0',
-  divider: '#f1f5f9',
+  border: '#e2e7f0',
+  divider: '#eef1f6',
+  overlay: 'rgba(15, 23, 42, 0.48)',
   success: '#16a34a',
-  successSoft: '#f0fdf4',
+  successSoft: '#ecfdf5',
   warning: '#d97706',
   warningSoft: '#fffbeb',
   error: '#dc2626',
@@ -59,40 +63,42 @@ export const LIGHT_COLORS: AppColors = {
   purple: '#7c3aed',
   purpleSoft: '#f5f3ff',
   tabBar: '#ffffff',
-  tabBarBorder: '#e2e8f0',
-  inputBg: '#f8fafc',
+  tabBarBorder: '#e2e7f0',
+  inputBg: '#f4f6fa',
   statusBarStyle: 'dark',
 };
 
 export const DARK_COLORS: AppColors = {
-  primary: '#3b82f6',
-  primaryDark: '#2563eb',
-  primaryLight: '#60a5fa',
-  primarySoft: 'rgba(59, 130, 246, 0.14)',
-  indigo: '#6366f1',
-  indigoSoft: 'rgba(99, 102, 241, 0.16)',
-  background: '#030712',
-  surface: '#0f172a',
-  card: '#0f172a',
-  cardElevated: '#1e293b',
+  primary: '#60a5fa',
+  primaryDark: '#3b82f6',
+  primaryLight: '#93c5fd',
+  primarySoft: 'rgba(96, 165, 250, 0.16)',
+  indigo: '#818cf8',
+  indigoSoft: 'rgba(129, 140, 248, 0.18)',
+  background: '#080d18',
+  surface: '#111827',
+  surfaceMuted: '#1e293b',
+  card: '#111827',
+  cardElevated: '#1a2335',
   text: '#f8fafc',
   textSecondary: '#cbd5e1',
   textMuted: '#94a3b8',
-  border: '#1e293b',
-  divider: '#1e293b',
-  success: '#22c55e',
-  successSoft: 'rgba(34, 197, 94, 0.14)',
-  warning: '#f59e0b',
-  warningSoft: 'rgba(245, 158, 11, 0.14)',
-  error: '#ef4444',
-  errorSoft: 'rgba(239, 68, 68, 0.14)',
+  border: '#1f2a3d',
+  divider: '#1a2335',
+  overlay: 'rgba(0, 0, 0, 0.64)',
+  success: '#34d399',
+  successSoft: 'rgba(52, 211, 153, 0.16)',
+  warning: '#fbbf24',
+  warningSoft: 'rgba(251, 191, 36, 0.16)',
+  error: '#f87171',
+  errorSoft: 'rgba(248, 113, 113, 0.16)',
   info: '#38bdf8',
-  infoSoft: 'rgba(56, 189, 248, 0.14)',
+  infoSoft: 'rgba(56, 189, 248, 0.16)',
   purple: '#a78bfa',
-  purpleSoft: 'rgba(167, 139, 250, 0.14)',
+  purpleSoft: 'rgba(167, 139, 250, 0.16)',
   tabBar: '#0f172a',
-  tabBarBorder: '#1e293b',
-  inputBg: '#1e293b',
+  tabBarBorder: '#1f2a3d',
+  inputBg: '#182235',
   statusBarStyle: 'light',
 };
 
@@ -106,9 +112,9 @@ export const SPACING = {
 } as const;
 
 export const RADIUS = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
   full: 9999,
 } as const;

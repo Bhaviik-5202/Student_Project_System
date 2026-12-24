@@ -28,7 +28,7 @@ import {
   Users,
   X,
 } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Avatar,
@@ -67,6 +67,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
   const { id } = route.params || {};
   const { user } = useAuth();
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
 
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
@@ -623,7 +624,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
                               {member?.name || String(m)}
                             </Text>
                             <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                              {member?.rollNumber ? `${member.rollNumber} • ` : ''}
+                              {member?.enrollmentNumber ? `${member.enrollmentNumber} • ` : ''}
                               {member?.email || ''}
                             </Text>
                           </View>
@@ -752,9 +753,10 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       ) : null}
 
       {/* Progress Modal */}
-      <Modal visible={progressModal} transparent animationType="slide">
+      <Modal visible={progressModal} transparent animationType="slide" onRequestClose={() => setProgressModal(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setProgressModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Update Progress</Text>
               <TouchableOpacity onPress={() => setProgressModal(false)}>
@@ -785,9 +787,10 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       </Modal>
 
       {/* Attach File Modal */}
-      <Modal visible={fileModal} transparent animationType="slide">
+      <Modal visible={fileModal} transparent animationType="slide" onRequestClose={() => setFileModal(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setFileModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Attach Project File / Link</Text>
               <TouchableOpacity onPress={() => setFileModal(false)}>
@@ -821,9 +824,10 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       </Modal>
 
       {/* Review Modal */}
-      <Modal visible={reviewModal} transparent animationType="slide">
+      <Modal visible={reviewModal} transparent animationType="slide" onRequestClose={() => setReviewModal(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setReviewModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Add Evaluation Review</Text>
               <TouchableOpacity onPress={() => setReviewModal(false)}>
@@ -857,9 +861,10 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       </Modal>
 
       {/* Assign Guide Modal */}
-      <Modal visible={guideModal} transparent animationType="slide">
+      <Modal visible={guideModal} transparent animationType="slide" onRequestClose={() => setGuideModal(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setGuideModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Assign Faculty Guide</Text>
               <TouchableOpacity onPress={() => setGuideModal(false)}>
@@ -882,9 +887,10 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       </Modal>
 
       {/* Assign Students Modal */}
-      <Modal visible={studentsModal} transparent animationType="slide">
+      <Modal visible={studentsModal} transparent animationType="slide" onRequestClose={() => setStudentsModal(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setStudentsModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, maxHeight: '80%' }]} onPress={() => {}}>
+          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, maxHeight: '82%', paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>
                 Assign Student Team ({selectedStudentIds.length} selected)
@@ -918,7 +924,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
                         {s.name}
                       </Text>
                       <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                        {s.rollNumber || s.email}
+                        {s.enrollmentNumber || s.email}
                       </Text>
                     </View>
                     {checked && <Check size={18} color={colors.primary} />}
@@ -938,7 +944,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -970,7 +976,8 @@ const styles = StyleSheet.create({
   smallBtn: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
-  modalBody: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+  modalBody: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 10 },
+  dragHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
   modalTitle: { fontSize: 17, fontWeight: '800' },
   checkRow: {
     flexDirection: 'row',

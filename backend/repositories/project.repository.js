@@ -22,11 +22,11 @@ class ProjectRepository {
       req = req
         .populate(
           'leader',
-          'name email avatar studentId department rollNumber role status'
+          'name email avatar studentId department enrollmentNumber role status'
         )
         .populate(
           'members',
-          'name email avatar studentId department rollNumber role status'
+          'name email avatar studentId department enrollmentNumber role status'
         )
         .populate(
           'guide',
@@ -76,8 +76,8 @@ class ProjectRepository {
 
     if (populate) {
       req = req
-        .populate('leader', 'name email avatar studentId department')
-        .populate('members', 'name email avatar studentId department')
+        .populate('leader', 'name email avatar studentId department enrollmentNumber')
+        .populate('members', 'name email avatar studentId department enrollmentNumber')
         .populate('guide', 'name email avatar designation department')
         .populate('createdBy', 'name email role');
     }

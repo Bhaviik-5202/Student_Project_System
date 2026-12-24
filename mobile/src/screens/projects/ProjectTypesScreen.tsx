@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Layers, Plus, Trash2, X } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -28,6 +28,7 @@ import { getErrorMessage } from '../../utils/errorHandler';
 
 export const ProjectTypesScreen: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [types, setTypes] = useState<ProjectType[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,14 +114,6 @@ export const ProjectTypesScreen: React.FC = () => {
         title="Project Types"
         subtitle="Classifications & Team Limits"
         showBack
-        rightAction={
-          <TouchableOpacity
-            onPress={() => setModalOpen(true)}
-            style={[styles.addBtn, { backgroundColor: colors.primary }]}
-          >
-            <Plus size={18} color="#ffffff" />
-          </TouchableOpacity>
-        }
       />
 
       {loading && types.length === 0 ? (
@@ -134,6 +127,7 @@ export const ProjectTypesScreen: React.FC = () => {
           edges={['left', 'right', 'bottom']}
           refreshing={refreshing}
           onRefresh={() => loadTypes(true)}
+          contentStyle={{ paddingBottom: 88 }}
         >
           {types.length === 0 ? (
             <EmptyState
@@ -177,9 +171,19 @@ export const ProjectTypesScreen: React.FC = () => {
         </ScreenContainer>
       )}
 
-      <Modal visible={modalOpen} transparent animationType="slide">
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => setModalOpen(true)}
+        style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) }]}
+        accessibilityLabel="New project type"
+      >
+        <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+      </TouchableOpacity>
+
+      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
                 New Project Type
@@ -210,8 +214,22 @@ export const ProjectTypesScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 10 },
+  dragHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
 });

@@ -68,10 +68,10 @@ router.put(
 
     body('email').optional().isEmail().withMessage('Valid email is required'),
 
-    body('rollNumber')
+    body('enrollmentNumber')
       .optional()
       .notEmpty()
-      .withMessage('Roll number cannot be empty'),
+      .withMessage('Enrollment number cannot be empty'),
 
     body('department')
       .optional()

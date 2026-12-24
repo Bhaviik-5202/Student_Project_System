@@ -42,7 +42,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="Forgot Password" showBack showBell={false} />
+      <AppHeader title="Forgot Password" showBack showBell={false} showProfile={false} />
       <ScreenContainer edges={['left', 'right', 'bottom']}>
         <Card>
           <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}>

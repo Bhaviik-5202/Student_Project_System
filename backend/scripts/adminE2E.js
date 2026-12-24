@@ -20,13 +20,11 @@ const base = process.env.API_BASE || 'http://localhost:5000/api/v1';
 
     // Create student
     const stuEmail = `student.e2e+${Date.now()}@example.com`;
-    const roll = 'R' + Date.now().toString().slice(-6);
     const studentRes = await axios.post(
       `${base}/students`,
       {
         name: 'E2E Student',
         email: stuEmail,
-        rollNumber: roll,
         department: 'CS',
         year: 2,
       },

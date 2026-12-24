@@ -1,60 +1,62 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { NetworkProvider } from './src/context/NetworkContext';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { NotificationProvider } from './src/context/NotificationContext';
+import { AppNavigator } from './src/navigation/AppNavigator';
 import { AnimatedSplashScreen } from './src/components/animations';
-import { WebAppScreen } from './src/screens/web/WebAppScreen';
-import { WEB_APP_URL } from './src/config/env';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-function resolveDeepLinkToWebUrl(rawUrl: string | null): string | null {
-  if (!rawUrl) return null;
-  if (rawUrl.startsWith(WEB_APP_URL)) return rawUrl;
-
-  if (rawUrl.startsWith('spsacademic://')) {
-    const pathPart = rawUrl.replace(/^spsacademic:\/\/+/, '').replace(/^\/+/, '');
-    if (pathPart) return `${WEB_APP_URL}/${pathPart}`;
-  }
-  return null;
-}
-
 const RootShell: React.FC = () => {
   const { isDark, colors } = useTheme();
-  const [webReady, setWebReady] = useState(false);
+  const { isInitializing } = useAuth();
   const [showSplash, setShowSplash] = useState(true);
-  const [initialUrl, setInitialUrl] = useState<string | null>(null);
 
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
-    Linking.getInitialURL()
-      .then((url) => {
-        const resolved = resolveDeepLinkToWebUrl(url);
-        if (resolved) setInitialUrl(resolved);
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleInitialLoadDone = useCallback(() => {
-    setWebReady(true);
   }, []);
 
   const handleSplashDone = useCallback(() => {
     setShowSplash(false);
   }, []);
 
+  const navTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      dark: isDark,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.card,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.error,
+      },
+    };
+  }, [colors, isDark]);
+
   const content = (
-    <View style={styles.root}>
-      <WebAppScreen
-        initialUrl={initialUrl}
-        onInitialLoadDone={handleInitialLoadDone}
-      />
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <StatusBar style={colors.statusBarStyle} />
+      <NavigationContainer theme={navTheme}>
+        <AppNavigator />
+      </NavigationContainer>
+
       {showSplash && (
-        <AnimatedSplashScreen ready={webReady} onComplete={handleSplashDone} />
+        <AnimatedSplashScreen ready={!isInitializing} onComplete={handleSplashDone} />
       )}
     </View>
   );
@@ -116,7 +118,11 @@ export default function App() {
       <SafeAreaProvider>
         <ThemeProvider>
           <NetworkProvider>
-            <RootShell />
+            <AuthProvider>
+              <NotificationProvider>
+                <RootShell />
+              </NotificationProvider>
+            </AuthProvider>
           </NetworkProvider>
         </ThemeProvider>
       </SafeAreaProvider>

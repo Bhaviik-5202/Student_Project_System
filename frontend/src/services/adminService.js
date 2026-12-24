@@ -85,6 +85,21 @@ const adminService = {
       };
     }
   },
+
+  rejectDeletionRequest: async (requestId, adminNotes = '') => {
+    try {
+      return await api.post(`/admin/deletion-requests/${requestId}/reject`, {
+        adminNotes,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message ||
+          'Failed to reject account deletion request',
+      };
+    }
+  },
 };
 
 export default adminService;

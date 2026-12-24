@@ -126,7 +126,7 @@ const ExportOptions = memo(() => {
           rows: filtered.map((s) => ({
             Name: s.name || '—',
             Email: s.email || '—',
-            Enrollment: s.enrollmentNumber || s.rollNumber || '—',
+            Enrollment: s.enrollmentNumber || '—',
             Department: s.department || '—',
             Semester: s.semester || '—',
             Status: s.status || '—',

@@ -111,6 +111,7 @@ export const AdminDashboard = () => {
   const [auditLogs, setAuditLogs] = useState([]);
   const [deletionRequests, setDeletionRequests] = useState([]);
   const [confirmingRequest, setConfirmingRequest] = useState(null);
+  const [confirmAction, setConfirmAction] = useState('confirm'); // 'confirm' | 'reject'
   const [confirmNotes, setConfirmNotes] = useState('');
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -158,22 +159,37 @@ export const AdminDashboard = () => {
   const handleConfirmDeletion = useCallback(async () => {
     if (!confirmingRequest) return;
     setConfirmBusy(true);
-    const res = await adminService.confirmDeletionRequest(
-      confirmingRequest._id,
-      confirmNotes.trim()
-    );
+    const res =
+      confirmAction === 'reject'
+        ? await adminService.rejectDeletionRequest(
+            confirmingRequest._id,
+            confirmNotes.trim()
+          )
+        : await adminService.confirmDeletionRequest(
+            confirmingRequest._id,
+            confirmNotes.trim()
+          );
     setConfirmBusy(false);
     if (res.success) {
-      toast.success('Account permanently deleted.');
+      toast.success(
+        confirmAction === 'reject'
+          ? 'Deletion request rejected.'
+          : 'Account permanently deleted.'
+      );
       setConfirmingRequest(null);
       setConfirmNotes('');
       dismissDeletionAlert?.();
       await fetchAdminData();
       fetchNotifications?.();
     } else {
-      toast.error(res.message || 'Failed to delete account.');
+      toast.error(
+        res.message ||
+          (confirmAction === 'reject'
+            ? 'Failed to reject deletion request.'
+            : 'Failed to delete account.')
+      );
     }
-  }, [confirmNotes, confirmingRequest, dismissDeletionAlert, fetchAdminData, fetchNotifications]);
+  }, [confirmAction, confirmNotes, confirmingRequest, dismissDeletionAlert, fetchAdminData, fetchNotifications]);
 
   const pendingDeletionRequests = deletionRequests.filter(
     (r) => r.status === 'pending'
@@ -877,7 +893,9 @@ export const AdminDashboard = () => {
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
                                 : reqItem.status === 'completed'
                                   ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                                  : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                                  : reqItem.status === 'rejected'
+                                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                                    : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                             }`}
                           >
                             {reqItem.status}
@@ -899,25 +917,43 @@ export const AdminDashboard = () => {
                             ? ` • Mode: ${reqItem.processingMode}`
                             : ''}
                         </p>
-                        {reqItem.reason && (
+                        {(reqItem.reasonCategory || reqItem.reason) && (
                           <p className='italic text-slate-600 dark:text-slate-300'>
-                            Reason: {reqItem.reason}
+                            Reason:{' '}
+                            {[reqItem.reasonCategory, reqItem.reason]
+                              .filter(Boolean)
+                              .join(' — ')}
                           </p>
                         )}
                       </div>
 
                       {isPending && (
-                        <button
-                          type='button'
-                          onClick={() => {
-                            setConfirmNotes('');
-                            setConfirmingRequest(reqItem);
-                          }}
-                          className='no-touch-target inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700'
-                        >
-                          <Trash2 className='h-3.5 w-3.5' />
-                          Confirm Delete
-                        </button>
+                        <div className='flex shrink-0 items-center gap-2'>
+                          <button
+                            type='button'
+                            onClick={() => {
+                              setConfirmAction('reject');
+                              setConfirmNotes('');
+                              setConfirmingRequest(reqItem);
+                            }}
+                            className='no-touch-target inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                          >
+                            <X className='h-3.5 w-3.5' />
+                            Reject
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => {
+                              setConfirmAction('confirm');
+                              setConfirmNotes('');
+                              setConfirmingRequest(reqItem);
+                            }}
+                            className='no-touch-target inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700'
+                          >
+                            <Trash2 className='h-3.5 w-3.5' />
+                            Confirm Delete
+                          </button>
+                        </div>
                       )}
                     </div>
                   );
@@ -999,7 +1035,9 @@ export const AdminDashboard = () => {
                   </span>
                   <div>
                     <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                      Confirm Permanent Deletion
+                      {confirmAction === 'reject'
+                        ? 'Reject Deletion Request'
+                        : 'Confirm Permanent Deletion'}
                     </h3>
                     <p className='text-[11px] text-slate-500 dark:text-slate-400'>
                       {confirmingRequest.userName} ({confirmingRequest.userEmail})
@@ -1016,16 +1054,20 @@ export const AdminDashboard = () => {
                 </button>
               </div>
               <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-300'>
-                This permanently deletes the user account, Student/Staff profile, personal
-                notifications, activities, drafts, and invalidates all active sessions. Shared
-                academic records will be anonymized. This cannot be undone.
+                {confirmAction === 'reject'
+                  ? 'The deletion request will be marked as rejected and the user account will remain active. You may optionally include a note explaining the decision.'
+                  : 'This permanently deletes the user account, Student/Staff profile, personal notifications, activities, drafts, and invalidates all active sessions. Shared academic records will be anonymized. This cannot be undone.'}
               </p>
               <textarea
                 rows={2}
                 maxLength={500}
                 value={confirmNotes}
                 onChange={(e) => setConfirmNotes(e.target.value)}
-                placeholder='Optional admin review note'
+                placeholder={
+                  confirmAction === 'reject'
+                    ? 'Optional reason for rejecting'
+                    : 'Optional admin review note'
+                }
                 className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
               />
               <div className='flex justify-end gap-2'>
@@ -1041,9 +1083,19 @@ export const AdminDashboard = () => {
                   type='button'
                   disabled={confirmBusy}
                   onClick={handleConfirmDeletion}
-                  className='no-touch-target rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
+                  className={`no-touch-target rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-60 ${
+                    confirmAction === 'reject'
+                      ? 'bg-slate-800 hover:bg-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200'
+                      : 'bg-rose-600 hover:bg-rose-700'
+                  }`}
                 >
-                  {confirmBusy ? 'Deleting...' : 'Permanently Delete User'}
+                  {confirmBusy
+                    ? confirmAction === 'reject'
+                      ? 'Rejecting...'
+                      : 'Deleting...'
+                    : confirmAction === 'reject'
+                      ? 'Reject Request'
+                      : 'Permanently Delete User'}
                 </button>
               </div>
             </div>

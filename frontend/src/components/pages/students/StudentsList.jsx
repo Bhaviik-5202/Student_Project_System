@@ -85,7 +85,7 @@ const MobileStudentCard = memo(({ student, onEdit, onDelete, isAdmin }) => {
               {student.name || 'Unnamed Student'}
             </p>
             <p className='mt-0.5 truncate font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400'>
-              {student.rollNumber || student.enrollmentNumber || 'No roll number'}
+              {student.enrollmentNumber || 'Pending assignment'}
             </p>
           </div>
         </div>
@@ -176,7 +176,6 @@ const StudentsList = memo(() => {
             id: student._id || student.id,
             name: student.name || '',
             avatar: student.avatar || null,
-            rollNumber: student.rollNumber || student.studentId || '',
             enrollmentNumber: student.enrollmentNumber || '',
             department: student.department || '',
             semester: student.semester || '',
@@ -230,7 +229,6 @@ const StudentsList = memo(() => {
         !q ||
         student.name.toLowerCase().includes(q) ||
         student.email.toLowerCase().includes(q) ||
-        student.rollNumber.toLowerCase().includes(q) ||
         student.enrollmentNumber.toLowerCase().includes(q) ||
         student.department.toLowerCase().includes(q);
       const matchesDept = !department || student.department === department;
@@ -348,7 +346,7 @@ const StudentsList = memo(() => {
                 type='search'
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder='Search by name, email, roll number, or department...'
+                placeholder='Search by name, email, enrollment number, or department...'
                 className='sps-search-bare w-full min-w-0 flex-1 py-2 text-sm text-slate-900 placeholder-slate-400 dark:text-white dark:placeholder-slate-500'
               />
               {search && (
@@ -446,7 +444,7 @@ const StudentsList = memo(() => {
             <thead>
               <tr className='border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400'>
                 <th className='px-5 py-3.5'>Student</th>
-                <th className='px-5 py-3.5'>Roll / Enrollment</th>
+                <th className='px-5 py-3.5'>Enrollment No.</th>
                 <th className='px-5 py-3.5'>Department</th>
                 <th className='px-5 py-3.5'>Term</th>
                 <th className='px-5 py-3.5'>Contact</th>
@@ -513,13 +511,8 @@ const StudentsList = memo(() => {
                       </td>
                       <td className='whitespace-nowrap px-5 py-3.5 font-mono text-xs'>
                         <div className='font-bold text-indigo-600 dark:text-indigo-400'>
-                          {student.rollNumber || '—'}
+                          {student.enrollmentNumber || '—'}
                         </div>
-                        {student.enrollmentNumber && (
-                          <div className='text-[11px] text-slate-500 dark:text-slate-400'>
-                            {student.enrollmentNumber}
-                          </div>
-                        )}
                       </td>
                       <td className='whitespace-nowrap px-5 py-3.5 font-medium text-slate-700 dark:text-slate-300'>
                         {student.department || '—'}

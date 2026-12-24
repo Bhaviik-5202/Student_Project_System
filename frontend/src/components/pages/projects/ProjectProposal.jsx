@@ -1021,7 +1021,7 @@ const ProjectProposal = () => {
                 }
                 searchValue={studentSearch}
                 onSearchChange={setStudentSearch}
-                placeholder='Search students by name, roll no, email, or department...'
+                placeholder='Search students by name, enrollment no, email, or department...'
                 maxHeightClass='max-h-64'
               />
             </div>

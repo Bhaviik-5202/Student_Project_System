@@ -141,11 +141,28 @@ const ToggleRow = ({
   </div>
 );
 
+const DELETE_REASONS = [
+  'Graduated / Completed Course',
+  'Transferred to Another Institution',
+  'No Longer Using System',
+  'Privacy Concerns',
+  'Duplicate Account',
+  'Other',
+];
+
 const Settings = memo(() => {
   const { themeMode, setThemeMode, THEME_MODES } = useTheme();
   const { user, updateSettings } = useAuth();
   const isAdmin = isAdminOrSuperAdmin(user);
-  const [activeTab, setActiveTab] = useState('general');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const requested = new URLSearchParams(window.location.search).get('tab');
+      if (requested && ['general', 'notifications', 'privacy', 'account'].includes(requested)) {
+        return requested;
+      }
+    }
+    return 'general';
+  });
   const [loading, setLoading] = useState(false);
 
   const [draftSettings, setDraftSettings] = useState(null);
@@ -153,11 +170,45 @@ const Settings = memo(() => {
   const [deletionLoading, setDeletionLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  const [showDeletePassword, setShowDeletePassword] = useState(false);
+  const [deletePwStatus, setDeletePwStatus] = useState('idle'); // 'idle' | 'checking' | 'valid' | 'invalid'
+  const [deletePwError, setDeletePwError] = useState('');
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteReasonCategory, setDeleteReasonCategory] = useState('');
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteAck, setDeleteAck] = useState(false);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  // Debounced backend verification of current password inside deletion modal
+  useEffect(() => {
+    if (!showDeleteModal || isAdmin) return undefined;
+    if (!deletePassword) {
+      setDeletePwStatus('idle');
+      setDeletePwError('');
+      return undefined;
+    }
+    setDeletePwStatus('checking');
+    setDeletePwError('');
+    const timer = setTimeout(async () => {
+      const res = await authService.verifyPassword(deletePassword);
+      if (res.success && res.data?.valid) {
+        setDeletePwStatus('valid');
+        setDeletePwError('');
+      } else {
+        setDeletePwStatus('invalid');
+        setDeletePwError(res.message || 'Current password is incorrect.');
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [deletePassword, isAdmin, showDeleteModal]);
+
+  const canSubmitDeletion =
+    deletePwStatus === 'valid' &&
+    Boolean(deleteReasonCategory) &&
+    deleteConfirmText === 'DELETE' &&
+    deleteAck &&
+    !deleteSubmitting;
 
   const fetchDeletionStatus = useCallback(async () => {
     if (!user || isAdmin) return;
@@ -194,22 +245,27 @@ const Settings = memo(() => {
   const handleSubmitDeletion = useCallback(async (e) => {
     e.preventDefault();
     setDeleteError('');
-    if (!deletePassword) {
-      setDeleteError('Please enter your current password to verify your identity.');
+    if (deletePwStatus !== 'valid') {
+      setDeleteError('Please verify your current password first.');
+      return;
+    }
+    if (!deleteReasonCategory) {
+      setDeleteError('Please select a reason for account deletion.');
       return;
     }
     if (!deleteAck) {
       setDeleteError('Please acknowledge that permanent deletion cannot be undone.');
       return;
     }
-    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
-      setDeleteError('Type DELETE exactly to confirm.');
+    if (deleteConfirmText !== 'DELETE') {
+      setDeleteError('Type DELETE exactly (uppercase) to confirm.');
       return;
     }
     setDeleteSubmitting(true);
     const res = await authService.submitDeletionRequest({
       password: deletePassword,
-      confirmationText: deleteConfirmText.trim(),
+      confirmationText: deleteConfirmText,
+      reasonCategory: deleteReasonCategory,
       reason: deleteReason.trim(),
       source: 'in_app',
     });
@@ -217,15 +273,18 @@ const Settings = memo(() => {
     if (res.success) {
       setShowDeleteModal(false);
       setDeletePassword('');
+      setDeletePwStatus('idle');
+      setDeletePwError('');
       setDeleteConfirmText('');
+      setDeleteReasonCategory('');
       setDeleteReason('');
       setDeleteAck(false);
-      toast.success('Account deletion request submitted.');
+      toast.success('Account deletion request submitted for admin review.');
       await fetchDeletionStatus();
     } else {
       setDeleteError(res.message || 'Could not submit deletion request.');
     }
-  }, [deleteAck, deleteConfirmText, deletePassword, deleteReason, fetchDeletionStatus]);
+  }, [deleteAck, deleteConfirmText, deletePassword, deletePwStatus, deleteReason, deleteReasonCategory, fetchDeletionStatus]);
 
   const handleCancelDeletion = useCallback(async () => {
     setDeletionLoading(true);
@@ -877,6 +936,31 @@ const Settings = memo(() => {
 
                   {!isAdmin &&
                     !deletionStatus?.pendingRequest &&
+                    deletionStatus?.latestRequest?.status === 'rejected' && (
+                      <div className='mt-3 rounded-xl border border-rose-200 bg-white/80 p-3 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-slate-900/50 dark:text-rose-200'>
+                        <p className='font-bold'>Status: Rejected</p>
+                        <p className='mt-0.5 text-[11.5px]'>
+                          Your previous deletion request was rejected
+                          {deletionStatus.latestRequest.rejectedAt
+                            ? ` on ${new Date(deletionStatus.latestRequest.rejectedAt).toLocaleString()}`
+                            : ''}.
+                          {deletionStatus.latestRequest.adminNotes
+                            ? ` Note: ${deletionStatus.latestRequest.adminNotes}`
+                            : ''}
+                        </p>
+                      </div>
+                    )}
+
+                  {!isAdmin &&
+                    !deletionStatus?.pendingRequest &&
+                    deletionStatus?.latestRequest?.status === 'completed' && (
+                      <div className='mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200'>
+                        Status: Approved
+                      </div>
+                    )}
+
+                  {!isAdmin &&
+                    !deletionStatus?.pendingRequest &&
                     deletionStatus?.latestRequest?.status === 'cancelled' && (
                       <p className='mt-3 text-[11.5px] font-medium text-slate-600 dark:text-slate-300'>
                         Your previous deletion request was cancelled on{' '}
@@ -988,27 +1072,76 @@ const Settings = memo(() => {
 
                   <div className='space-y-1.5'>
                     <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                      Current Password (Identity Verification)
+                      Current Password (Identity Verification) <span className='text-rose-500'>*</span>
                     </label>
-                    <input
-                      type='password'
-                      value={deletePassword}
-                      onChange={(e) => setDeletePassword(e.target.value)}
-                      placeholder='Enter your password'
-                      className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
-                    />
+                    <div className='relative'>
+                      <input
+                        type={showDeletePassword ? 'text' : 'password'}
+                        value={deletePassword}
+                        onChange={(e) => setDeletePassword(e.target.value)}
+                        placeholder='Enter your current password'
+                        className={`w-full rounded-xl border px-3.5 py-2.5 pr-10 text-sm text-slate-900 outline-none dark:bg-slate-800 dark:text-white ${
+                          deletePwStatus === 'valid'
+                            ? 'border-emerald-500 bg-emerald-50/30 dark:border-emerald-500'
+                            : deletePwStatus === 'invalid'
+                              ? 'border-rose-500 bg-rose-50/30 dark:border-rose-500'
+                              : 'border-slate-200 bg-slate-50 focus:border-rose-500 dark:border-slate-700'
+                        }`}
+                      />
+                      <button
+                        type='button'
+                        onClick={() => setShowDeletePassword((v) => !v)}
+                        aria-label={showDeletePassword ? 'Hide password' : 'Show password'}
+                        className='no-touch-target absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      >
+                        {showDeletePassword ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
+                      </button>
+                    </div>
+                    {deletePwStatus === 'checking' && (
+                      <p className='flex items-center gap-1.5 text-[11px] font-medium text-slate-500'>
+                        <Loader2 className='h-3 w-3 animate-spin' /> Verifying password...
+                      </p>
+                    )}
+                    {deletePwStatus === 'valid' && (
+                      <p className='flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400'>
+                        <Check className='h-3.5 w-3.5' /> Password verified
+                      </p>
+                    )}
+                    {deletePwStatus === 'invalid' && (
+                      <p className='text-[11px] font-semibold text-rose-600 dark:text-rose-400'>
+                        {deletePwError}
+                      </p>
+                    )}
                   </div>
 
                   <div className='space-y-1.5'>
                     <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                      Reason (optional)
+                      Reason for Deletion <span className='text-rose-500'>*</span>
+                    </label>
+                    <select
+                      value={deleteReasonCategory}
+                      onChange={(e) => setDeleteReasonCategory(e.target.value)}
+                      className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                    >
+                      <option value=''>Select a reason...</option>
+                      {DELETE_REASONS.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className='space-y-1.5'>
+                    <label className='block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                      Additional Explanation (optional)
                     </label>
                     <textarea
                       rows={2}
                       maxLength={500}
                       value={deleteReason}
                       onChange={(e) => setDeleteReason(e.target.value)}
-                      placeholder='Optional reason for leaving'
+                      placeholder='Share any extra context if you wish'
                       className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
                     />
                   </div>
@@ -1041,6 +1174,11 @@ const Settings = memo(() => {
                       placeholder='DELETE'
                       className='w-full rounded-xl border border-rose-200 bg-rose-50/40 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-rose-500/40 dark:bg-rose-950/20 dark:text-white'
                     />
+                    {deleteConfirmText && deleteConfirmText !== 'DELETE' && (
+                      <p className='text-[11px] font-semibold text-rose-600 dark:text-rose-400'>
+                        Type DELETE exactly in uppercase letters.
+                      </p>
+                    )}
                   </div>
 
                   <div className='flex items-center justify-end gap-2 pt-1'>
@@ -1054,8 +1192,8 @@ const Settings = memo(() => {
                     </button>
                     <button
                       type='submit'
-                      disabled={deleteSubmitting}
-                      className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60'
+                      disabled={!canSubmitDeletion}
+                      className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50'
                     >
                       {deleteSubmitting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
                       Submit Deletion Request

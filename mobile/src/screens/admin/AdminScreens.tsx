@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -14,13 +13,17 @@ import {
   Award,
   BarChart3,
   Database,
+  Mail,
   Plus,
   RotateCcw,
   Save,
+  ShieldAlert,
+  Sparkles,
   Trash2,
 } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
+import { StatusPopup, StatusPopupType } from '../../components/StatusPopup';
 import {
   Badge,
   Button,
@@ -31,6 +34,7 @@ import {
   LoadingState,
   ProgressBar,
   SectionHeader,
+  SelectPickerField,
   StatCard,
   StatusBadge,
 } from '../../components/UI';
@@ -166,6 +170,7 @@ export const AnalyticsScreen: React.FC = () => {
 /* ─── Audit Logs Screen ─────────────────────────────────────────── */
 export const AuditLogsScreen: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -203,7 +208,7 @@ export const AuditLogsScreen: React.FC = () => {
         <FlatList
           data={logs}
           keyExtractor={(item, idx) => (item._id || item.id || `${idx}`).toString()}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: Math.max(28, safe.bottom + 16) }]}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />
           }
@@ -231,96 +236,355 @@ export const AuditLogsScreen: React.FC = () => {
 };
 
 /* ─── System Settings Screen ────────────────────────────────────── */
+const DEFAULT_SYSTEM_SETTINGS = {
+  systemName: 'Student Project System',
+  academicYear: '2025-26',
+  currentSemester: 'Semester 7',
+  maintenanceMode: false,
+  emailNotifications: true,
+  autoAssignGuides: false,
+};
+
+const ACADEMIC_YEAR_OPTIONS = [
+  { label: '2024-25', value: '2024-25' },
+  { label: '2025-26', value: '2025-26' },
+  { label: '2026-27', value: '2026-27' },
+  { label: '2027-28', value: '2027-28' },
+];
+
+const SEMESTER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+  label: `Semester ${n}`,
+  value: `Semester ${n}`,
+}));
+
+interface PopupState {
+  visible: boolean;
+  type: StatusPopupType;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm?: () => void;
+}
+
+const CLOSED_POPUP: PopupState = {
+  visible: false,
+  type: 'info',
+  title: '',
+  message: '',
+};
+
 export const SystemSettingsScreen: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState<Record<string, any>>({
-    systemName: 'Student Project System',
-    academicYear: '2025-2026',
-    currentSemester: 'Semester 7',
-    maintenanceMode: false,
-    emailNotifications: true,
-    autoAssignGuides: false,
-  });
+  const [settings, setSettings] = useState<Record<string, any>>(DEFAULT_SYSTEM_SETTINGS);
+  const [initialSettings, setInitialSettings] = useState<Record<string, any>>(DEFAULT_SYSTEM_SETTINGS);
+  const [popup, setPopup] = useState<PopupState>(CLOSED_POPUP);
 
-  useEffect(() => {
-    adminService
-      .getSystemSettings()
-      .then((data) => {
-        if (data && Object.keys(data).length > 0) {
-          setSettings((prev) => ({ ...prev, ...data }));
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const loadSettings = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    try {
+      const data = await adminService.getSystemSettings();
+      const merged = { ...DEFAULT_SYSTEM_SETTINGS, ...(data || {}) };
+      setSettings(merged);
+      setInitialSettings(merged);
+    } catch (err) {
+      if (isRefresh) {
+        setPopup({
+          visible: true,
+          type: 'error',
+          title: 'Refresh Failed',
+          message: getErrorMessage(err, 'Could not load system settings.'),
+        });
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void loadSettings(false);
+  }, [loadSettings]);
+
+  const isDirty =
+    JSON.stringify({
+      systemName: settings.systemName,
+      academicYear: settings.academicYear,
+      currentSemester: settings.currentSemester,
+      maintenanceMode: Boolean(settings.maintenanceMode),
+      emailNotifications: Boolean(settings.emailNotifications),
+      autoAssignGuides: Boolean(settings.autoAssignGuides),
+    }) !==
+    JSON.stringify({
+      systemName: initialSettings.systemName,
+      academicYear: initialSettings.academicYear,
+      currentSemester: initialSettings.currentSemester,
+      maintenanceMode: Boolean(initialSettings.maintenanceMode),
+      emailNotifications: Boolean(initialSettings.emailNotifications),
+      autoAssignGuides: Boolean(initialSettings.autoAssignGuides),
+    });
+
+  const handleToggleMaintenance = (nextVal: boolean) => {
+    if (nextVal) {
+      setPopup({
+        visible: true,
+        type: 'warning',
+        title: 'Enable Maintenance?',
+        message: 'Students and faculty will see a maintenance notice until turned off.',
+        cancelLabel: 'Cancel',
+        confirmLabel: 'Enable',
+        onConfirm: () => {
+          setSettings((p) => ({ ...p, maintenanceMode: true }));
+          setPopup(CLOSED_POPUP);
+        },
+      });
+    } else {
+      setSettings((p) => ({ ...p, maintenanceMode: false }));
+    }
+  };
+
+  const handleReset = () => {
+    setSettings(initialSettings);
+  };
+
   const handleSave = async () => {
+    if (!String(settings.systemName || '').trim()) {
+      setPopup({
+        visible: true,
+        type: 'warning',
+        title: 'Missing Name',
+        message: 'System Name cannot be empty.',
+      });
+      return;
+    }
+
     setSaving(true);
     try {
-      await adminService.bulkUpdateSystemSettings(settings);
-      Alert.alert('Saved', 'System settings updated successfully.');
+      await adminService.bulkUpdateSystemSettings({
+        ...settings,
+        systemName: String(settings.systemName).trim(),
+      });
+      const saved = { ...settings, systemName: String(settings.systemName).trim() };
+      setSettings(saved);
+      setInitialSettings(saved);
+      setPopup({
+        visible: true,
+        type: 'success',
+        title: 'Settings Saved',
+        message: 'Global configuration updated successfully.',
+      });
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err));
+      setPopup({
+        visible: true,
+        type: 'error',
+        title: 'Save Failed',
+        message: getErrorMessage(err, 'Could not update system settings.'),
+      });
     } finally {
       setSaving(false);
     }
   };
 
+  const yearOptions = ACADEMIC_YEAR_OPTIONS.some((o) => o.value === String(settings.academicYear || ''))
+    ? ACADEMIC_YEAR_OPTIONS
+    : [
+        { label: String(settings.academicYear), value: String(settings.academicYear) },
+        ...ACADEMIC_YEAR_OPTIONS,
+      ];
+
+  const semOptions = SEMESTER_OPTIONS.some((o) => o.value === String(settings.currentSemester || ''))
+    ? SEMESTER_OPTIONS
+    : [
+        { label: String(settings.currentSemester), value: String(settings.currentSemester) },
+        ...SEMESTER_OPTIONS,
+      ];
+
+  const isMaintenance = Boolean(settings.maintenanceMode);
+
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="System Settings" subtitle="Global Configuration" showBack />
+      <AppHeader
+        title="System Settings"
+        subtitle="Global Configuration"
+        showBack
+      />
       {loading ? (
         <LoadingState message="Loading settings..." />
       ) : (
-        <ScreenContainer edges={['left', 'right', 'bottom']}>
-          <Card>
+        <ScreenContainer
+          edges={['left', 'right', 'bottom']}
+          refreshing={refreshing}
+          onRefresh={() => {
+            void loadSettings(true);
+          }}
+          contentStyle={{ paddingBottom: Math.max(28, safe.bottom + 18) }}
+        >
+          {/* Live Status Summary */}
+          <Card
+            style={[
+              styles.summaryBanner,
+              {
+                borderColor: isMaintenance ? colors.warning : colors.border,
+                backgroundColor: isMaintenance ? colors.warningSoft : colors.card,
+              },
+            ]}
+          >
+            <View style={styles.rowBetween}>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text, flex: 1 }} numberOfLines={1}>
+                {String(settings.systemName || 'Student Project System')}
+              </Text>
+              <Badge
+                label={isMaintenance ? 'Maintenance' : 'Online'}
+                tone={isMaintenance ? 'warning' : 'success'}
+              />
+            </View>
+            <View style={styles.chipMetaRow}>
+              <Badge label={String(settings.academicYear || 'N/A')} tone="primary" />
+              <Badge label={String(settings.currentSemester || 'N/A')} tone="info" />
+              {isDirty ? <Badge label="Unsaved" tone="warning" /> : null}
+            </View>
+          </Card>
+
+          {/* General Configuration */}
+          <SectionHeader title="General" />
+          <Card style={styles.sectionCard}>
             <InputField
               label="System Name"
+              required
               value={String(settings.systemName || '')}
               onChangeText={(v) => setSettings((p) => ({ ...p, systemName: v }))}
+              placeholder="Student Project System"
             />
-            <InputField
-              label="Active Academic Year"
-              value={String(settings.academicYear || '')}
-              onChangeText={(v) => setSettings((p) => ({ ...p, academicYear: v }))}
-            />
-            <InputField
-              label="Current Semester"
-              value={String(settings.currentSemester || '')}
-              onChangeText={(v) => setSettings((p) => ({ ...p, currentSemester: v }))}
-            />
+            <View style={styles.twoCol}>
+              <SelectPickerField
+                label="Academic Year"
+                compact
+                style={styles.colItem}
+                value={String(settings.academicYear || '')}
+                onSelect={(v) => setSettings((p) => ({ ...p, academicYear: v }))}
+                options={yearOptions}
+              />
+              <SelectPickerField
+                label="Semester"
+                compact
+                style={styles.colItem}
+                value={String(settings.currentSemester || '')}
+                onSelect={(v) => setSettings((p) => ({ ...p, currentSemester: v }))}
+                options={semOptions}
+              />
+            </View>
+          </Card>
 
-            <View style={[styles.switchRow, { borderTopColor: colors.divider }]}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>
-                Email Notifications
-              </Text>
+          {/* Automation & Notifications */}
+          <SectionHeader title="Automation & Alerts" />
+          <Card style={[styles.sectionCard, { paddingVertical: 6 }]}>
+            <View style={styles.settingRow}>
+              <View style={[styles.settingIcon, { backgroundColor: colors.primarySoft }]}>
+                <Mail size={17} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.settingTitle, { color: colors.text }]}>
+                  Email Notifications
+                </Text>
+                <Text style={[styles.settingSub, { color: colors.textMuted }]}>
+                  Send system updates and OTP alerts
+                </Text>
+              </View>
               <Switch
                 value={Boolean(settings.emailNotifications)}
                 onValueChange={(v) => setSettings((p) => ({ ...p, emailNotifications: v }))}
-              />
-            </View>
-            <View style={[styles.switchRow, { borderTopColor: colors.divider }]}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>
-                Maintenance Mode
-              </Text>
-              <Switch
-                value={Boolean(settings.maintenanceMode)}
-                onValueChange={(v) => setSettings((p) => ({ ...p, maintenanceMode: v }))}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor="#ffffff"
               />
             </View>
 
+            <View style={[styles.settingRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+              <View style={[styles.settingIcon, { backgroundColor: colors.purpleSoft }]}>
+                <Sparkles size={17} color={colors.purple} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.settingTitle, { color: colors.text }]}>
+                  Auto-Assign Guides
+                </Text>
+                <Text style={[styles.settingSub, { color: colors.textMuted }]}>
+                  Balance faculty mentors automatically
+                </Text>
+              </View>
+              <Switch
+                value={Boolean(settings.autoAssignGuides)}
+                onValueChange={(v) => setSettings((p) => ({ ...p, autoAssignGuides: v }))}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor="#ffffff"
+              />
+            </View>
+          </Card>
+
+          {/* Availability */}
+          <SectionHeader title="System Availability" />
+          <Card
+            style={[
+              styles.sectionCard,
+              { paddingVertical: 6 },
+              isMaintenance && { borderColor: colors.warning },
+            ]}
+          >
+            <View style={styles.settingRow}>
+              <View style={[styles.settingIcon, { backgroundColor: colors.warningSoft }]}>
+                <ShieldAlert size={17} color={colors.warning} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.settingTitle, { color: colors.text }]}>
+                  Maintenance Mode
+                </Text>
+                <Text style={[styles.settingSub, { color: colors.textMuted }]}>
+                  Restrict access during updates
+                </Text>
+              </View>
+              <Switch
+                value={isMaintenance}
+                onValueChange={handleToggleMaintenance}
+                trackColor={{ false: colors.border, true: colors.warning }}
+                thumbColor="#ffffff"
+              />
+            </View>
+          </Card>
+
+          <View style={styles.saveActions}>
+            {isDirty && (
+              <Button
+                title="Reset"
+                variant="outline"
+                onPress={handleReset}
+                icon={<RotateCcw size={15} color={colors.text} />}
+                style={{ minWidth: 104 }}
+              />
+            )}
             <Button
-              title="Save Configuration"
+              title="Save Changes"
               onPress={handleSave}
               loading={saving}
               icon={<Save size={16} color="#ffffff" />}
-              style={{ marginTop: 12 }}
+              style={{ flex: 1 }}
             />
-          </Card>
+          </View>
         </ScreenContainer>
       )}
+
+      <StatusPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        confirmLabel={popup.confirmLabel}
+        cancelLabel={popup.cancelLabel}
+        onConfirm={popup.onConfirm}
+        onClose={() => setPopup(CLOSED_POPUP)}
+      />
     </ScreenContainer>
   );
 };
@@ -328,9 +592,11 @@ export const SystemSettingsScreen: React.FC = () => {
 /* ─── Backups Screen ────────────────────────────────────────────── */
 export const BackupsScreen: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [backups, setBackups] = useState<BackupEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [popup, setPopup] = useState<PopupState>(CLOSED_POPUP);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -338,27 +604,97 @@ export const BackupsScreen: React.FC = () => {
       const list = await adminService.getBackups();
       setBackups(list);
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err));
+      setPopup({
+        visible: true,
+        type: 'error',
+        title: 'Load Failed',
+        message: getErrorMessage(err, 'Could not load database backups.'),
+      });
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const handleCreate = async () => {
     setCreating(true);
     try {
       await adminService.createBackup({ type: 'Full' });
-      Alert.alert('Backup Created', 'Manual backup snapshot triggered.');
+      setPopup({
+        visible: true,
+        type: 'success',
+        title: 'Backup Created',
+        message: 'Manual backup snapshot triggered.',
+      });
       await load();
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err));
+      setPopup({
+        visible: true,
+        type: 'error',
+        title: 'Backup Failed',
+        message: getErrorMessage(err),
+      });
     } finally {
       setCreating(false);
     }
+  };
+
+  const handleRestore = (b: BackupEntry) => {
+    setPopup({
+      visible: true,
+      type: 'warning',
+      title: 'Restore Backup?',
+      message: `Restore "${b.name}" now?`,
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Restore',
+      onConfirm: async () => {
+        setPopup(CLOSED_POPUP);
+        try {
+          await adminService.restoreBackup(b.id);
+          setPopup({
+            visible: true,
+            type: 'success',
+            title: 'Restored',
+            message: 'Backup restored successfully.',
+          });
+        } catch (err) {
+          setPopup({
+            visible: true,
+            type: 'error',
+            title: 'Restore Failed',
+            message: getErrorMessage(err),
+          });
+        }
+      },
+    });
+  };
+
+  const handleDelete = (b: BackupEntry) => {
+    setPopup({
+      visible: true,
+      type: 'error',
+      title: 'Delete Backup?',
+      message: `Remove "${b.name}" permanently?`,
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Delete',
+      onConfirm: async () => {
+        setPopup(CLOSED_POPUP);
+        try {
+          await adminService.deleteBackup(b.id);
+          await load();
+        } catch (err) {
+          setPopup({
+            visible: true,
+            type: 'error',
+            title: 'Delete Failed',
+            message: getErrorMessage(err),
+          });
+        }
+      },
+    });
   };
 
   return (
@@ -366,23 +702,19 @@ export const BackupsScreen: React.FC = () => {
       <AppHeader
         title="Database Backups"
         showBack
-        rightAction={
-          <TouchableOpacity
-            onPress={handleCreate}
-            disabled={creating}
-            style={[styles.addBtn, { backgroundColor: colors.primary }]}
-          >
-            <Plus size={18} color="#ffffff" />
-          </TouchableOpacity>
-        }
       />
       {loading ? (
         <LoadingState message="Loading backups..." />
       ) : (
-        <ScreenContainer edges={['left', 'right', 'bottom']} refreshing={loading} onRefresh={load}>
+        <ScreenContainer
+          edges={['left', 'right', 'bottom']}
+          refreshing={loading}
+          onRefresh={load}
+          contentStyle={{ paddingBottom: 88 }}
+        >
           <View style={{ gap: 10 }}>
             {backups.length === 0 ? (
-              <EmptyState title="No backups" message="Trigger a manual backup using + above." />
+              <EmptyState title="No backups" message="Trigger a manual backup using + below." />
             ) : (
               backups.map((b) => (
                 <Card key={b.id || b._id} style={{ gap: 8 }}>
@@ -402,18 +734,14 @@ export const BackupsScreen: React.FC = () => {
                     <Button
                       title="Restore"
                       variant="secondary"
-                      onPress={() =>
-                        adminService.restoreBackup(b.id).then(() => Alert.alert('Restored', 'Backup restored.'))
-                      }
+                      onPress={() => handleRestore(b)}
                       icon={<RotateCcw size={14} color={colors.text} />}
                       style={{ flex: 1, paddingVertical: 8 }}
                     />
                     <Button
                       title="Delete"
                       variant="danger"
-                      onPress={() =>
-                        adminService.deleteBackup(b.id).then(load)
-                      }
+                      onPress={() => handleDelete(b)}
                       icon={<Trash2 size={14} color="#ffffff" />}
                       style={{ flex: 1, paddingVertical: 8 }}
                     />
@@ -424,20 +752,75 @@ export const BackupsScreen: React.FC = () => {
           </View>
         </ScreenContainer>
       )}
+
+      <TouchableOpacity
+        activeOpacity={0.85}
+        disabled={creating}
+        onPress={handleCreate}
+        style={[
+          styles.fab,
+          {
+            backgroundColor: colors.primary,
+            bottom: Math.max(16, safe.bottom + 12),
+            opacity: creating ? 0.65 : 1,
+          },
+        ]}
+        accessibilityLabel="Create database backup"
+      >
+        <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+      </TouchableOpacity>
+
+      <StatusPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        confirmLabel={popup.confirmLabel}
+        cancelLabel={popup.cancelLabel}
+        onConfirm={popup.onConfirm}
+        onClose={() => setPopup(CLOSED_POPUP)}
+      />
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  list: { padding: 16, gap: 10, paddingBottom: 30 },
-  switchRow: {
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  list: { padding: 14, gap: 10, paddingBottom: 30 },
+  summaryBanner: { marginBottom: 14, gap: 9 },
+  chipMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  sectionCard: { marginBottom: 14 },
+  twoCol: { flexDirection: 'row', gap: 10 },
+  colItem: { flex: 1 },
+  settingRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+    paddingVertical: 11,
   },
-  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  settingIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingTitle: { fontSize: 14, fontWeight: '700' },
+  settingSub: { fontSize: 11.5, marginTop: 1 },
+  saveActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
 });

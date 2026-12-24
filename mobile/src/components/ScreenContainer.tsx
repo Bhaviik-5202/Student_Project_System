@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Dimensions,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -9,10 +10,36 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WifiOff } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useNetwork } from '../context/NetworkContext';
+
+/**
+ * Computes only the safe-area insets that the Android window has NOT already
+ * offset (prevents duplicate top/bottom empty strips in Expo Go & edge-to-edge).
+ */
+export function useSmartSafeInsets() {
+  const insets = useSafeAreaInsets();
+  const frame = useSafeAreaFrame();
+  const screen = Dimensions.get('screen');
+
+  if (Platform.OS !== 'android') {
+    return insets;
+  }
+
+  const windowTop = Math.max(0, frame.y);
+  const windowBottom = Math.max(0, screen.height - (frame.y + frame.height));
+  const windowLeft = Math.max(0, frame.x);
+  const windowRight = Math.max(0, screen.width - (frame.x + frame.width));
+
+  return {
+    top: Math.max(0, Math.round(insets.top - windowTop)),
+    bottom: Math.max(0, Math.round(insets.bottom - windowBottom)),
+    left: Math.max(0, Math.round(insets.left - windowLeft)),
+    right: Math.max(0, Math.round(insets.right - windowRight)),
+  };
+}
 
 interface ScreenContainerProps {
   children: React.ReactNode;
@@ -34,7 +61,7 @@ export const OfflineBanner: React.FC = () => {
     <View style={[styles.offlineBanner, { backgroundColor: colors.error }]}>
       <WifiOff size={15} color="#ffffff" />
       <Text style={styles.offlineText}>
-        No internet connection. Some actions are unavailable.
+        No internet connection. Showing cached view.
       </Text>
     </View>
   );
@@ -50,11 +77,23 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   edges = ['top', 'left', 'right'],
 }) => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
+
+  const paddingStyle: ViewStyle = {
+    paddingTop: edges.includes('top') ? safe.top : 0,
+    paddingBottom: edges.includes('bottom') ? safe.bottom : 0,
+    paddingLeft: edges.includes('left') ? safe.left : 0,
+    paddingRight: edges.includes('right') ? safe.right : 0,
+  };
 
   return (
-    <SafeAreaView
-      edges={edges}
-      style={[styles.safe, { backgroundColor: colors.background }, style]}
+    <View
+      style={[
+        styles.safe,
+        { backgroundColor: colors.background },
+        paddingStyle,
+        style,
+      ]}
     >
       <OfflineBanner />
       <KeyboardAvoidingView
@@ -74,6 +113,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
                   onRefresh={onRefresh}
                   colors={[colors.primary]}
                   tintColor={colors.primary}
+                  progressBackgroundColor={colors.card}
                 />
               ) : undefined
             }
@@ -84,14 +124,18 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
           <View style={[styles.flex, contentStyle]}>{children}</View>
         )}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 32 },
+  scrollContent: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 28,
+  },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',

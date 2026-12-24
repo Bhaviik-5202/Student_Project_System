@@ -162,6 +162,19 @@ router.put(
 );
 
 /**
+ * @route   POST /api/v1/auth/verify-password
+ * @desc    Verify current password for authenticated user
+ * @access  Private
+ */
+router.post(
+  '/verify-password',
+  authMiddleware,
+  [body('password').notEmpty().withMessage('Current password is required')],
+  validateRequest,
+  authController.verifyPassword
+);
+
+/**
  * @route   POST /api/v1/auth/change-password
  * @desc    Change user password
  * @access  Private

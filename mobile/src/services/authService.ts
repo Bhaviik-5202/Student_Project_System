@@ -64,6 +64,10 @@ export const authService = {
     });
   },
 
+  async verifyPassword(password: string): Promise<ApiResponse<{ valid: boolean }>> {
+    return apiPost('/auth/verify-password', { password });
+  },
+
   async changePassword(currentPassword: string, newPassword: string): Promise<ApiResponse<null>> {
     return apiPost('/auth/change-password', { currentPassword, newPassword });
   },
@@ -84,7 +88,16 @@ export const authService = {
         requestedAt: string;
         scheduledDeletionAt: string;
       } | null;
-      latestRequest: { status: string; cancelledAt?: string } | null;
+      latestRequest: {
+        status: string;
+        cancelledAt?: string;
+        rejectedAt?: string;
+        completedAt?: string;
+        adminNotes?: string;
+        reasonCategory?: string;
+        reason?: string;
+        updatedAt?: string;
+      } | null;
       graceDays: number;
     }>
   > {
@@ -94,6 +107,7 @@ export const authService = {
   async submitDeletionRequest(payload: {
     password: string;
     confirmationText: string;
+    reasonCategory?: string;
     reason?: string;
     source?: 'mobile' | 'in_app';
   }): Promise<ApiResponse<{ request: { _id: string; status: string; scheduledDeletionAt: string } }>> {

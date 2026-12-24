@@ -72,7 +72,7 @@ export const VerifyOTPScreen: React.FC<Props> = ({ route }) => {
 
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="Verify Email OTP" showBack showBell={false} />
+      <AppHeader title="Verify Email OTP" showBack showBell={false} showProfile={false} />
       <ScreenContainer edges={['left', 'right', 'bottom']}>
         <Card>
           <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}>

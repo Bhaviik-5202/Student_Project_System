@@ -34,9 +34,10 @@ describe('Student API', function () {
   const studentData = {
     name: 'Test Student',
     email: `student+${Date.now()}@example.com`,
-    rollNumber: `S${Date.now()}`,
-    department: 'Computer Science',
+    department: 'Computer Engineering',
     year: 2,
+    semester: 'Sem 3',
+    academicYear: '2024-25',
   };
 
   it('should create a new student', async function () {
@@ -48,6 +49,8 @@ describe('Student API', function () {
     expect(res.statusCode).to.equal(201);
     expect(res.body.success).to.be.true;
     expect(res.body.data).to.have.property('_id');
+    expect(res.body.data.enrollmentNumber).to.match(/^24CE\d{3}$/);
+    expect(res.body.data).to.not.have.property('rollNumber');
 
     studentId = res.body.data._id;
   });

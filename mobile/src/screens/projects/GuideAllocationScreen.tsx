@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Award, CheckCircle2, Users, X } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -29,6 +29,7 @@ import { getErrorMessage } from '../../utils/errorHandler';
 
 export const GuideAllocationScreen: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [faculty, setFaculty] = useState<User[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [search, setSearch] = useState('');
@@ -181,9 +182,10 @@ export const GuideAllocationScreen: React.FC = () => {
         </ScreenContainer>
       )}
 
-      <Modal visible={Boolean(selectedProject)} transparent animationType="slide">
+      <Modal visible={Boolean(selectedProject)} transparent animationType="slide" onRequestClose={() => setSelectedProject(null)}>
         <Pressable style={styles.backdrop} onPress={() => setSelectedProject(null)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, flex: 1 }}>
                 Assign Guide to {selectedProject?.title}
@@ -232,6 +234,7 @@ const styles = StyleSheet.create({
   facultyCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBox: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 10 },
+  dragHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
 });

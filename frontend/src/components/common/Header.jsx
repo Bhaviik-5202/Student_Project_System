@@ -172,7 +172,7 @@ const Header = memo(
       if (!user) return '';
       if (user.role === 'student') {
         const parts = [
-          user.rollNumber || user.enrollmentNumber,
+          user.enrollmentNumber,
           user.department,
           user.semester,
         ].filter(Boolean);

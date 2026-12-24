@@ -173,32 +173,21 @@ export const ProjectsListScreen: React.FC = () => {
         title="Projects"
         subtitle={showArchived ? 'Archived Catalog' : 'Active Academic Projects'}
         rightAction={
-          <View style={styles.headerActions}>
-            {user?.role === 'admin' && (
-              <TouchableOpacity
-                onPress={() => setShowArchived((v) => !v)}
-                style={[
-                  styles.headerBtn,
-                  { backgroundColor: showArchived ? colors.warningSoft : colors.surface },
-                ]}
-                accessibilityLabel="Toggle archived projects"
-              >
-                <Archive
-                  size={18}
-                  color={showArchived ? colors.warning : colors.text}
-                />
-              </TouchableOpacity>
-            )}
-            {canCreate && (
-              <TouchableOpacity
-                onPress={() => navigation.navigate('ProjectForm')}
-                style={[styles.headerBtn, { backgroundColor: colors.primary }]}
-                accessibilityLabel="Create new project"
-              >
-                <Plus size={18} color="#ffffff" />
-              </TouchableOpacity>
-            )}
-          </View>
+          user?.role === 'admin' ? (
+            <TouchableOpacity
+              onPress={() => setShowArchived((v) => !v)}
+              style={[
+                styles.headerBtn,
+                { backgroundColor: showArchived ? colors.warningSoft : colors.surface },
+              ]}
+              accessibilityLabel="Toggle archived projects"
+            >
+              <Archive
+                size={18}
+                color={showArchived ? colors.warning : colors.text}
+              />
+            </TouchableOpacity>
+          ) : undefined
         }
       />
 
@@ -279,26 +268,36 @@ export const ProjectsListScreen: React.FC = () => {
           ListFooterComponent={
             loadingMore ? (
               <View style={{ paddingVertical: 14 }}>
-                <LoadingState message="Loading more..." />
+                <LoadingState message="Loading more..." compact />
               </View>
             ) : undefined
           }
         />
+      )}
+
+      {canCreate && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('ProjectForm')}
+          style={[styles.fab, { backgroundColor: colors.primary }]}
+          accessibilityLabel="Create new project"
+        >
+          <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+        </TouchableOpacity>
       )}
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  headerActions: { flexDirection: 'row', gap: 8 },
   headerBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterHeader: { paddingHorizontal: 16, paddingTop: 12 },
+  filterHeader: { paddingHorizontal: 14, paddingTop: 12 },
   chipRow: { gap: 8, paddingBottom: 10 },
   chip: {
     paddingHorizontal: 14,
@@ -306,8 +305,23 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  listContent: { padding: 16, paddingTop: 4, paddingBottom: 30, gap: 12 },
-  padded: { padding: 16 },
+  listContent: { padding: 14, paddingTop: 4, paddingBottom: 88, gap: 11 },
+  padded: { padding: 14 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
   projectCard: { gap: 10 },
   cardTopRow: {
     flexDirection: 'row',

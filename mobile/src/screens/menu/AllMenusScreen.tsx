@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   Activity,
   Award,
@@ -28,6 +27,8 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { AppHeader } from '../../components/AppHeader';
 import { ROLE_COMBINATIONS, ROLE_LABELS, hasRole } from '../../config/roles';
 import { UserRole } from '../../types';
 
@@ -263,14 +264,11 @@ export const AllMenusScreen: React.FC = () => {
   const { user, logout } = useAuth();
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
-  const insets = useSafeAreaInsets();
-  const frame = useSafeAreaFrame();
+  const route = useRoute();
+  const safe = useSmartSafeInsets();
   const [query, setQuery] = useState('');
 
-  const nativeTopPadding =
-    Platform.OS === 'android'
-      ? Math.max(0, insets.top - Math.max(0, frame.y))
-      : insets.top;
+  const isStackScreen = route.name === 'AllMenus';
 
   const filteredSections = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -295,78 +293,62 @@ export const AllMenusScreen: React.FC = () => {
     [user?.role]
   );
 
-  const handleOpen = (route: string) => {
-    if (TAB_ROUTES.has(route)) {
-      navigation.navigate('MainTabs', { screen: route });
+  const handleOpen = (targetRoute: string) => {
+    if (TAB_ROUTES.has(targetRoute)) {
+      navigation.navigate('MainTabs', { screen: targetRoute });
     } else {
-      navigation.navigate(route);
+      navigation.navigate(targetRoute);
     }
   };
 
   return (
-    <SafeAreaView
-      edges={['left', 'right']}
-      style={[
-        styles.safe,
-        {
-          backgroundColor: isDark ? '#030712' : '#f6f7f9',
-          paddingTop: nativeTopPadding,
-        },
-      ]}
-    >
-      {/* Compact Sticky Top Bar */}
+    <ScreenContainer scroll={false}>
+      <AppHeader
+        title="All Menus"
+        subtitle={`${totalCount} modules • ${user ? ROLE_LABELS[user.role] : 'Member'}`}
+        showBack={isStackScreen}
+      />
+
       <View
         style={[
-          styles.header,
+          styles.searchWrap,
           {
-            backgroundColor: isDark ? '#030712' : '#ffffff',
+            backgroundColor: colors.card,
             borderBottomColor: colors.border,
           },
         ]}
       >
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]}>All Menus</Text>
-          <View
-            style={[
-              styles.rolePill,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={[styles.roleDot, { backgroundColor: colors.indigo }]} />
-            <Text style={[styles.roleText, { color: colors.textSecondary }]}>
-              {user ? ROLE_LABELS[user.role] : 'Member'}
-            </Text>
-          </View>
-        </View>
-
         <View
           style={[
             styles.searchBox,
             {
-              backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+              backgroundColor: colors.surface,
               borderColor: colors.border,
             },
           ]}
         >
-          <Search size={17} color={colors.textMuted} strokeWidth={1.6} />
+          <Search size={17} color={colors.textMuted} strokeWidth={1.8} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={`Search ${totalCount} menus`}
+            placeholder={`Search ${totalCount} menus...`}
             placeholderTextColor={colors.textMuted}
             style={[styles.searchInput, { color: colors.text }]}
             returnKeyType="search"
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery('')} accessibilityLabel="Clear search">
-              <X size={16} color={colors.textMuted} strokeWidth={1.75} />
+              <X size={16} color={colors.textMuted} strokeWidth={1.85} />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: isStackScreen ? Math.max(24, safe.bottom + 14) : 24 },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -458,60 +440,30 @@ export const AllMenusScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
+  searchWrap: {
     paddingHorizontal: 14,
     paddingTop: 10,
-    paddingBottom: 11,
+    paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  rolePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  roleDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  roleText: {
-    fontSize: 11,
-    fontWeight: '600',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1,
-    borderRadius: 9,
-    paddingHorizontal: 11,
-    height: 40,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    height: 42,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13.5,
-    paddingVertical: 4,
+    fontSize: 14,
+    paddingVertical: 0,
   },
   scrollContent: {
     paddingHorizontal: 14,
@@ -530,26 +482,26 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: 0.85,
   },
   sectionCount: {
     fontSize: 10.5,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 9,
   },
   tile: {
-    width: '31.5%',
+    width: '31.2%',
     flexGrow: 1,
     aspectRatio: 1,
     minHeight: 92,
-    maxWidth: '32.2%',
-    borderRadius: 9,
-    borderWidth: 1,
+    maxWidth: '32%',
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: 9,
     alignItems: 'center',
     justifyContent: 'center',
@@ -557,13 +509,13 @@ const styles = StyleSheet.create({
   },
   tileLabel: {
     fontSize: 11.5,
-    fontWeight: '500',
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 15,
   },
   emptyCard: {
-    borderWidth: 1,
-    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     padding: 32,
     alignItems: 'center',
     gap: 8,
@@ -573,7 +525,7 @@ const styles = StyleSheet.create({
   clearBtn: {
     marginTop: 8,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
@@ -582,8 +534,8 @@ const styles = StyleSheet.create({
     paddingTop: 18,
   },
   signOutBtn: {
-    height: 46,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: 14,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -592,6 +544,6 @@ const styles = StyleSheet.create({
   },
   signOutText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

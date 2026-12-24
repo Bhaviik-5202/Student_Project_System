@@ -229,7 +229,7 @@ export const MeetingDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
 };
 
 const styles = StyleSheet.create({
-  iconBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metaStack: { gap: 8, marginTop: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

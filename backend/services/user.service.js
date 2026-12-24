@@ -35,7 +35,7 @@ const response = (error, data, message) => ({ error, data, message });
  * @returns {Promise<Object>} Formatted service response with new user data
  */
 const {
-  generateRollNumber,
+  generateEnrollmentNumber,
   generateFacultyId,
   normalizeDepartment,
 } = require('../utils/idGenerator');
@@ -48,6 +48,7 @@ exports.register = async ({
   department,
   semester,
   academicYear,
+  admissionYear,
   phone,
 }) => {
   try {
@@ -77,8 +78,11 @@ exports.register = async ({
     };
 
     if (finalRole === 'student') {
-      userData.rollNumber = await generateRollNumber();
-      userData.enrollmentNumber = `EN${new Date().getFullYear()}${Math.floor(100000 + Math.random() * 900000)}`;
+      userData.enrollmentNumber = await generateEnrollmentNumber({
+        department: cleanDepartment,
+        academicYear: userData.academicYear,
+        admissionYear,
+      });
     } else if (finalRole === 'faculty') {
       userData.facultyId = await generateFacultyId();
     }
@@ -90,7 +94,6 @@ exports.register = async ({
       await studentRepository.create({
         name,
         email,
-        rollNumber: userData.rollNumber,
         enrollmentNumber: userData.enrollmentNumber,
         department: cleanDepartment,
         semester: userData.semester,
@@ -252,20 +255,23 @@ exports.create = async (data) => {
       department: cleanDepartment,
     };
 
-    if (userData.role === 'student' && !userData.rollNumber) {
-      userData.rollNumber = await generateRollNumber();
-      userData.enrollmentNumber = `EN${new Date().getFullYear()}${Math.floor(100000 + Math.random() * 900000)}`;
+    if (userData.role === 'student' && !userData.enrollmentNumber) {
+      userData.enrollmentNumber = await generateEnrollmentNumber({
+        department: cleanDepartment,
+        academicYear: userData.academicYear,
+        admissionYear: userData.admissionYear,
+      });
     } else if (userData.role === 'faculty' && !userData.facultyId) {
       userData.facultyId = await generateFacultyId();
     }
 
+    delete userData.rollNumber;
     const user = await userRepository.create(userData);
 
     if (user.role === 'student') {
       await studentRepository.create({
         name: user.name,
         email: user.email,
-        rollNumber: user.rollNumber,
         enrollmentNumber: user.enrollmentNumber,
         department: cleanDepartment,
         semester: user.semester || 'Sem 1',
@@ -651,6 +657,29 @@ exports.resetPassword = async (token, newPassword) => {
 };
 
 /**
+ * Verify current password without modifying state
+ */
+exports.verifyPassword = async (id, candidatePassword) => {
+  try {
+    if (!candidatePassword || typeof candidatePassword !== 'string') {
+      return { error: true, statusCode: 400, message: 'Current password is required.' };
+    }
+    const user = await userRepository.findById(id, { select: '+password' });
+    if (!user || !user.password) {
+      return { error: true, statusCode: 404, message: 'User not found.' };
+    }
+    const isMatch = await user.comparePassword(candidatePassword);
+    if (!isMatch) {
+      return { error: true, statusCode: 401, message: 'Current password is incorrect.' };
+    }
+    return { error: false, statusCode: 200, data: { valid: true }, message: 'Password verified.' };
+  } catch (err) {
+    logger.error('Verify password error', { err });
+    return { error: true, statusCode: 500, message: err.message || 'Password verification failed.' };
+  }
+};
+
+/**
  * Change user password
  * @param {string} id - User ID
  * @param {string} currentPassword - Current password
@@ -659,18 +688,28 @@ exports.resetPassword = async (token, newPassword) => {
  */
 exports.changePassword = async (id, currentPassword, newPassword) => {
   try {
+    if (!currentPassword || !newPassword) {
+      return { error: true, statusCode: 400, message: 'Current and new passwords are required.' };
+    }
+    if (String(newPassword).length < 6) {
+      return { error: true, statusCode: 400, message: 'New password must be at least 6 characters.' };
+    }
+    if (currentPassword === newPassword) {
+      return { error: true, statusCode: 400, message: 'New password must be different from your current password.' };
+    }
+
     const user = await userRepository.findById(id, { select: '+password' });
-    if (!user) return response(true, null, 'User not found');
+    if (!user) return { error: true, statusCode: 404, message: 'User not found.' };
 
     const isMatch = await user.comparePassword(currentPassword);
-    if (!isMatch) return response(true, null, 'Incorrect current password');
+    if (!isMatch) return { error: true, statusCode: 401, message: 'Current password is incorrect.' };
 
     user.password = newPassword;
     await user.save();
 
-    return response(false, null, 'Password changed successfully');
+    return { error: false, statusCode: 200, data: null, message: 'Password changed successfully.' };
   } catch (err) {
     logger.error('Change password error', { err });
-    return response(true, null, err.message || 'Failed to change password');
+    return { error: true, statusCode: 500, message: err.message || 'Failed to change password.' };
   }
 };

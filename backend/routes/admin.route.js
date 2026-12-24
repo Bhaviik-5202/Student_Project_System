@@ -91,4 +91,14 @@ router.post(
   accountDeletionController.confirmAdminRequest
 );
 
+/**
+ * @route   POST /api/v1/admin/deletion-requests/:id/reject
+ * @desc    Reject a pending account deletion request
+ * @access  Private (Admin Only)
+ */
+router.post(
+  '/deletion-requests/:id/reject',
+  accountDeletionController.rejectAdminRequest
+);
+
 module.exports = router;

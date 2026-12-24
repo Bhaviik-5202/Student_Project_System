@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useSmartSafeInsets } from './ScreenContainer';
 import { formatStatusLabel, getInitials, resolveMediaUrl } from '../utils/formatters';
 import { CircularLogoLoader } from './animations';
 
@@ -222,6 +223,8 @@ interface SelectPickerFieldProps {
   required?: boolean;
   error?: string;
   disabled?: boolean;
+  compact?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
@@ -233,8 +236,11 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
   required,
   error,
   disabled,
+  compact = false,
+  style,
 }) => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -247,9 +253,15 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
     : options;
 
   return (
-    <View style={styles.fieldGroup}>
+    <View style={[styles.fieldGroup, compact && styles.fieldGroupCompact, style]}>
       {label && (
-        <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.fieldLabel,
+            compact && styles.fieldLabelCompact,
+            { color: compact ? colors.textMuted : colors.textSecondary },
+          ]}
+        >
           {label}
           {required ? <Text style={{ color: colors.error }}> *</Text> : null}
         </Text>
@@ -259,9 +271,11 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
         onPress={() => setOpen(true)}
         style={[
           styles.selectTrigger,
+          compact && styles.selectTriggerCompact,
           {
             backgroundColor: colors.inputBg,
             borderColor: error ? colors.error : colors.border,
+            borderWidth: compact ? 1.25 : 1,
             opacity: disabled ? 0.6 : 1,
           },
         ]}
@@ -285,9 +299,13 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
           <Pressable
-            style={[styles.modalSheet, { backgroundColor: colors.card }]}
+            style={[
+              styles.modalSheet,
+              { backgroundColor: colors.card, paddingBottom: Math.max(20, safe.bottom + 12) },
+            ]}
             onPress={() => {}}
           >
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>
                 {label || 'Select Option'}
@@ -383,7 +401,7 @@ export const SearchBar: React.FC<{
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
-      <Search size={18} color={colors.textMuted} />
+      <Search size={18} color={colors.textMuted} strokeWidth={2} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -393,7 +411,11 @@ export const SearchBar: React.FC<{
         returnKeyType="search"
       />
       {value.length > 0 && (
-        <TouchableOpacity onPress={() => onChangeText('')}>
+        <TouchableOpacity
+          onPress={() => onChangeText('')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Clear search"
+        >
           <X size={16} color={colors.textMuted} />
         </TouchableOpacity>
       )}
@@ -532,18 +554,31 @@ export const ProgressBar: React.FC<{ value: number; color?: string; height?: num
 };
 
 /* ─── Avatar ────────────────────────────────────────────────────── */
+const ADMIN_AVATAR = require('../../assets/admin-avatar.jpg');
+
 export const Avatar: React.FC<{
   name?: string | null;
   uri?: string | null;
+  role?: string | null;
   size?: number;
-}> = ({ name, uri, size = 44 }) => {
+}> = ({ name, uri, role, size = 44 }) => {
   const { colors } = useTheme();
+  if (role === 'admin') {
+    return (
+      <Image
+        source={ADMIN_AVATAR}
+        style={{ width: size, height: size, borderRadius: size / 2 }}
+        resizeMode="cover"
+      />
+    );
+  }
   const resolved = resolveMediaUrl(uri);
   if (resolved) {
     return (
       <Image
         source={{ uri: resolved }}
         style={{ width: size, height: size, borderRadius: size / 2 }}
+        resizeMode="cover"
       />
     );
   }
@@ -567,12 +602,12 @@ export const Avatar: React.FC<{
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 15,
     shadowColor: '#0f172a',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
@@ -585,42 +620,53 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.15,
   },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 13,
+    minHeight: 48,
+    paddingVertical: 12,
     paddingHorizontal: 18,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   buttonText: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '700',
+    letterSpacing: 0.1,
   },
   fieldGroup: {
     marginBottom: 14,
   },
+  fieldGroupCompact: {
+    marginBottom: 10,
+  },
   fieldLabel: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.5,
     marginBottom: 6,
+  },
+  fieldLabelCompact: {
+    fontSize: 11.5,
+    textTransform: 'none',
+    letterSpacing: 0.2,
+    marginBottom: 4,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    minHeight: 48,
+    minHeight: 50,
   },
   input: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 14.5,
     paddingVertical: 10,
   },
   errorText: {
@@ -632,9 +678,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    minHeight: 48,
+    minHeight: 50,
+  },
+  selectTriggerCompact: {
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 45,
   },
   modalBackdrop: {
     flex: 1,
@@ -642,21 +693,29 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingTop: 10,
     paddingBottom: 24,
-    maxHeight: '75%',
+    maxHeight: '78%',
+  },
+  dragHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 6,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalTitle: {
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: '800',
   },
   searchBox: {
@@ -665,7 +724,7 @@ const styles = StyleSheet.create({
     gap: 8,
     margin: 14,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     height: 44,
   },
@@ -674,14 +733,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    borderRadius: 999,
+    paddingHorizontal: 16,
     height: 46,
     marginBottom: 12,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
+    paddingVertical: 0,
   },
   optionRow: {
     flexDirection: 'row',
@@ -729,22 +789,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    marginTop: 6,
+    marginBottom: 9,
+    marginTop: 8,
+    paddingHorizontal: 2,
   },
   sectionTitle: {
     fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 0.2,
+    letterSpacing: -0.15,
   },
   sectionAction: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   statCard: {
     flex: 1,
     minWidth: '46%',
     padding: 14,
+    borderRadius: 18,
   },
   statIcon: {
     width: 38,
@@ -757,6 +819,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 22,
     fontWeight: '900',
+    letterSpacing: -0.4,
   },
   statLabel: {
     fontSize: 12,

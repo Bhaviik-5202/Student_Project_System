@@ -63,11 +63,24 @@ describe('Account Deletion API', function () {
     adminToken = adminLogin.body.data.token;
   });
 
-  it('rejects deletion request without exact DELETE confirmation', async function () {
+  it('rejects deletion request without exact uppercase DELETE confirmation', async function () {
     const res = await request(app)
       .post('/api/v1/auth/deletion-request')
       .set('Authorization', `Bearer ${studentToken}`)
-      .send({ password: studentPassword, confirmationText: 'YES' });
+      .send({
+        password: studentPassword,
+        confirmationText: 'delete',
+        reasonCategory: 'Other',
+      });
+    expect(res.statusCode).to.equal(400);
+    expect(res.body.success).to.be.false;
+  });
+
+  it('rejects deletion request without reason', async function () {
+    const res = await request(app)
+      .post('/api/v1/auth/deletion-request')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ password: studentPassword, confirmationText: 'DELETE' });
     expect(res.statusCode).to.equal(400);
     expect(res.body.success).to.be.false;
   });
@@ -76,7 +89,11 @@ describe('Account Deletion API', function () {
     const res = await request(app)
       .post('/api/v1/auth/deletion-request')
       .set('Authorization', `Bearer ${studentToken}`)
-      .send({ password: 'wrongpassword', confirmationText: 'DELETE' });
+      .send({
+        password: 'wrongpassword',
+        confirmationText: 'DELETE',
+        reasonCategory: 'Other',
+      });
     expect(res.statusCode).to.equal(401);
     expect(res.body.success).to.be.false;
   });
@@ -85,22 +102,28 @@ describe('Account Deletion API', function () {
     const res = await request(app)
       .post('/api/v1/auth/deletion-request')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ password: adminPassword, confirmationText: 'DELETE' });
+      .send({
+        password: adminPassword,
+        confirmationText: 'DELETE',
+        reasonCategory: 'Other',
+      });
     expect(res.statusCode).to.equal(403);
   });
 
-  it('creates pending request, notifies admin, blocks duplicates, and allows cancel', async function () {
+  it('creates pending request, notifies admin, blocks duplicates, allows cancel, and supports admin reject', async function () {
     const createRes = await request(app)
       .post('/api/v1/auth/deletion-request')
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
         password: studentPassword,
         confirmationText: 'DELETE',
+        reasonCategory: 'No Longer Using System',
         reason: 'Testing self-service deletion flow',
         source: 'in_app',
       });
     expect(createRes.statusCode).to.equal(201);
     expect(createRes.body.data.request.status).to.equal('pending');
+    expect(createRes.body.data.request.reasonCategory).to.equal('No Longer Using System');
 
     // Admin received real-time notification
     const adminNotif = await Notification.findOne({
@@ -113,7 +136,11 @@ describe('Account Deletion API', function () {
     const dupRes = await request(app)
       .post('/api/v1/auth/deletion-request')
       .set('Authorization', `Bearer ${studentToken}`)
-      .send({ password: studentPassword, confirmationText: 'DELETE' });
+      .send({
+        password: studentPassword,
+        confirmationText: 'DELETE',
+        reasonCategory: 'Other',
+      });
     expect(dupRes.statusCode).to.equal(409);
 
     // Non-admin forbidden from admin listing
@@ -128,6 +155,33 @@ describe('Account Deletion API', function () {
       .set('Authorization', `Bearer ${studentToken}`);
     expect(cancelRes.statusCode).to.equal(200);
     expect(cancelRes.body.data.request.status).to.equal('cancelled');
+
+    // Submit again & test admin reject flow
+    const rejectableRes = await request(app)
+      .post('/api/v1/auth/deletion-request')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        password: studentPassword,
+        confirmationText: 'DELETE',
+        reasonCategory: 'Privacy Concerns',
+        source: 'mobile',
+      });
+    expect(rejectableRes.statusCode).to.equal(201);
+    const rejId = rejectableRes.body.data.request._id;
+
+    const rejectRes = await request(app)
+      .post(`/api/v1/admin/deletion-requests/${rejId}/reject`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ adminNotes: 'Pending project evaluation' });
+    expect(rejectRes.statusCode).to.equal(200);
+    expect(rejectRes.body.data.request.status).to.equal('rejected');
+
+    const statusAfterReject = await request(app)
+      .get('/api/v1/auth/deletion-request')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(statusAfterReject.statusCode).to.equal(200);
+    expect(statusAfterReject.body.data.pendingRequest).to.be.null;
+    expect(statusAfterReject.body.data.latestRequest.status).to.equal('rejected');
   });
 
   it('supports public web deletion request, status check, and admin confirmation with hard delete', async function () {

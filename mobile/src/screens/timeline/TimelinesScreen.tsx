@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CheckCircle2, Circle, Flag, Plus, Trash2, X } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -38,6 +38,7 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   const initialProjectId = route.params?.projectId || '';
   const { user } = useAuth();
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const canManage = hasPermission(user?.role, 'manage_timelines');
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -177,16 +178,6 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
       <AppHeader
         title="Milestones & Timeline"
         showBack
-        rightAction={
-          canManage && selectedProjectId ? (
-            <TouchableOpacity
-              onPress={() => setModalOpen(true)}
-              style={[styles.addBtn, { backgroundColor: colors.primary }]}
-            >
-              <Plus size={18} color="#ffffff" />
-            </TouchableOpacity>
-          ) : null
-        }
       />
 
       {loading && projects.length === 0 ? (
@@ -200,6 +191,7 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
           edges={['left', 'right', 'bottom']}
           refreshing={refreshing}
           onRefresh={() => loadData(true)}
+          contentStyle={{ paddingBottom: 88 }}
         >
           {projects.length > 0 && (
             <SelectPickerField
@@ -285,9 +277,21 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
         </ScreenContainer>
       )}
 
-      <Modal visible={modalOpen} transparent animationType="slide">
+      {canManage && selectedProjectId ? (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => setModalOpen(true)}
+          style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) }]}
+          accessibilityLabel="Add milestone"
+        >
+          <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+        </TouchableOpacity>
+      ) : null}
+
+      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.rowBetween}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
                 Add Milestone
@@ -326,12 +330,26 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
-  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   summaryCard: { marginBottom: 14, gap: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   mCard: { padding: 14 },
   mRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   dueRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 10 },
+  dragHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
 });

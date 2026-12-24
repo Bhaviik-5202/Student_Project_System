@@ -301,6 +301,7 @@ async function executePermanentDeletion({
 async function createPendingDeletionRequest({
   user,
   reason = '',
+  reasonCategory = '',
   source = 'in_app',
   verificationMethod = 'password',
   ip = '127.0.0.1',
@@ -340,6 +341,7 @@ async function createPendingDeletionRequest({
     userName: user.name,
     userRole: user.role,
     department: user.department || '',
+    reasonCategory: String(reasonCategory || '').trim().slice(0, 120),
     reason: String(reason || '').trim().slice(0, 500),
     source,
     verificationMethod,
@@ -491,14 +493,15 @@ exports.requestAuthenticatedDeletion = async ({
   password,
   confirmationText,
   reason,
+  reasonCategory,
   source = 'in_app',
   ip = '127.0.0.1',
 }) => {
-  if (String(confirmationText || '').trim().toUpperCase() !== 'DELETE') {
+  if (String(confirmationText || '').trim() !== 'DELETE') {
     return makeResponse(
       true,
       400,
-      'Please type DELETE exactly to confirm permanent account deletion.'
+      'Please type DELETE exactly (uppercase) to confirm permanent account deletion.'
     );
   }
   if (!password) {
@@ -506,6 +509,13 @@ exports.requestAuthenticatedDeletion = async ({
       true,
       400,
       'Current password is required to verify your identity.'
+    );
+  }
+  if (!String(reasonCategory || '').trim() && !String(reason || '').trim()) {
+    return makeResponse(
+      true,
+      400,
+      'Please select a reason for account deletion.'
     );
   }
 
@@ -523,9 +533,16 @@ exports.requestAuthenticatedDeletion = async ({
     );
   }
 
+  const combinedReason = reasonCategory
+    ? reason && String(reason).trim()
+      ? `${String(reasonCategory).trim()} — ${String(reason).trim()}`
+      : String(reasonCategory).trim()
+    : String(reason || '').trim();
+
   return createPendingDeletionRequest({
     user,
-    reason,
+    reason: combinedReason,
+    reasonCategory: String(reasonCategory || '').trim(),
     source: source === 'mobile' ? 'mobile' : 'in_app',
     verificationMethod: 'password',
     ip,
@@ -537,7 +554,7 @@ exports.getMyDeletionStatus = async (userId) => {
     DeletionRequest.findOne({ user: userId, status: 'pending' }).lean(),
     DeletionRequest.findOne({
       user: userId,
-      status: { $in: ['pending', 'processing', 'cancelled'] },
+      status: { $in: ['pending', 'processing', 'completed', 'rejected', 'cancelled'] },
     })
       .sort({ createdAt: -1 })
       .lean(),
@@ -820,7 +837,7 @@ exports.listAdminDeletionRequests = async ({ status } = {}) => {
   // Opportunistically process overdue requests so admin view is always compliant
   await exports.processExpiredDeletionRequests().catch(() => {});
 
-  const allowedStatuses = ['pending', 'processing', 'completed', 'cancelled'];
+  const allowedStatuses = ['pending', 'processing', 'completed', 'rejected', 'cancelled'];
   const filter =
     status && allowedStatuses.includes(status)
       ? { status }
@@ -830,8 +847,8 @@ exports.listAdminDeletionRequests = async ({ status } = {}) => {
     .sort({ status: -1, scheduledDeletionAt: 1, createdAt: -1 })
     .lean();
 
-  // Sort pending first, then processing, completed, cancelled
-  const priority = { pending: 0, processing: 1, completed: 2, cancelled: 3 };
+  // Sort pending first, then processing, completed, rejected, cancelled
+  const priority = { pending: 0, processing: 1, completed: 2, rejected: 3, cancelled: 4 };
   requests.sort((a, b) => {
     const pa = priority[a.status] ?? 9;
     const pb = priority[b.status] ?? 9;
@@ -877,5 +894,62 @@ exports.confirmAdminDeletion = async ({
     processingMode: 'admin_confirmed',
     adminNotes,
     ip,
+  });
+};
+
+exports.rejectAdminDeletion = async ({
+  requestId,
+  adminId,
+  adminNotes = '',
+  ip = '127.0.0.1',
+}) => {
+  if (!mongoose.Types.ObjectId.isValid(requestId)) {
+    return makeResponse(true, 400, 'Invalid deletion request ID.');
+  }
+
+  const updated = await DeletionRequest.findOneAndUpdate(
+    { _id: requestId, status: 'pending' },
+    {
+      $set: {
+        status: 'rejected',
+        rejectedAt: new Date(),
+        processedBy: adminId,
+        adminNotes: String(adminNotes || '').slice(0, 500),
+      },
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!updated) {
+    return makeResponse(true, 404, 'Pending deletion request not found.');
+  }
+
+  await notificationService
+    .create({
+      user: updated.user,
+      message: adminNotes
+        ? `Your account deletion request was rejected: ${String(adminNotes).slice(0, 200)}`
+        : 'Your account deletion request was rejected by an administrator.',
+      type: 'info',
+      metadata: {
+        type: 'account_deletion_rejected',
+        requestId: String(updated._id),
+        link: '/settings',
+      },
+    })
+    .catch(() => {});
+
+  await auditLogService
+    .create({
+      action: 'Account Deletion Rejected',
+      user: adminId,
+      details: `Rejected deletion request (${updated._id})`,
+      status: 'Success',
+      ip,
+    })
+    .catch(() => {});
+
+  return makeResponse(false, 200, 'Deletion request rejected.', {
+    request: updated.toJSON(),
   });
 };

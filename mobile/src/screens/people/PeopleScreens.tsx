@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { GraduationCap, Plus, Shield, Trash2, Users, X } from 'lucide-react-native';
-import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Avatar,
@@ -32,6 +32,7 @@ import { hasPermission } from '../../config/roles';
 import { peopleService } from '../../services/peopleService';
 import { StaffRecord, StudentRecord, User } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
+import { getAdminId } from '../../utils/formatters';
 
 /* ─── Students Directory ────────────────────────────────────────── */
 export const StudentsListScreen: React.FC = () => {
@@ -71,7 +72,7 @@ export const StudentsListScreen: React.FC = () => {
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
-        (s.rollNumber || '').toLowerCase().includes(q) ||
+        (s.enrollmentNumber || '').toLowerCase().includes(q) ||
         (s.department || '').toLowerCase().includes(q)
     );
   }, [students, search]);
@@ -98,7 +99,7 @@ export const StudentsListScreen: React.FC = () => {
     <ScreenContainer scroll={false}>
       <AppHeader title="Students Directory" subtitle={`${filtered.length} students`} showBack />
       <View style={styles.searchPad}>
-        <SearchBar value={search} onChangeText={setSearch} placeholder="Search name, roll number, department..." />
+        <SearchBar value={search} onChangeText={setSearch} placeholder="Search name, enrollment no., department..." />
       </View>
       {loading && students.length === 0 ? (
         <LoadingState message="Loading students..." />
@@ -125,7 +126,7 @@ export const StudentsListScreen: React.FC = () => {
                 <StatusBadge status={item.status} />
               </View>
               <View style={styles.badgeRow}>
-                <Badge label={item.rollNumber || 'N/A'} tone="primary" />
+                <Badge label={item.enrollmentNumber || 'N/A'} tone="primary" />
                 <Badge label={item.department} tone="neutral" />
                 {item.semester ? <Badge label={item.semester} tone="info" /> : null}
                 {item.academicYear ? <Badge label={item.academicYear} tone="purple" /> : null}
@@ -149,6 +150,7 @@ export const StudentsListScreen: React.FC = () => {
 export const StaffListScreen: React.FC = () => {
   const { user } = useAuth();
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const canManage = hasPermission(user?.role, 'manage_staff');
 
   const [staff, setStaff] = useState<StaffRecord[]>([]);
@@ -229,16 +231,6 @@ export const StaffListScreen: React.FC = () => {
         title="Staff & Faculty"
         subtitle={`${filtered.length} members`}
         showBack
-        rightAction={
-          canManage ? (
-            <TouchableOpacity
-              onPress={() => setModalOpen(true)}
-              style={[styles.addBtn, { backgroundColor: colors.primary }]}
-            >
-              <Plus size={18} color="#ffffff" />
-            </TouchableOpacity>
-          ) : null
-        }
       />
       <View style={styles.searchPad}>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search faculty name or department..." />
@@ -278,9 +270,21 @@ export const StaffListScreen: React.FC = () => {
         />
       )}
 
-      <Modal visible={modalOpen} transparent animationType="slide">
+      {canManage && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => setModalOpen(true)}
+          style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) }]}
+          accessibilityLabel="Add faculty member"
+        >
+          <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+        </TouchableOpacity>
+      )}
+
+      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.modalHeader}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Add Faculty Member</Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
@@ -302,6 +306,7 @@ export const StaffListScreen: React.FC = () => {
 /* ─── Admin User Management ─────────────────────────────────────── */
 export const UserManagementScreen: React.FC = () => {
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -408,14 +413,6 @@ export const UserManagementScreen: React.FC = () => {
         title="User Management"
         subtitle="Admin Account Controls"
         showBack
-        rightAction={
-          <TouchableOpacity
-            onPress={() => setModalOpen(true)}
-            style={[styles.addBtn, { backgroundColor: colors.primary }]}
-          >
-            <Plus size={18} color="#ffffff" />
-          </TouchableOpacity>
-        }
       />
       <View style={styles.searchPad}>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search users by name, email, role..." />
@@ -437,7 +434,7 @@ export const UserManagementScreen: React.FC = () => {
           renderItem={({ item }) => (
             <Card style={{ gap: 8 }}>
               <View style={styles.row}>
-                <Avatar name={item.name} uri={item.avatar} size={42} />
+                <Avatar name={item.name} uri={item.avatar} role={item.role} size={42} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{item.name}</Text>
                   <Text style={{ fontSize: 12, color: colors.textMuted }}>{item.email}</Text>
@@ -449,10 +446,19 @@ export const UserManagementScreen: React.FC = () => {
                   label={item.role.toUpperCase()}
                   tone={item.role === 'admin' ? 'error' : item.role === 'faculty' ? 'purple' : 'primary'}
                 />
-                {item.department ? <Badge label={item.department} tone="neutral" /> : null}
-                {item.role === 'student' && item.semester ? (
-                  <Badge label={`${item.semester} • ${item.academicYear || ''}`} tone="info" />
-                ) : null}
+                {item.role === 'admin' ? (
+                  <Badge label={`Admin ID: ${getAdminId(item)}`} tone="primary" />
+                ) : (
+                  <>
+                    {item.department ? <Badge label={item.department} tone="neutral" /> : null}
+                    {item.role === 'faculty' && item.facultyId ? (
+                      <Badge label={item.facultyId} tone="purple" />
+                    ) : null}
+                    {item.role === 'student' && item.semester ? (
+                      <Badge label={`${item.semester} • ${item.academicYear || ''}`} tone="info" />
+                    ) : null}
+                  </>
+                )}
               </View>
               {item.role !== 'admin' && (
                 <TouchableOpacity onPress={() => handleDelete(item)} style={styles.deleteLink}>
@@ -466,9 +472,19 @@ export const UserManagementScreen: React.FC = () => {
         />
       )}
 
-      <Modal visible={modalOpen} transparent animationType="slide">
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => setModalOpen(true)}
+        style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) }]}
+        accessibilityLabel="Create user account"
+      >
+        <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+      </TouchableOpacity>
+
+      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
+            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
             <View style={styles.modalHeader}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Create User Account</Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
@@ -503,13 +519,27 @@ export const UserManagementScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  searchPad: { paddingHorizontal: 16, paddingTop: 12 },
-  list: { padding: 16, paddingTop: 4, gap: 10, paddingBottom: 30 },
+  searchPad: { paddingHorizontal: 14, paddingTop: 12 },
+  list: { padding: 14, paddingTop: 4, gap: 10, paddingBottom: 88 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   deleteLink: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 4 },
-  addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28 },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 10 },
+  dragHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
 });
