@@ -21,29 +21,34 @@ import { VALIDATION_REGEX } from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<any, 'ProjectForm'>;
 
-const SEMESTER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
-  label: `Semester ${n}`,
-  value: `Semester ${n}`,
-}));
-
-const ACADEMIC_YEAR_OPTIONS = ['2024-25', '2025-26', '2026-27', '2027-28'].map((y) => ({
-  label: y,
-  value: y,
-}));
-
-const STATUS_OPTIONS = [
-  { label: 'Planning', value: 'planning' },
-  { label: 'Assigned', value: 'assigned' },
-  { label: 'In Progress', value: 'in_progress' },
-  { label: 'Under Review', value: 'under_review' },
-  { label: 'Completed', value: 'completed' },
+const DEFAULT_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Semester ${n}`);
+const DEFAULT_ACADEMIC_YEARS = ['2024-25', '2025-26', '2026-27', '2027-28'];
+const DEFAULT_STATUSES = [
+  'planning',
+  'assigned',
+  'in_progress',
+  'under_review',
+  'approved',
+  'completed',
+  'rejected',
+  'draft',
+  'proposed',
+  'pending',
+  'active',
+  'archived',
 ];
 
 function normalizeSemester(raw?: string): string {
   if (!raw) return 'Semester 7';
   const match = raw.match(/(\d)/);
   if (match) return `Semester ${match[1]}`;
-  return SEMESTER_OPTIONS.some((s) => s.value === raw) ? raw : 'Semester 7';
+  return raw;
+}
+
+function formatStatusLabel(status: string): string {
+  return String(status || '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
@@ -54,7 +59,16 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [optionsHierarchy, setOptionsHierarchy] = useState<ProjectDepartmentOption[]>([]);
+  const [optionsMeta, setOptionsMeta] = useState<{
+    departments?: string[];
+    categories?: string[];
+    projectTypes?: string[];
+    semesters?: string[];
+    academicYears?: string[];
+    statuses?: string[];
+  } | null>(null);
   const [facultyList, setFacultyList] = useState<User[]>([]);
+  const [savedGuideObj, setSavedGuideObj] = useState<User | null>(null);
   const [studentList, setStudentList] = useState<User[]>([]);
   const [studentSearch, setStudentSearch] = useState('');
 
@@ -74,6 +88,7 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
   const [guide, setGuide] = useState('');
   const [members, setMembers] = useState<string[]>([]);
   const [status, setStatus] = useState('assigned');
+  const [progress, setProgress] = useState('0');
   const [githubUrl, setGithubUrl] = useState('');
   const [demoUrl, setDemoUrl] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -91,12 +106,13 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
   useEffect(() => {
     const load = async () => {
       try {
-        const [opts, faculty, students] = await Promise.all([
-          projectService.getProjectOptions(),
+        const [optPayload, faculty, students] = await Promise.all([
+          projectService.getProjectOptionsWithMeta(),
           projectService.getActiveFaculty(''),
           projectService.getActiveStudents(''),
         ]);
-        setOptionsHierarchy(opts);
+        setOptionsHierarchy(optPayload.options);
+        setOptionsMeta(optPayload.meta);
         setFacultyList(faculty);
         setStudentList(students);
 
@@ -117,19 +133,22 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
           setObjectives(p.objectives || '');
           setOutcomes(p.outcomes || '');
           setTechnologiesText(Array.isArray(p.technologies) ? p.technologies.join(', ') : '');
-          setGuide(
-            p.guide && typeof p.guide === 'object'
-              ? p.guide._id || p.guide.id || ''
-              : (p.guide as string) || ''
-          );
+          if (p.guide && typeof p.guide === 'object') {
+            setSavedGuideObj(p.guide);
+            setGuide(String(p.guide._id || p.guide.id || ''));
+          } else {
+            setSavedGuideObj(null);
+            setGuide((p.guide as string) || '');
+          }
           setMembers(
             Array.isArray(p.members)
               ? p.members
-                  .map((m) => (typeof m === 'object' ? m._id || m.id || '' : String(m)))
+                  .map((m) => (typeof m === 'object' ? String(m._id || m.id || '') : String(m)))
                   .filter(Boolean)
               : []
           );
           setStatus(p.status || 'assigned');
+          setProgress(String(Math.min(100, Math.max(0, Number(p.progress) || 0))));
           setGithubUrl(p.githubUrl || '');
           setDemoUrl(p.demoUrl || '');
         }
@@ -142,21 +161,81 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
     load();
   }, [editId, isEditing]);
 
-  const departments = useMemo(
-    () => optionsHierarchy.map((d) => ({ label: d.name, value: d.name })),
-    [optionsHierarchy]
-  );
+  const departments = useMemo(() => {
+    const set = new Set([
+      ...(optionsMeta?.departments || []),
+      ...optionsHierarchy.map((d) => d.name).filter(Boolean),
+    ]);
+    if (department) set.add(department);
+    return Array.from(set).sort().map((d) => ({ label: d, value: d }));
+  }, [optionsHierarchy, optionsMeta?.departments, department]);
 
   const categories = useMemo(() => {
     const dept = optionsHierarchy.find((d) => d.name === department);
-    return (dept?.categories || []).map((c) => ({ label: c.name, value: c.name }));
-  }, [optionsHierarchy, department]);
+    const set = new Set(
+      dept?.categories?.length
+        ? dept.categories.map((c) => c.name)
+        : optionsMeta?.categories || []
+    );
+    if (category) set.add(category);
+    return Array.from(set).sort().map((c) => ({ label: c, value: c }));
+  }, [optionsHierarchy, optionsMeta?.categories, department, category]);
 
   const projectTypes = useMemo(() => {
     const dept = optionsHierarchy.find((d) => d.name === department);
     const cat = dept?.categories?.find((c) => c.name === category);
-    return (cat?.projectTypes || []).map((t) => ({ label: t, value: t }));
-  }, [optionsHierarchy, department, category]);
+    const set = new Set(
+      cat?.projectTypes?.length ? cat.projectTypes : optionsMeta?.projectTypes || []
+    );
+    if (projectType) set.add(projectType);
+    return Array.from(set).sort().map((t) => ({ label: t, value: t }));
+  }, [optionsHierarchy, optionsMeta?.projectTypes, department, category, projectType]);
+
+  const semesterOptions = useMemo(() => {
+    const set = new Set(
+      optionsMeta?.semesters?.length ? optionsMeta.semesters : DEFAULT_SEMESTERS
+    );
+    if (semester) set.add(normalizeSemester(semester));
+    return Array.from(set)
+      .sort((a, b) => {
+        const na = parseInt(a.match(/(\d+)/)?.[1] || '99', 10);
+        const nb = parseInt(b.match(/(\d+)/)?.[1] || '99', 10);
+        return na - nb;
+      })
+      .map((s) => ({ label: s, value: s }));
+  }, [optionsMeta?.semesters, semester]);
+
+  const academicYearOptions = useMemo(() => {
+    const set = new Set(
+      optionsMeta?.academicYears?.length ? optionsMeta.academicYears : DEFAULT_ACADEMIC_YEARS
+    );
+    if (academicYear) set.add(academicYear);
+    return Array.from(set).sort().map((y) => ({ label: y, value: y }));
+  }, [optionsMeta?.academicYears, academicYear]);
+
+  const statusOptions = useMemo(() => {
+    const set = new Set(
+      optionsMeta?.statuses?.length ? optionsMeta.statuses : DEFAULT_STATUSES
+    );
+    if (status) set.add(status);
+    return Array.from(set).map((st) => ({ label: formatStatusLabel(st), value: st }));
+  }, [optionsMeta?.statuses, status]);
+
+  const facultyOptions = useMemo(() => {
+    const list = [...facultyList];
+    if (
+      savedGuideObj &&
+      (savedGuideObj._id || savedGuideObj.id) &&
+      !list.some((f) => String(f._id || f.id) === String(savedGuideObj._id || savedGuideObj.id))
+    ) {
+      list.unshift(savedGuideObj);
+    }
+    return list.map((f) => ({
+      label: f.name,
+      value: String(f._id || f.id || ''),
+      subtitle: f.department || f.email,
+    }));
+  }, [facultyList, savedGuideObj]);
 
   const todayDate = useMemo(() => {
     const d = new Date();
@@ -269,6 +348,9 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
       guide: guide || undefined,
       members,
       status: status as any,
+      ...(isEditing
+        ? { progress: Math.min(100, Math.max(0, Number(progress) || 0)) }
+        : {}),
       githubUrl: githubUrl.trim() || undefined,
       demoUrl: demoUrl.trim() || undefined,
     };
@@ -382,7 +464,7 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
                   setSemester(v);
                   clearFieldError('semester');
                 }}
-                options={SEMESTER_OPTIONS}
+                options={semesterOptions}
                 style={{ flex: 1 }}
               />
               <SelectPickerField
@@ -394,7 +476,7 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
                   setAcademicYear(v);
                   clearFieldError('academicYear');
                 }}
-                options={ACADEMIC_YEAR_OPTIONS}
+                options={academicYearOptions}
                 style={{ flex: 1 }}
               />
             </View>
@@ -433,18 +515,26 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
               value={guide}
               onSelect={setGuide}
               placeholder="Optional — assign later"
-              options={facultyList.map((f) => ({
-                label: f.name,
-                value: f._id || f.id || '',
-                subtitle: f.department || f.email,
-              }))}
+              options={facultyOptions}
             />
             <SelectPickerField
               label="Status"
               value={status}
               onSelect={setStatus}
-              options={STATUS_OPTIONS}
+              options={statusOptions}
             />
+            {isEditing && (
+              <InputField
+                label="Completion Progress (0–100%)"
+                value={progress}
+                onChangeText={(v) => {
+                  const digits = v.replace(/[^\d]/g, '');
+                  setProgress(digits ? String(Math.min(100, Number(digits))) : '');
+                }}
+                keyboardType="number-pad"
+                placeholder="0–100"
+              />
+            )}
             <InputField
               label={`Technologies${parsedTechs.length ? ` (${parsedTechs.length})` : ''}`}
               value={technologiesText}

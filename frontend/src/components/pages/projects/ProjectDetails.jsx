@@ -460,7 +460,7 @@ const ProjectDetails = () => {
             title='Progress & Status Management'
             icon={TrendingUp}
             action={
-              user?.role !== 'student' && (
+              user?.role === 'admin' && (
                 <PrimaryButton
                   icon={TrendingUp}
                   size='sm'

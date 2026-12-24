@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Share,
   StyleSheet,
@@ -11,11 +11,13 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Save,
   Share2,
   UserPlus,
 } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
+import { StatusPopup } from '../../components/StatusPopup';
 import { DatePickerField, toISODate } from '../../components/DatePickerField';
 import {
   Button,
@@ -26,12 +28,13 @@ import {
 } from '../../components/UI';
 import { useTheme } from '../../context/ThemeContext';
 import { peopleService } from '../../services/peopleService';
+import { StaffRecord } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { VALIDATION_REGEX } from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<any, 'AddFaculty'>;
 
-const DEPARTMENTS = [
+const BASE_DEPARTMENTS = [
   'Computer Engineering',
   'Computer Science & Engineering',
   'Information Technology',
@@ -40,9 +43,9 @@ const DEPARTMENTS = [
   'Mechanical Engineering',
   'Civil Engineering',
   'Artificial Intelligence & Data Science',
-].map((d) => ({ label: d, value: d }));
+];
 
-const DESIGNATIONS = [
+const BASE_DESIGNATIONS = [
   'Assistant Professor',
   'Associate Professor',
   'Professor',
@@ -50,32 +53,45 @@ const DESIGNATIONS = [
   'Lecturer',
   'Lab Assistant',
   'Project Coordinator',
-].map((d) => ({ label: d, value: d }));
+];
 
-const QUALIFICATIONS = [
+const BASE_QUALIFICATIONS = [
   'Ph.D.',
   'M.Tech / M.E.',
   'M.Sc.',
   'MCA',
   'B.Tech / B.E.',
   'Other',
-].map((q) => ({ label: q, value: q }));
+];
 
 const PHONE_REGEX = /^[+\d\s()-]{7,20}$/;
 
-export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
+function normalizeStatus(raw?: string): 'Active' | 'Inactive' {
+  return String(raw || 'active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
+}
+
+function parseJoiningDate(raw?: string): string {
+  if (!raw) return toISODate(new Date());
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? toISODate(new Date()) : toISODate(d);
+}
+
+export const AddFacultyScreen: React.FC<Props> = ({ navigation, route }) => {
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
+  const existing = route.params?.faculty as StaffRecord | undefined;
+  const facultyRecordId = existing ? String(existing._id || existing.id || '') : '';
+  const isEditMode = Boolean(existing && facultyRecordId);
 
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [department, setDepartment] = useState('Computer Engineering');
-  const [designation, setDesignation] = useState('Assistant Professor');
-  const [qualification, setQualification] = useState('M.Tech / M.E.');
-  const [specialization, setSpecialization] = useState('');
-  const [joiningDate, setJoiningDate] = useState(() => toISODate(new Date()));
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [name, setName] = useState(existing?.name || '');
+  const [email, setEmail] = useState(existing?.email || '');
+  const [phone, setPhone] = useState(existing?.phone || '');
+  const [department, setDepartment] = useState(existing?.department || 'Computer Engineering');
+  const [designation, setDesignation] = useState(existing?.designation || 'Assistant Professor');
+  const [qualification, setQualification] = useState(existing?.qualification || 'M.Tech / M.E.');
+  const [specialization, setSpecialization] = useState(existing?.specialization || '');
+  const [joiningDate, setJoiningDate] = useState(() => parseJoiningDate(existing?.joiningDate));
+  const [status, setStatus] = useState<'Active' | 'Inactive'>(normalizeStatus(existing?.status));
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -84,12 +100,34 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savedPopup, setSavedPopup] = useState(false);
   const [createdCreds, setCreatedCreds] = useState<{
     name: string;
     email: string;
     facultyId: string;
     password: string;
   } | null>(null);
+
+  const departmentOptions = useMemo(() => {
+    const list = existing?.department && !BASE_DEPARTMENTS.includes(existing.department)
+      ? [existing.department, ...BASE_DEPARTMENTS]
+      : BASE_DEPARTMENTS;
+    return list.map((d) => ({ label: d, value: d }));
+  }, [existing?.department]);
+
+  const designationOptions = useMemo(() => {
+    const list = existing?.designation && !BASE_DESIGNATIONS.includes(existing.designation)
+      ? [existing.designation, ...BASE_DESIGNATIONS]
+      : BASE_DESIGNATIONS;
+    return list.map((d) => ({ label: d, value: d }));
+  }, [existing?.designation]);
+
+  const qualificationOptions = useMemo(() => {
+    const list = existing?.qualification && !BASE_QUALIFICATIONS.includes(existing.qualification)
+      ? [existing.qualification, ...BASE_QUALIFICATIONS]
+      : BASE_QUALIFICATIONS;
+    return list.map((q) => ({ label: q, value: q }));
+  }, [existing?.qualification]);
 
   const emailRef = useRef<InputFieldRef>(null);
   const phoneRef = useRef<InputFieldRef>(null);
@@ -116,22 +154,26 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
     } else if (!VALIDATION_REGEX.EMAIL.test(email.trim())) {
       next.email = 'Enter a valid email address.';
     }
-    if (!phone.trim()) {
-      next.phone = 'Mobile number is required.';
-    } else if (!PHONE_REGEX.test(phone.trim())) {
-      next.phone = 'Enter a valid mobile number (7–20 digits).';
+    if (!isEditMode || phone.trim()) {
+      if (!phone.trim()) {
+        next.phone = 'Mobile number is required.';
+      } else if (!PHONE_REGEX.test(phone.trim())) {
+        next.phone = 'Enter a valid mobile number (7–20 digits).';
+      }
     }
     if (!department) next.department = 'Please select a department.';
     if (!designation) next.designation = 'Please select a designation.';
-    if (!password) {
-      next.password = 'Initial password is required.';
-    } else if (password.length < 6) {
-      next.password = 'Password must be at least 6 characters.';
-    }
-    if (!confirmPassword) {
-      next.confirmPassword = 'Please confirm the password.';
-    } else if (confirmPassword !== password) {
-      next.confirmPassword = 'Passwords do not match.';
+    if (!isEditMode) {
+      if (!password) {
+        next.password = 'Initial password is required.';
+      } else if (password.length < 6) {
+        next.password = 'Password must be at least 6 characters.';
+      }
+      if (!confirmPassword) {
+        next.confirmPassword = 'Please confirm the password.';
+      } else if (confirmPassword !== password) {
+        next.confirmPassword = 'Passwords do not match.';
+      }
     }
 
     setErrors(next);
@@ -150,6 +192,25 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
     setSubmitting(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
+      if (isEditMode) {
+        const res = await peopleService.updateStaff(facultyRecordId, {
+          name: name.trim(),
+          phone: phone.trim(),
+          department,
+          designation,
+          qualification,
+          specialization: specialization.trim(),
+          joiningDate,
+          status,
+        });
+        if (!res.success) {
+          setBannerError(res.message || 'Could not update faculty profile.');
+          return;
+        }
+        setSavedPopup(true);
+        return;
+      }
+
       const res = await peopleService.createStaff({
         name: name.trim(),
         email: cleanEmail,
@@ -174,7 +235,9 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
         password,
       });
     } catch (err) {
-      setBannerError(getErrorMessage(err, 'Could not register faculty member.'));
+      setBannerError(
+        getErrorMessage(err, isEditMode ? 'Could not update faculty member.' : 'Could not register faculty member.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -200,7 +263,7 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
   if (createdCreds) {
     return (
       <ScreenContainer scroll={false}>
-        <AppHeader title="Faculty Registered" showBack showBell={false} />
+        <AppHeader title="Faculty Registered" showBell={false} />
         <ScreenContainer edges={['left', 'right', 'bottom']} contentStyle={{ paddingBottom: Math.max(28, safe.bottom + 18) }}>
           <Card style={{ gap: 14, borderColor: colors.success }}>
             <View style={styles.successHeader}>
@@ -251,9 +314,12 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScreenContainer scroll={false}>
       <AppHeader
-        title="Add Faculty Member"
-        subtitle="Admin-only registration & Faculty ID generation"
-        showBack
+        title={isEditMode ? 'Edit Faculty Details' : 'Add Faculty Member'}
+        subtitle={
+          isEditMode
+            ? `Full faculty profile • ${existing?.facultyId || 'Faculty'}`
+            : 'Admin-only registration & Faculty ID generation'
+        }
         showBell={false}
       />
       <ScreenContainer edges={['left', 'right', 'bottom']} contentStyle={{ paddingBottom: Math.max(30, safe.bottom + 18) }}>
@@ -276,13 +342,13 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
             placeholder="e.g. Dr. Sarah Connor"
             returnKeyType="next"
             submitBehavior="submit"
-            onSubmitEditing={() => emailRef.current?.focus()}
+            onSubmitEditing={() => (isEditMode ? phoneRef.current?.focus() : emailRef.current?.focus())}
           />
           <InputField
-            label="Faculty ID (Auto-generated)"
-            value="Generated securely by backend"
+            label={isEditMode ? 'Faculty ID' : 'Faculty ID (Auto-generated)'}
+            value={isEditMode ? existing?.facultyId || 'Assigned' : 'Generated securely by backend'}
             editable={false}
-            style={{ opacity: 0.65 }}
+            style={{ opacity: 0.7 }}
           />
           <InputField
             ref={emailRef}
@@ -291,17 +357,19 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
             value={email}
             onChangeText={(v) => { setEmail(v); clearErr('email'); }}
             error={errors.email}
+            editable={!isEditMode}
             placeholder="e.g. faculty@university.edu"
             keyboardType="email-address"
             autoCapitalize="none"
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => phoneRef.current?.focus()}
+            style={isEditMode ? { opacity: 0.7 } : undefined}
           />
           <InputField
             ref={phoneRef}
             label="Mobile Number"
-            required
+            required={!isEditMode}
             value={phone}
             onChangeText={(v) => { setPhone(v); clearErr('phone'); }}
             error={errors.phone}
@@ -321,7 +389,7 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
             value={department}
             onSelect={(v) => { setDepartment(v); clearErr('department'); }}
             error={errors.department}
-            options={DEPARTMENTS}
+            options={departmentOptions}
           />
           <SelectPickerField
             label="Designation"
@@ -329,13 +397,13 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
             value={designation}
             onSelect={(v) => { setDesignation(v); clearErr('designation'); }}
             error={errors.designation}
-            options={DESIGNATIONS}
+            options={designationOptions}
           />
           <SelectPickerField
             label="Qualification"
             value={qualification}
             onSelect={setQualification}
-            options={QUALIFICATIONS}
+            options={qualificationOptions}
           />
           <InputField
             ref={specRef}
@@ -343,9 +411,11 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
             value={specialization}
             onChangeText={setSpecialization}
             placeholder="e.g. AI, Cloud Computing"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => passwordRef.current?.focus()}
+            returnKeyType={isEditMode ? 'done' : 'next'}
+            submitBehavior={isEditMode ? 'blurAndSubmit' : 'submit'}
+            onSubmitEditing={() => {
+              if (!isEditMode) passwordRef.current?.focus();
+            }}
           />
           <DatePickerField
             label="Joining Date"
@@ -364,49 +434,53 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
             ]}
           />
 
-          <Text style={[styles.sectionTag, { color: colors.primary, marginTop: 8 }]}>
-            INITIAL LOGIN CREDENTIALS
-          </Text>
-          <InputField
-            ref={passwordRef}
-            label="Initial Password"
-            required
-            value={password}
-            onChangeText={(v) => { setPassword(v); clearErr('password'); }}
-            error={errors.password}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            placeholder="Minimum 6 characters"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => confirmRef.current?.focus()}
-            rightElement={
-              <TouchableOpacity onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-                {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
-              </TouchableOpacity>
-            }
-          />
-          <InputField
-            ref={confirmRef}
-            label="Confirm Password"
-            required
-            value={confirmPassword}
-            onChangeText={(v) => { setConfirmPassword(v); clearErr('confirmPassword'); }}
-            error={errors.confirmPassword}
-            secureTextEntry={!showConfirm}
-            autoCapitalize="none"
-            placeholder="Re-enter initial password"
-            returnKeyType="done"
-            submitBehavior="blurAndSubmit"
-            onSubmitEditing={() => {
-              void handleSubmit();
-            }}
-            rightElement={
-              <TouchableOpacity onPress={() => setShowConfirm((v) => !v)} hitSlop={8}>
-                {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
-              </TouchableOpacity>
-            }
-          />
+          {!isEditMode && (
+            <>
+              <Text style={[styles.sectionTag, { color: colors.primary, marginTop: 8 }]}>
+                INITIAL LOGIN CREDENTIALS
+              </Text>
+              <InputField
+                ref={passwordRef}
+                label="Initial Password"
+                required
+                value={password}
+                onChangeText={(v) => { setPassword(v); clearErr('password'); }}
+                error={errors.password}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                placeholder="Minimum 6 characters"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => confirmRef.current?.focus()}
+                rightElement={
+                  <TouchableOpacity onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
+                    {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+                  </TouchableOpacity>
+                }
+              />
+              <InputField
+                ref={confirmRef}
+                label="Confirm Password"
+                required
+                value={confirmPassword}
+                onChangeText={(v) => { setConfirmPassword(v); clearErr('confirmPassword'); }}
+                error={errors.confirmPassword}
+                secureTextEntry={!showConfirm}
+                autoCapitalize="none"
+                placeholder="Re-enter initial password"
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+                onSubmitEditing={() => {
+                  void handleSubmit();
+                }}
+                rightElement={
+                  <TouchableOpacity onPress={() => setShowConfirm((v) => !v)} hitSlop={8}>
+                    {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+                  </TouchableOpacity>
+                }
+              />
+            </>
+          )}
 
           <View style={styles.actions}>
             <Button
@@ -417,15 +491,31 @@ export const AddFacultyScreen: React.FC<Props> = ({ navigation }) => {
               style={{ flex: 1 }}
             />
             <Button
-              title="Register Faculty"
+              title={isEditMode ? 'Save Changes' : 'Register Faculty'}
               onPress={handleSubmit}
               loading={submitting}
-              icon={<UserPlus size={16} color="#ffffff" />}
+              icon={isEditMode ? <Save size={16} color="#ffffff" /> : <UserPlus size={16} color="#ffffff" />}
               style={{ flex: 1.5 }}
             />
           </View>
         </Card>
       </ScreenContainer>
+
+      <StatusPopup
+        visible={savedPopup}
+        type="success"
+        title="Faculty Updated"
+        message={`All details for ${name.trim()} have been saved.`}
+        confirmLabel="Done"
+        onConfirm={() => {
+          setSavedPopup(false);
+          navigation.goBack();
+        }}
+        onClose={() => {
+          setSavedPopup(false);
+          navigation.goBack();
+        }}
+      />
     </ScreenContainer>
   );
 };

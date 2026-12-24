@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
-  ArrowLeft,
   Award,
   Building,
   Calendar,
@@ -340,16 +339,6 @@ const StaffForm = () => {
             : 'Admin-only onboarding — generates a unique Faculty ID and login account'
         }
         icon={isEditMode ? UserCheck : UserPlus}
-        actions={
-          <button
-            type='button'
-            onClick={() => navigate('/staff')}
-            className='no-touch-target flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition-all hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-          >
-            <ArrowLeft size={15} />
-            <span>Back to Staff</span>
-          </button>
-        }
       />
 
       {loading ? (

@@ -415,16 +415,16 @@ const Profile = memo(() => {
                 </div>
               </div>
 
-              <h2 className='truncate text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl'>
+              <h2 className='break-words text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl'>
                 {user.name}
               </h2>
-              <p className='mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm'>
+              <p className='mt-0.5 break-all text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm'>
                 {user.email}
               </p>
 
               <div className='mt-3 flex flex-wrap items-center gap-2'>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex max-w-full items-center break-words rounded-full px-2.5 py-0.5 text-[11px] font-bold leading-snug ${
                     roleBadgeClasses[user.role] || roleBadgeClasses.admin
                   }`}
                 >
@@ -432,38 +432,38 @@ const Profile = memo(() => {
                 </span>
                 {user.role === 'student' && user.enrollmentNumber && (
                   <span className='inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'>
-                    <Hash className='h-3 w-3' aria-hidden='true' />
+                    <Hash className='h-3 w-3 shrink-0' aria-hidden='true' />
                     {user.enrollmentNumber}
                   </span>
                 )}
                 {!isPrivilegedAdmin && user.department && (
-                  <span className='inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
-                    <Building2 className='h-3 w-3' aria-hidden='true' />
-                    {user.department}
+                  <span className='inline-flex max-w-full items-start gap-1.5 rounded-xl bg-slate-100 px-2.5 py-1 text-[11px] font-semibold leading-snug text-slate-600 dark:bg-slate-800 dark:text-slate-300'>
+                    <Building2 className='mt-0.5 h-3 w-3 shrink-0' aria-hidden='true' />
+                    <span className='min-w-0 break-words'>{user.department}</span>
                   </span>
                 )}
               </div>
 
               {/* Compact info summary tiles inside hero card */}
-              <div className='mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 dark:border-slate-800'>
-                <div className='rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50'>
+              <div className='mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:grid-cols-2'>
+                <div className='min-w-0 rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50'>
                   <p className='text-[10px] font-bold uppercase tracking-[0.06em] text-slate-400'>
                     Phone
                   </p>
-                  <p className='mt-0.5 truncate text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                  <p className='mt-0.5 break-words text-xs font-semibold leading-snug text-slate-800 dark:text-slate-200'>
                     {user.phone || 'Not added'}
                   </p>
                 </div>
-                <div className='rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50'>
+                <div className='min-w-0 rounded-xl bg-slate-50/80 p-2.5 dark:bg-slate-800/50'>
                   <p className='text-[10px] font-bold uppercase tracking-[0.06em] text-slate-400'>
-                    {user.role === 'student' ? 'Semester' : 'Access Level'}
+                    {user.role === 'student' ? 'Semester' : user.role === 'faculty' ? 'Role / Designation' : 'Access Level'}
                   </p>
-                  <p className='mt-0.5 truncate text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                  <p className='mt-0.5 break-words text-xs font-semibold leading-snug text-slate-800 dark:text-slate-200'>
                     {user.role === 'student'
                       ? user.semester || 'Active'
                       : isPrivilegedAdmin
                         ? 'Full Access'
-                        : 'Faculty'}
+                        : user.designation || 'Faculty Member'}
                   </p>
                 </div>
               </div>

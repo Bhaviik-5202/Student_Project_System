@@ -229,7 +229,7 @@ const MENU_SECTIONS: MenuSection[] = [
         icon: CalendarPlus,
         color: '#059669',
         darkColor: '#34d399',
-        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'create meeting book schedule',
       },
     ],
@@ -282,7 +282,7 @@ const MENU_SECTIONS: MenuSection[] = [
         icon: Users,
         color: '#0284c7',
         darkColor: '#38bdf8',
-        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'faculty guides teachers',
       },
       {

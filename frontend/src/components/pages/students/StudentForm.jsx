@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
-  ArrowLeft as BackIcon,
   Building as DeptIcon,
   Calendar as CalendarIcon,
   CheckCircle2,
@@ -313,16 +312,6 @@ const StudentForm = memo(() => {
             : 'Register a new student — Enrollment Number (YY+DEPT+SEQ) is generated automatically'
         }
         icon={isEditMode ? UserIcon : UserPlus}
-        actions={
-          <button
-            type='button'
-            onClick={() => navigate('/students')}
-            className='no-touch-target inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition-all hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-          >
-            <BackIcon size={15} />
-            <span>Back to Students</span>
-          </button>
-        }
       />
 
       {loading ? (

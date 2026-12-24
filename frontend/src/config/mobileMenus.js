@@ -265,7 +265,7 @@ export const MOBILE_MENU_SECTIONS = [
         path: '/meetings/new',
         icon: CalendarPlus,
         tone: 'emerald',
-        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'create meeting book schedule new',
       },
     ],
@@ -333,7 +333,7 @@ export const MOBILE_MENU_SECTIONS = [
         path: '/staff',
         icon: Users,
         tone: 'purple',
-        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'faculty teachers guides staff',
       },
       {

@@ -42,28 +42,8 @@ exports.getProjects = async (studentId) => {
  * Fetch all students
  * @returns {Promise<Object>} Formatted service response with global student list
  */
-exports.getAll = async (currentUser = null) => {
+exports.getAll = async () => {
   try {
-    let allowedStudentIds = null;
-    if (currentUser && currentUser.role === 'faculty') {
-      const facultyId = currentUser._id || currentUser.id;
-      const facultyProjects = await projectRepository.findAll({
-        $or: [{ guide: facultyId }, { coGuide: facultyId }],
-      });
-      allowedStudentIds = new Set();
-      (facultyProjects || []).forEach((p) => {
-        if (p.leader) {
-          allowedStudentIds.add((p.leader._id || p.leader).toString());
-          if (p.leader.email)
-            allowedStudentIds.add(p.leader.email.toLowerCase());
-        }
-        (p.members || []).forEach((m) => {
-          allowedStudentIds.add((m._id || m).toString());
-          if (m.email) allowedStudentIds.add(m.email.toLowerCase());
-        });
-      });
-    }
-
     const [studentUsers, legacyStudents] = await Promise.all([
       userRepository.findAll(
         { role: 'student' },
@@ -125,15 +105,7 @@ exports.getAll = async (currentUser = null) => {
       }
     });
 
-    let resultList = Array.from(studentMap.values());
-    if (allowedStudentIds) {
-      resultList = resultList.filter(
-        (s) =>
-          allowedStudentIds.has((s._id || s.id).toString()) ||
-          (s.email && allowedStudentIds.has(s.email.toLowerCase()))
-      );
-    }
-
+    const resultList = Array.from(studentMap.values());
     return response(false, resultList, 'Students fetched successfully');
   } catch (err) {
     return response(true, null, err.message || 'Failed to fetch students');

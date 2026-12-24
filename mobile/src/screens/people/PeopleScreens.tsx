@@ -54,11 +54,6 @@ interface ConfirmState {
 
 const CLOSED_CONFIRM: ConfirmState = { visible: false, type: 'info', title: '', message: '' };
 
-const SEMESTER_OPTS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
-  label: `Semester ${n}`,
-  value: `Semester ${n}`,
-}));
-
 const STATUS_OPTS = [
   { label: 'Active', value: 'active' },
   { label: 'Inactive', value: 'inactive' },
@@ -89,13 +84,6 @@ export const StudentsListScreen: React.FC = () => {
   const [sortBy, setSortBy] = useState<'name' | 'enrollment' | 'department'>('name');
 
   const [viewing, setViewing] = useState<StudentRecord | null>(null);
-  const [editing, setEditing] = useState<StudentRecord | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editDept, setEditDept] = useState('');
-  const [editSem, setEditSem] = useState('Semester 7');
-  const [editStatus, setEditStatus] = useState('active');
-  const [saving, setSaving] = useState(false);
   const [popup, setPopup] = useState<ConfirmState>(CLOSED_CONFIRM);
 
   const load = useCallback(async (isRefresh = false) => {
@@ -145,32 +133,7 @@ export const StudentsListScreen: React.FC = () => {
   }, [students, search, deptFilter, statusFilter, sortBy]);
 
   const openEdit = (s: StudentRecord) => {
-    setEditing(s);
-    setEditName(s.name || '');
-    setEditPhone(s.phone || '');
-    setEditDept(s.department || '');
-    setEditSem(s.semester || 'Semester 7');
-    setEditStatus(String(s.status || 'active').toLowerCase() === 'inactive' ? 'inactive' : 'active');
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editing || !editName.trim()) return;
-    setSaving(true);
-    try {
-      await peopleService.updateStudent(editing._id || editing.id || '', {
-        name: editName.trim(),
-        phone: editPhone.trim(),
-        department: editDept.trim(),
-        semester: editSem,
-        status: editStatus,
-      });
-      setEditing(null);
-      await load(true);
-    } catch (err) {
-      setPopup({ visible: true, type: 'error', title: 'Update Failed', message: getErrorMessage(err) });
-    } finally {
-      setSaving(false);
-    }
+    navigation.navigate('AddStudent', { student: s });
   };
 
   const handleDelete = (item: StudentRecord) => {
@@ -339,26 +302,10 @@ export const StudentsListScreen: React.FC = () => {
                 </View>
               ))}
               {canManage && (
-                <Button title="Edit Student" onPress={() => { const s = viewing; setViewing(null); openEdit(s); }} />
+                <Button title="Edit Full Details" onPress={() => { const s = viewing; setViewing(null); openEdit(s); }} />
               )}
             </View>
           )}
-        </KeyboardModalSheet>
-      </Modal>
-
-      {/* Edit Student Modal */}
-      <Modal visible={Boolean(editing)} transparent animationType="slide" onRequestClose={() => setEditing(null)}>
-        <KeyboardModalSheet onClose={() => setEditing(null)}>
-          <View style={styles.modalHeader}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Edit Student</Text>
-            <TouchableOpacity onPress={() => setEditing(null)}><X size={20} color={colors.textMuted} /></TouchableOpacity>
-          </View>
-          <InputField label="Full Name" required value={editName} onChangeText={setEditName} />
-          <InputField label="Phone" value={editPhone} onChangeText={setEditPhone} keyboardType="phone-pad" />
-          <InputField label="Department" value={editDept} onChangeText={setEditDept} />
-          <SelectPickerField label="Semester" value={editSem} onSelect={setEditSem} options={SEMESTER_OPTS} />
-          <SelectPickerField label="Status" value={editStatus} onSelect={setEditStatus} options={STATUS_OPTS} />
-          <Button title="Save Changes" onPress={handleSaveEdit} loading={saving} />
         </KeyboardModalSheet>
       </Modal>
 
@@ -394,13 +341,6 @@ export const StaffListScreen: React.FC = () => {
   const [sortBy, setSortBy] = useState<'name' | 'facultyId' | 'department'>('name');
 
   const [viewing, setViewing] = useState<StaffRecord | null>(null);
-  const [editing, setEditing] = useState<StaffRecord | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [editDept, setEditDept] = useState('');
-  const [editDesig, setEditDesig] = useState('');
-  const [editStatus, setEditStatus] = useState('active');
-  const [saving, setSaving] = useState(false);
   const [popup, setPopup] = useState<ConfirmState>(CLOSED_CONFIRM);
 
   const load = useCallback(async (isRefresh = false) => {
@@ -451,32 +391,7 @@ export const StaffListScreen: React.FC = () => {
   }, [staff, search, deptFilter, statusFilter, sortBy]);
 
   const openEdit = (s: StaffRecord) => {
-    setEditing(s);
-    setEditName(s.name || '');
-    setEditPhone(s.phone || '');
-    setEditDept(s.department || '');
-    setEditDesig(s.designation || '');
-    setEditStatus(String(s.status || 'active').toLowerCase() === 'inactive' ? 'inactive' : 'active');
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editing || !editName.trim()) return;
-    setSaving(true);
-    try {
-      await peopleService.updateStaff(editing._id || editing.id || '', {
-        name: editName.trim(),
-        phone: editPhone.trim(),
-        department: editDept.trim(),
-        designation: editDesig.trim(),
-        status: editStatus,
-      });
-      setEditing(null);
-      await load(true);
-    } catch (err) {
-      setPopup({ visible: true, type: 'error', title: 'Update Failed', message: getErrorMessage(err) });
-    } finally {
-      setSaving(false);
-    }
+    navigation.navigate('AddFaculty', { faculty: s });
   };
 
   const handleDeleteStaff = (item: StaffRecord) => {
@@ -644,25 +559,10 @@ export const StaffListScreen: React.FC = () => {
                 </View>
               ))}
               {canManage && (
-                <Button title="Edit Faculty" onPress={() => { const st = viewing; setViewing(null); openEdit(st); }} />
+                <Button title="Edit Full Details" onPress={() => { const st = viewing; setViewing(null); openEdit(st); }} />
               )}
             </View>
           )}
-        </KeyboardModalSheet>
-      </Modal>
-
-      <Modal visible={Boolean(editing)} transparent animationType="slide" onRequestClose={() => setEditing(null)}>
-        <KeyboardModalSheet onClose={() => setEditing(null)}>
-          <View style={styles.modalHeader}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Edit Faculty</Text>
-            <TouchableOpacity onPress={() => setEditing(null)}><X size={20} color={colors.textMuted} /></TouchableOpacity>
-          </View>
-          <InputField label="Full Name" required value={editName} onChangeText={setEditName} />
-          <InputField label="Phone" value={editPhone} onChangeText={setEditPhone} keyboardType="phone-pad" />
-          <InputField label="Department" value={editDept} onChangeText={setEditDept} />
-          <InputField label="Designation" value={editDesig} onChangeText={setEditDesig} />
-          <SelectPickerField label="Status" value={editStatus} onSelect={setEditStatus} options={STATUS_OPTS} />
-          <Button title="Save Changes" onPress={handleSaveEdit} loading={saving} />
         </KeyboardModalSheet>
       </Modal>
 
@@ -691,15 +591,6 @@ export const UserManagementScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [roleTab, setRoleTab] = useState<'all' | 'admin' | 'faculty' | 'student'>('all');
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'student' | 'faculty'>('student');
-  const [department, setDepartment] = useState('Computer Engineering');
-  const [semester, setSemester] = useState('Semester 7');
-  const [academicYear, setAcademicYear] = useState('2025-26');
   const [saving, setSaving] = useState(false);
 
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -747,38 +638,6 @@ export const UserManagementScreen: React.FC = () => {
       );
     });
   }, [users, search, roleTab]);
-
-  const handleCreate = async () => {
-    if (!name.trim() || !email.trim() || password.length < 6) {
-      setPopup({ visible: true, type: 'warning', title: 'Validation', message: 'Name, valid email, and password (min 6 chars) are required.' });
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await peopleService.createUser({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        password,
-        role,
-        department,
-        semester: role === 'student' ? semester : undefined,
-        academicYear: role === 'student' ? academicYear : undefined,
-      });
-      if (res.success) {
-        setModalOpen(false);
-        setName('');
-        setEmail('');
-        setPassword('');
-        await load(true);
-      } else {
-        setPopup({ visible: true, type: 'error', title: 'Error', message: res.message || 'Could not create user.' });
-      }
-    } catch (err) {
-      setPopup({ visible: true, type: 'error', title: 'Error', message: getErrorMessage(err) });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleSaveEditUser = async () => {
     if (!editingUser) return;
@@ -859,7 +718,7 @@ export const UserManagementScreen: React.FC = () => {
         <FlatList
           data={filtered}
           keyExtractor={(item, idx) => (item._id || item.id || `${idx}`).toString()}
-          contentContainerStyle={[styles.list, { paddingBottom: Math.max(96, safe.bottom + 84) }]}
+          contentContainerStyle={[styles.list, { paddingBottom: Math.max(36, safe.bottom + 24) }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
           renderItem={({ item }) => (
             <Card style={{ gap: 8 }}>
@@ -910,44 +769,6 @@ export const UserManagementScreen: React.FC = () => {
           ListEmptyComponent={<EmptyState title="No users found" message="No matching user accounts." />}
         />
       )}
-
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => setModalOpen(true)}
-        style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(18, safe.bottom + 14) }]}
-        accessibilityLabel="Create user account"
-      >
-        <Plus size={22} color="#ffffff" strokeWidth={2.4} />
-      </TouchableOpacity>
-
-      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <KeyboardModalSheet onClose={() => setModalOpen(false)}>
-          <View style={styles.modalHeader}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Create User Account</Text>
-            <TouchableOpacity onPress={() => setModalOpen(false)}><X size={20} color={colors.textMuted} /></TouchableOpacity>
-          </View>
-          <InputField label="Full Name" required value={name} onChangeText={setName} />
-          <InputField label="Email" required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-          <InputField label="Password" required value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
-          <SelectPickerField
-            label="Role"
-            value={role}
-            onSelect={(v) => setRole(v as 'student' | 'faculty')}
-            options={[
-              { label: 'Student', value: 'student' },
-              { label: 'Faculty Guide', value: 'faculty' },
-            ]}
-          />
-          <InputField label="Department" value={department} onChangeText={setDepartment} />
-          {role === 'student' && (
-            <>
-              <SelectPickerField label="Semester" value={semester} onSelect={setSemester} options={SEMESTER_OPTS} />
-              <InputField label="Academic Year" value={academicYear} onChangeText={setAcademicYear} />
-            </>
-          )}
-          <Button title="Create User" onPress={handleCreate} loading={saving} />
-        </KeyboardModalSheet>
-      </Modal>
 
       <Modal visible={Boolean(editingUser)} transparent animationType="slide" onRequestClose={() => setEditingUser(null)}>
         <KeyboardModalSheet onClose={() => setEditingUser(null)}>

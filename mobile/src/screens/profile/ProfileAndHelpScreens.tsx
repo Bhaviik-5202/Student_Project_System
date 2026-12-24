@@ -546,10 +546,10 @@ export const ProfileScreen: React.FC = () => {
             <Avatar name={user?.name} uri={user?.avatar} role={user?.role} size={80} />
           </View>
 
-          <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
+          <Text style={[styles.profileName, { color: colors.text }]}>
             {user?.name || 'User'}
           </Text>
-          <Text style={[styles.profileEmail, { color: colors.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.profileEmail, { color: colors.textMuted }]}>
             {user?.email || ''}
           </Text>
 
@@ -558,76 +558,93 @@ export const ProfileScreen: React.FC = () => {
             {user?.status ? <StatusBadge status={user.status} /> : null}
           </View>
 
-          <View style={[styles.profileMetaStrip, { borderTopColor: colors.divider, backgroundColor: colors.surface }]}>
+          <View style={[styles.profileMetaWrap, { borderTopColor: colors.divider, backgroundColor: colors.surface }]}>
             {isAdmin ? (
-              <>
+              <View style={styles.profileMetaStrip}>
                 <View style={styles.profileMetaCell}>
                   <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Admin ID</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]}>
                     {getAdminId(user)}
                   </Text>
                 </View>
                 <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
                 <View style={styles.profileMetaCell}>
                   <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Access</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]}>
                     Full Control
                   </Text>
                 </View>
                 <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
                 <View style={styles.profileMetaCell}>
                   <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Joined</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]}>
                     {formatDate(user?.joiningDate || user?.createdAt)}
                   </Text>
                 </View>
-              </>
+              </View>
             ) : user?.role === 'faculty' ? (
-              <>
-                <View style={styles.profileMetaCell}>
-                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Faculty ID</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
-                    {user?.facultyId || 'N/A'}
-                  </Text>
+              <View style={styles.profileMetaStacked}>
+                <View style={styles.profileMetaStrip}>
+                  <View style={styles.profileMetaCell}>
+                    <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Faculty ID</Text>
+                    <Text style={[styles.profileMetaVal, { color: colors.text }]}>
+                      {user?.facultyId || 'N/A'}
+                    </Text>
+                  </View>
+                  <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                  <View style={styles.profileMetaCell}>
+                    <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Joined</Text>
+                    <Text style={[styles.profileMetaVal, { color: colors.text }]}>
+                      {formatDate(user?.joiningDate || user?.createdAt)}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
-                <View style={styles.profileMetaCell}>
+                <View style={[styles.profileMetaWideRow, { borderTopColor: colors.divider }]}>
                   <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Department</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
-                    {user?.department || 'N/A'}
+                  <Text style={[styles.profileMetaWideVal, { color: colors.text }]}>
+                    {user?.department || 'Not assigned'}
                   </Text>
                 </View>
-                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
-                <View style={styles.profileMetaCell}>
-                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Role</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
-                    {user?.designation || 'Faculty'}
+                <View style={[styles.profileMetaWideRow, { borderTopColor: colors.divider }]}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Role / Designation</Text>
+                  <Text style={[styles.profileMetaWideVal, { color: colors.text }]}>
+                    {user?.designation || 'Faculty Member'}
                   </Text>
                 </View>
-              </>
+              </View>
             ) : (
-              <>
-                <View style={styles.profileMetaCell}>
-                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Enrollment</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
-                    {user?.enrollmentNumber || 'Pending'}
-                  </Text>
+              <View style={styles.profileMetaStacked}>
+                <View style={styles.profileMetaStrip}>
+                  <View style={styles.profileMetaCell}>
+                    <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Enrollment</Text>
+                    <Text style={[styles.profileMetaVal, { color: colors.text }]}>
+                      {user?.enrollmentNumber || 'Pending'}
+                    </Text>
+                  </View>
+                  <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                  <View style={styles.profileMetaCell}>
+                    <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Semester</Text>
+                    <Text style={[styles.profileMetaVal, { color: colors.text }]}>
+                      {user?.semester || 'N/A'}
+                    </Text>
+                  </View>
+                  <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                  <View style={styles.profileMetaCell}>
+                    <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Year</Text>
+                    <Text style={[styles.profileMetaVal, { color: colors.text }]}>
+                      {user?.academicYear || 'N/A'}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
-                <View style={styles.profileMetaCell}>
-                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Semester</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
-                    {user?.semester || 'N/A'}
-                  </Text>
-                </View>
-                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
-                <View style={styles.profileMetaCell}>
-                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Year</Text>
-                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
-                    {user?.academicYear || 'N/A'}
-                  </Text>
-                </View>
-              </>
+                {user?.department ? (
+                  <View style={[styles.profileMetaWideRow, { borderTopColor: colors.divider }]}>
+                    <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Department</Text>
+                    <Text style={[styles.profileMetaWideVal, { color: colors.text }]}>
+                      {user.department}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             )}
           </View>
         </View>
@@ -1975,18 +1992,31 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 16,
   },
+  profileMetaWrap: {
+    width: '100%',
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  profileMetaStacked: {
+    width: '100%',
+  },
   profileMetaStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingVertical: 12,
     paddingHorizontal: 8,
+  },
+  profileMetaWideRow: {
+    width: '100%',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: 'center',
   },
   profileMetaCell: {
     flex: 1,
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
   },
   profileMetaDivider: {
     width: StyleSheet.hairlineWidth,
@@ -2002,6 +2032,14 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '800',
     marginTop: 2,
+    textAlign: 'center',
+  },
+  profileMetaWideVal: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 3,
+    textAlign: 'center',
+    lineHeight: 18,
   },
   cardGap: { marginBottom: 14 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

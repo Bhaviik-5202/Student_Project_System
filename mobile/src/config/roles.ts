@@ -84,12 +84,8 @@ const ROLE_PERMISSIONS: Record<UserRole, AppPermission[]> = {
   ],
   faculty: [
     'view_students',
-    'update_project_progress',
     'review_project',
     'attach_project_file',
-    'remove_project_file',
-    'schedule_meeting',
-    'edit_meeting',
     'manage_timelines',
   ],
   student: ['review_project'],

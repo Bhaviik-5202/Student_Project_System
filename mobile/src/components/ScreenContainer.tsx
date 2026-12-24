@@ -87,16 +87,21 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
     paddingRight: edges.includes('right') ? safe.right : 0,
   };
 
-  // Dynamic bottom padding inside ScrollView only when the OS window didn't already shrink
+  // Dynamic bottom padding ONLY when the OS window actually leaves the keyboard overlapping
   const baseBottom =
     typeof contentStyle?.paddingBottom === 'number' ? contentStyle.paddingBottom : 28;
   const dynamicPaddingBottom =
     scroll && keyboard.isKeyboardVisible
-      ? baseBottom + keyboard.effectiveInset + 20
+      ? keyboard.effectiveInset > 0
+        ? baseBottom + keyboard.effectiveInset + 12
+        : Math.min(baseBottom, 18)
       : baseBottom;
 
   return (
     <View
+      ref={keyboard.containerRef}
+      onLayout={keyboard.onContainerLayout}
+      collapsable={false}
       style={[
         styles.safe,
         { backgroundColor: colors.background },

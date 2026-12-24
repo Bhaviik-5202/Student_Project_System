@@ -33,19 +33,19 @@ router.post(
 router.get(
   '/',
   authMiddleware,
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   staffController.getAllStaff
 );
 
 /**
  * @route   GET /api/v1/staff/:id
  * @desc    Retrieve a specific staff member by ID
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin Only)
  */
 router.get(
   '/:id',
   authMiddleware,
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   staffController.getStaffById
 );
 

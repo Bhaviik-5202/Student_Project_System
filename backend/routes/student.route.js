@@ -16,12 +16,12 @@ const validateRequest = require('../middleware/validateRequest');
 /**
  * @route   POST /api/v1/students
  * @desc    Create a new student record
- * @access  Private (Admin, Faculty)
+ * @access  Private (Admin Only — faculty have read-only access)
  */
 router.post(
   '/',
   authMiddleware,
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   [
     body('name').notEmpty().withMessage('Name is required'),
     body('email').isEmail().withMessage('Valid email is required'),

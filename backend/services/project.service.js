@@ -194,6 +194,21 @@ class ProjectService {
   }
 
   /**
+   * Check whether a faculty user is assigned as guide or coGuide on a project
+   */
+  _isFacultyAssigned(project, currentUser = {}) {
+    const facultyId = (currentUser._id || currentUser.id)?.toString();
+    if (!facultyId || !project) return false;
+    const guideId = project.guide
+      ? (project.guide._id || project.guide.id || project.guide).toString()
+      : null;
+    const coGuideId = project.coGuide
+      ? (project.coGuide._id || project.coGuide.id || project.coGuide).toString()
+      : null;
+    return guideId === facultyId || coGuideId === facultyId;
+  }
+
+  /**
    * Get single project details by ID or Slug
    */
   async getProjectById(idOrSlug, currentUser = {}) {
@@ -219,6 +234,18 @@ class ProjectService {
         err.status = 403;
         throw err;
       }
+    }
+
+    // Faculty may only view projects assigned to them
+    if (
+      currentUser.role === 'faculty' &&
+      !this._isFacultyAssigned(project, currentUser)
+    ) {
+      const err = new Error(
+        'Forbidden: you can only view projects assigned to you'
+      );
+      err.status = 403;
+      throw err;
     }
 
     return project;
@@ -652,6 +679,17 @@ class ProjectService {
     const project = await projectRepository.findByIdOrSlug(idOrSlug);
     if (!project) throw new Error('Project not found');
 
+    if (
+      currentUser?.role === 'faculty' &&
+      !this._isFacultyAssigned(project, currentUser)
+    ) {
+      const err = new Error(
+        'Forbidden: you can only add files to projects assigned to you'
+      );
+      err.status = 403;
+      throw err;
+    }
+
     const cleanName = String(fileData?.name || '').trim();
     const cleanUrl = String(fileData?.url || '').trim();
     if (!cleanName || !cleanUrl) {
@@ -759,6 +797,17 @@ class ProjectService {
       }
     }
 
+    if (
+      currentUser.role === 'faculty' &&
+      !this._isFacultyAssigned(project, currentUser)
+    ) {
+      const err = new Error(
+        'Forbidden: you can only review projects assigned to you'
+      );
+      err.status = 403;
+      throw err;
+    }
+
     const reviewObj = {
       reviewer: currentUser._id || currentUser.id,
       rating: Math.min(5, Math.max(1, Number(reviewData.rating) || 5)),
@@ -858,7 +907,8 @@ class ProjectService {
     }
     return await User.find(filter)
       .select('name email avatar department enrollmentNumber status')
-      .limit(100)
+      .sort({ name: 1 })
+      .limit(200)
       .lean();
   }
 
@@ -876,7 +926,8 @@ class ProjectService {
     }
     return await User.find(filter)
       .select('name email avatar designation department status')
-      .limit(30)
+      .sort({ name: 1 })
+      .limit(200)
       .lean();
   }
 }

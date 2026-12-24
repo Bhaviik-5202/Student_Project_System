@@ -31,6 +31,9 @@ export const KeyboardModalSheet: React.FC<KeyboardModalSheetProps> = ({
 
   return (
     <Pressable
+      ref={keyboard.containerRef}
+      onLayout={keyboard.onContainerLayout}
+      collapsable={false}
       style={[
         styles.backdrop,
         {

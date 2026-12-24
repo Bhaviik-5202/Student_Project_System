@@ -11,7 +11,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
-  ArrowLeft,
+  AlertCircle,
   Eye,
   EyeOff,
   Lock,
@@ -94,6 +94,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   const [semester, setSemester] = useState('');
   const [academicYear, setAcademicYear] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<RegisterErrors>({});
   const [submitBtnFocused, setSubmitBtnFocused] = useState(false);
@@ -288,18 +289,26 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View
+      ref={keyboard.containerRef}
+      onLayout={keyboard.onContainerLayout}
+      collapsable={false}
+      style={[styles.root, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         ref={scrollViewRef}
         style={[styles.flex, { backgroundColor: colors.background }]}
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingBottom:
-              Math.max(20, safe.bottom + 12) +
-              (keyboard.isKeyboardVisible ? keyboard.effectiveInset + 28 : 0),
+            paddingBottom: keyboard.isKeyboardVisible
+              ? keyboard.effectiveInset > 0
+                ? keyboard.effectiveInset + 14
+                : 12
+              : Math.max(12, safe.bottom + 8),
           },
         ]}
+        scrollEnabled={keyboard.isKeyboardVisible || Object.keys(errorMsg).length > 0}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         onScroll={onScroll}
@@ -308,221 +317,234 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
         bounces={false}
         overScrollMode="never"
       >
-          {/* Matching Compact Gradient Header */}
-          <LinearGradient
-            colors={
-              isDark
-                ? ['#0f172a', '#172554', '#1e1b4b']
-                : ['#1d4ed8', '#2563eb', '#4f46e5']
-            }
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.hero, { paddingTop: safe.top + 10 }]}
-          >
-            <AnimatedScreenTransition delay={20} offsetY={8} style={styles.heroRow}>
-              <TouchableOpacity
-                activeOpacity={0.78}
-                onPress={handleBackToLogin}
-                style={styles.backBtn}
-                accessibilityLabel="Back to login"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <ArrowLeft size={19} color="#ffffff" strokeWidth={2.2} />
-              </TouchableOpacity>
-              <AnimatedLogo
-                size="sm"
-                variant="onDark"
-                animateEntrance
-                orbitDurationMs={3400}
-              />
-              <View style={styles.heroTextCol}>
-                <Text style={styles.heroTitle}>Create Account</Text>
-                <Text style={styles.heroSub}>
-                  Student registration via email OTP
-                </Text>
-              </View>
-            </AnimatedScreenTransition>
-          </LinearGradient>
-
-          {/* Elevated Native Form Card */}
-          <AnimatedScreenTransition delay={90} offsetY={12} style={styles.sheetWrap}>
-            <View
-              style={[
-                styles.sheet,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              {errorMsg.form ? (
-                <View
-                  style={[
-                    styles.errorBanner,
-                    { backgroundColor: colors.errorSoft, borderColor: colors.error + '45' },
-                  ]}
-                >
-                  <Text style={[styles.errorText, { color: colors.error }]}>
-                    {errorMsg.form}
-                  </Text>
-                </View>
-              ) : null}
-
-              <AnimatedInput
-                label="Full Name"
-                required
-                compact
-                value={name}
-                onFocus={() => setSubmitBtnFocused(false)}
-                onChangeText={handleNameChange}
-                error={errorMsg.name}
-                placeholder="e.g. Aarav Patel"
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => emailInputRef.current?.focus()}
-                leftIcon={<UserIcon size={16} color={colors.textMuted} strokeWidth={1.9} />}
-              />
-
-              <AnimatedInput
-                ref={emailInputRef}
-                label="Institutional Email"
-                required
-                compact
-                value={email}
-                onFocus={() => setSubmitBtnFocused(false)}
-                onChangeText={handleEmailChange}
-                error={errorMsg.email}
-                placeholder="aarav@university.edu"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => passwordInputRef.current?.focus()}
-                leftIcon={<Mail size={16} color={colors.textMuted} strokeWidth={1.9} />}
-              />
-
-              <SelectPickerField
-                label="Department"
-                required
-                compact
-                placeholder="Select Department"
-                value={department}
-                onSelect={(val) => {
-                  setDepartment(val);
-                  clearFieldError('department');
-                }}
-                error={errorMsg.department}
-                options={options.departments.map((d) => ({ label: d, value: d }))}
-              />
-
-              <View style={styles.twoCol}>
-                <SelectPickerField
-                  label="Semester"
-                  required
-                  compact
-                  style={styles.colItem}
-                  placeholder="Semester"
-                  value={semester}
-                  onSelect={(val) => {
-                    setSemester(val);
-                    clearFieldError('semester');
-                  }}
-                  error={errorMsg.semester}
-                  options={options.semesters.map((s) => ({ label: s, value: s }))}
-                />
-                <SelectPickerField
-                  label="Academic Year"
-                  required
-                  compact
-                  style={styles.colItem}
-                  placeholder="Year"
-                  value={academicYear}
-                  onSelect={(val) => {
-                    setAcademicYear(val);
-                    clearFieldError('academicYear');
-                  }}
-                  error={errorMsg.academicYear}
-                  options={options.academicYears.map((y) => ({ label: y, value: y }))}
-                />
-              </View>
-
-              <AnimatedInput
-                ref={passwordInputRef}
-                label="Password"
-                required
-                compact
-                value={password}
-                onFocus={() => setSubmitBtnFocused(false)}
-                onChangeText={handlePasswordChange}
-                error={errorMsg.password}
-                placeholder="Minimum 6 characters"
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
-                leftIcon={<Lock size={16} color={colors.textMuted} strokeWidth={1.9} />}
-                rightElement={
-                  <TouchableOpacity
-                    onPress={() => setShowPassword((p) => !p)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? (
-                      <EyeOff size={17} color={colors.textMuted} strokeWidth={1.9} />
-                    ) : (
-                      <Eye size={17} color={colors.textMuted} strokeWidth={1.9} />
-                    )}
-                  </TouchableOpacity>
-                }
-              />
-
-              <AnimatedInput
-                ref={confirmPasswordInputRef}
-                label="Confirm Password"
-                required
-                compact
-                value={confirmPassword}
-                onFocus={() => setSubmitBtnFocused(false)}
-                onChangeText={handleConfirmPasswordChange}
-                error={errorMsg.confirmPassword}
-                placeholder="Re-enter password"
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                returnKeyType="done"
-                submitBehavior="blurAndSubmit"
-                onSubmitEditing={() => {
-                  setSubmitBtnFocused(true);
-                  submitButtonRef.current?.focus();
-                }}
-                leftIcon={<Lock size={16} color={colors.textMuted} strokeWidth={1.9} />}
-              />
-
-              <AnimatedButton
-                ref={submitButtonRef}
-                title="Create Account & Verify OTP"
-                compact
-                focused={submitBtnFocused}
-                onPress={handleRegister}
-                loading={loading}
-                icon={<UserPlus size={16} color="#ffffff" />}
-                style={{ marginTop: 4 }}
-              />
-            </View>
-
-            <View style={styles.footerRow}>
-              <Text style={{ color: colors.textMuted, fontSize: 12.5 }}>
-                Already have an account?{' '}
-              </Text>
-              <TouchableOpacity
-                onPress={handleBackToLogin}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              >
-                <Text style={{ color: colors.primary, fontSize: 12.5, fontWeight: '800' }}>
-                  Sign In
-                </Text>
-              </TouchableOpacity>
+        {/* Compact Gradient Header (no back arrow) */}
+        <LinearGradient
+          colors={
+            isDark
+              ? ['#0b132b', '#172554', '#1e1b4b']
+              : ['#1d4ed8', '#2563eb', '#4338ca']
+          }
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, { paddingTop: safe.top + 14 }]}
+        >
+          <View pointerEvents="none" style={styles.heroGlowTop} />
+          <AnimatedScreenTransition delay={20} offsetY={6} style={styles.heroRow}>
+            <AnimatedLogo
+              size="md"
+              variant="onDark"
+              animateEntrance
+              orbitDurationMs={3400}
+            />
+            <View style={styles.heroTextCol}>
+              <Text style={styles.heroTitle}>Create Account</Text>
+              <Text style={styles.heroSub}>Student registration via email OTP</Text>
             </View>
           </AnimatedScreenTransition>
-        </ScrollView>
+        </LinearGradient>
+
+        {/* Elevated Native Form Card */}
+        <AnimatedScreenTransition delay={70} offsetY={10} style={styles.sheetWrap}>
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.card,
+                borderColor: isDark ? 'rgba(148,163,184,0.18)' : 'rgba(226,232,240,0.95)',
+              },
+            ]}
+          >
+            {errorMsg.form ? (
+              <View
+                style={[
+                  styles.errorBanner,
+                  { backgroundColor: colors.errorSoft, borderColor: colors.error + '45' },
+                ]}
+              >
+                <AlertCircle size={14} color={colors.error} strokeWidth={2.2} />
+                <Text style={[styles.errorText, { color: colors.error }]}>
+                  {errorMsg.form}
+                </Text>
+              </View>
+            ) : null}
+
+            <AnimatedInput
+              label="Full Name"
+              required
+              compact
+              value={name}
+              onFocus={() => setSubmitBtnFocused(false)}
+              onChangeText={handleNameChange}
+              error={errorMsg.name}
+              placeholder="e.g. Aarav Patel"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => emailInputRef.current?.focus()}
+              leftIcon={<UserIcon size={16} color={colors.textMuted} strokeWidth={1.9} />}
+            />
+
+            <AnimatedInput
+              ref={emailInputRef}
+              label="Institutional Email"
+              required
+              compact
+              value={email}
+              onFocus={() => setSubmitBtnFocused(false)}
+              onChangeText={handleEmailChange}
+              error={errorMsg.email}
+              placeholder="aarav@university.edu"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
+              leftIcon={<Mail size={16} color={colors.textMuted} strokeWidth={1.9} />}
+            />
+
+            <SelectPickerField
+              label="Department"
+              required
+              compact
+              placeholder="Select Department"
+              value={department}
+              onSelect={(val) => {
+                setDepartment(val);
+                clearFieldError('department');
+              }}
+              error={errorMsg.department}
+              options={options.departments.map((d) => ({ label: d, value: d }))}
+            />
+
+            <View style={styles.twoCol}>
+              <SelectPickerField
+                label="Semester"
+                required
+                compact
+                style={styles.colItem}
+                placeholder="Semester"
+                value={semester}
+                onSelect={(val) => {
+                  setSemester(val);
+                  clearFieldError('semester');
+                }}
+                error={errorMsg.semester}
+                options={options.semesters.map((s) => ({ label: s, value: s }))}
+              />
+              <SelectPickerField
+                label="Academic Year"
+                required
+                compact
+                style={styles.colItem}
+                placeholder="Year"
+                value={academicYear}
+                onSelect={(val) => {
+                  setAcademicYear(val);
+                  clearFieldError('academicYear');
+                }}
+                error={errorMsg.academicYear}
+                options={options.academicYears.map((y) => ({ label: y, value: y }))}
+              />
+            </View>
+
+            <View style={styles.twoCol}>
+              <View style={styles.colItem}>
+                <AnimatedInput
+                  ref={passwordInputRef}
+                  label="Password"
+                  required
+                  compact
+                  value={password}
+                  onFocus={() => setSubmitBtnFocused(false)}
+                  onChangeText={handlePasswordChange}
+                  error={errorMsg.password}
+                  placeholder="Min 6 chars"
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
+                  leftIcon={<Lock size={14} color={colors.textMuted} strokeWidth={1.9} />}
+                  rightElement={
+                    <TouchableOpacity
+                      onPress={() => setShowPassword((p) => !p)}
+                      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? (
+                        <EyeOff size={15} color={colors.textMuted} strokeWidth={1.9} />
+                      ) : (
+                        <Eye size={15} color={colors.textMuted} strokeWidth={1.9} />
+                      )}
+                    </TouchableOpacity>
+                  }
+                />
+              </View>
+
+              <View style={styles.colItem}>
+                <AnimatedInput
+                  ref={confirmPasswordInputRef}
+                  label="Confirm"
+                  required
+                  compact
+                  value={confirmPassword}
+                  onFocus={() => setSubmitBtnFocused(false)}
+                  onChangeText={handleConfirmPasswordChange}
+                  error={errorMsg.confirmPassword}
+                  placeholder="Re-enter"
+                  secureTextEntry={!showConfirmPassword}
+                  autoCapitalize="none"
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                  onSubmitEditing={() => {
+                    setSubmitBtnFocused(true);
+                    submitButtonRef.current?.focus();
+                  }}
+                  leftIcon={<Lock size={14} color={colors.textMuted} strokeWidth={1.9} />}
+                  rightElement={
+                    <TouchableOpacity
+                      onPress={() => setShowConfirmPassword((p) => !p)}
+                      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                      accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={15} color={colors.textMuted} strokeWidth={1.9} />
+                      ) : (
+                        <Eye size={15} color={colors.textMuted} strokeWidth={1.9} />
+                      )}
+                    </TouchableOpacity>
+                  }
+                />
+              </View>
+            </View>
+
+            <AnimatedButton
+              ref={submitButtonRef}
+              title="Create Account & Verify OTP"
+              compact
+              focused={submitBtnFocused}
+              onPress={handleRegister}
+              loading={loading}
+              icon={<UserPlus size={16} color="#ffffff" />}
+              style={{ marginTop: 2 }}
+            />
+          </View>
+
+          <View style={styles.footerRow}>
+            <Text style={{ color: colors.textMuted, fontSize: 12.5 }}>
+              Already have an account?{' '}
+            </Text>
+            <TouchableOpacity
+              onPress={handleBackToLogin}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Text style={{ color: colors.primary, fontSize: 12.5, fontWeight: '800' }}>
+                Sign In
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </AnimatedScreenTransition>
+      </ScrollView>
     </View>
   );
 };
@@ -532,39 +554,41 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   hero: {
-    paddingHorizontal: 14,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-    marginTop: 4,
+  heroGlowTop: {
+    position: 'absolute',
+    top: -36,
+    right: -30,
+    width: 136,
+    height: 136,
+    borderRadius: 68,
+    backgroundColor: 'rgba(147,197,253,0.18)',
   },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    gap: 14,
   },
   heroTextCol: {
     flex: 1,
   },
   heroTitle: {
     color: '#ffffff',
-    fontSize: 21,
+    fontSize: 22,
     fontWeight: '900',
-    letterSpacing: -0.3,
+    letterSpacing: -0.35,
   },
   heroSub: {
-    color: 'rgba(224,231,255,0.88)',
+    color: 'rgba(238,242,255,0.92)',
     fontSize: 12,
-    lineHeight: 16,
+    fontWeight: '600',
     marginTop: 3,
   },
   sheetWrap: {
@@ -572,11 +596,11 @@ const styles = StyleSheet.create({
     marginTop: -18,
   },
   sheet: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    paddingTop: 15,
-    paddingBottom: 15,
+    borderWidth: 1,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 18,
     shadowColor: '#0f172a',
     shadowOpacity: 0.08,
     shadowRadius: 16,
@@ -584,20 +608,24 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
     borderWidth: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 11,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     borderRadius: 10,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   errorText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
-    textAlign: 'center',
+    flexShrink: 1,
   },
   twoCol: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 11,
   },
   colItem: {
     flex: 1,
@@ -606,7 +634,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: 14,
     paddingVertical: 4,
   },
 });

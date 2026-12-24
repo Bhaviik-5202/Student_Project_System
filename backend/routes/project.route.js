@@ -99,16 +99,18 @@ router.put('/:id/guide', roleMiddleware(['admin']), (req, res, next) =>
 );
 
 /**
- * Progress & Status Lifecycle
+ * Progress & Status Lifecycle (Admin only — faculty cannot modify projects)
  */
 router.patch(
   '/:id/progress',
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   (req, res, next) => projectController.updateProgress(req, res, next)
 );
 
 /**
- * Files & Resources (Admin & Faculty only — students cannot upload files or links)
+ * Files & Resources
+ * - Upload/attach: Admin & assigned Faculty (students cannot upload files or links)
+ * - Remove: Admin only
  */
 router.post(
   '/:id/files',
@@ -118,7 +120,7 @@ router.post(
 );
 router.delete(
   '/:id/files/:fileId',
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   (req, res, next) => projectController.removeProjectFile(req, res, next)
 );
 

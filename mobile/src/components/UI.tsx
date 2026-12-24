@@ -27,7 +27,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useSmartSafeInsets } from './ScreenContainer';
 import { useKeyboardInset } from '../hooks/useKeyboard';
 import { formatStatusLabel, getInitials, resolveMediaUrl } from '../utils/formatters';
-import { CircularLogoLoader } from './animations';
+import { SPS3DLoader } from './animations';
 
 /* ─── Card ──────────────────────────────────────────────────────── */
 export const Card: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }> = ({
@@ -300,6 +300,9 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable
+          ref={keyboard.containerRef}
+          onLayout={keyboard.onContainerLayout}
+          collapsable={false}
           style={[
             styles.modalBackdrop,
             { paddingBottom: keyboard.isKeyboardVisible ? keyboard.effectiveInset : 0 },
@@ -442,7 +445,7 @@ export const LoadingState: React.FC<{ message?: string; compact?: boolean }> = (
   message = 'Loading...',
   compact = false,
 }) => {
-  return <CircularLogoLoader message={message} compact={compact} />;
+  return <SPS3DLoader message={message} compact={compact} />;
 };
 
 export const EmptyState: React.FC<{

@@ -85,7 +85,7 @@ const MeetingCardItem = ({ m, onOpen }) => {
 const MeetingCalendar = memo(() => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canSchedule = user?.role === 'admin' || user?.role === 'faculty';
+  const canSchedule = user?.role === 'admin';
 
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -319,24 +319,29 @@ const MeetingCalendar = memo(() => {
                       <div
                         key={index}
                         onClick={() => setSelectedDate(item.date)}
-                        className={`meeting-calendar-day cursor-pointer transition-colors ${item.month !== 'curr' ? 'inactive' : ''} ${isSelected ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10' : ''}`}
+                        className={`meeting-calendar-day cursor-pointer transition-colors ${item.month !== 'curr' ? 'inactive' : ''} ${isSelected ? 'bg-blue-50/40 dark:bg-blue-500/10' : ''}`}
                       >
-                        <div className='mb-1 flex items-center justify-between'>
+                        <div className='mb-1 flex flex-col items-center sm:flex-row sm:justify-between'>
                           <span
-                            className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                              isToday
-                                ? 'bg-indigo-600 text-white'
-                                : isSelected
-                                  ? 'text-indigo-600 dark:text-indigo-400'
-                                  : 'text-slate-600 dark:text-slate-300'
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold transition-all ${
+                              isSelected
+                                ? 'bg-blue-600 text-white shadow-xs shadow-blue-600/30'
+                                : isToday
+                                  ? 'border border-blue-500 bg-blue-50 text-blue-600 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-300'
+                                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
                             }`}
                           >
                             {item.day}
                           </span>
                           {dayMeetings.length > 0 && (
-                            <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9px] font-bold text-white sm:hidden'>
-                              {dayMeetings.length}
-                            </span>
+                            <div className='mt-1 flex items-center justify-center gap-0.5 sm:hidden'>
+                              {dayMeetings.slice(0, 3).map((dm, di) => (
+                                <span
+                                  key={di}
+                                  className={`h-1.5 w-1.5 rounded-full ${statusStyle(dm.status).dot}`}
+                                />
+                              ))}
+                            </div>
                           )}
                         </div>
                         <div className='space-y-1 hidden sm:block'>
@@ -373,15 +378,24 @@ const MeetingCalendar = memo(() => {
                 {weekDays.map((d) => {
                   const list = getMeetingsForDate(d);
                   const isToday = d.toDateString() === todayStr;
+                  const isSelected = d.toDateString() === selectedDate.toDateString();
                   return (
-                    <div key={d.toISOString()} className='p-3 min-h-[140px] space-y-2'>
+                    <div
+                      key={d.toISOString()}
+                      onClick={() => setSelectedDate(d)}
+                      className={`cursor-pointer p-3 min-h-[140px] space-y-2 transition-colors ${isSelected ? 'bg-blue-50/40 dark:bg-blue-500/10' : ''}`}
+                    >
                       <div className='flex items-center justify-between md:flex-col md:items-start md:gap-1'>
                         <span className='text-[10.5px] font-bold uppercase text-slate-400'>
                           {d.toLocaleDateString(undefined, { weekday: 'short' })}
                         </span>
                         <span
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
-                            isToday ? 'bg-indigo-600 text-white' : 'text-slate-800 dark:text-slate-200'
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-xl text-xs font-extrabold transition-all ${
+                            isSelected
+                              ? 'bg-blue-600 text-white shadow-xs shadow-blue-600/30'
+                              : isToday
+                                ? 'border border-blue-500 bg-blue-50 text-blue-600 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-300'
+                                : 'text-slate-800 dark:text-slate-200'
                           }`}
                         >
                           {d.getDate()}

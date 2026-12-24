@@ -16,11 +16,18 @@ describe('Role-Based Access Control (RBAC)', () => {
     expect(hasRole('faculty', ROLE_COMBINATIONS.ADMIN_ONLY)).toBe(false);
     expect(hasRole('faculty', ROLE_COMBINATIONS.ADMIN_FACULTY)).toBe(true);
     expect(hasPermission('faculty', 'create_project')).toBe(false);
+    expect(hasPermission('faculty', 'edit_project')).toBe(false);
     expect(hasPermission('faculty', 'manage_users')).toBe(false);
+    expect(hasPermission('faculty', 'manage_students')).toBe(false);
+    expect(hasPermission('faculty', 'view_students')).toBe(true);
     expect(hasPermission('faculty', 'view_audit_logs')).toBe(false);
-    expect(hasPermission('faculty', 'update_project_progress')).toBe(true);
+    expect(hasPermission('faculty', 'update_project_progress')).toBe(false);
+    expect(hasPermission('faculty', 'attach_project_file')).toBe(true);
+    expect(hasPermission('faculty', 'remove_project_file')).toBe(false);
     expect(hasPermission('faculty', 'review_project')).toBe(true);
-    expect(hasPermission('faculty', 'schedule_meeting')).toBe(true);
+    expect(hasPermission('faculty', 'schedule_meeting')).toBe(false);
+    expect(hasPermission('faculty', 'edit_meeting')).toBe(false);
+    expect(hasPermission('faculty', 'delete_meeting')).toBe(false);
   });
 
   test('Student is strictly scoped to student permissions', () => {

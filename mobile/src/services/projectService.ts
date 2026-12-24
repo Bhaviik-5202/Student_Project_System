@@ -28,6 +28,31 @@ export const projectService = {
     return Array.isArray(res.data) ? res.data : [];
   },
 
+  async getProjectOptionsWithMeta(): Promise<{
+    options: ProjectDepartmentOption[];
+    meta: {
+      departments?: string[];
+      categories?: string[];
+      projectTypes?: string[];
+      semesters?: string[];
+      academicYears?: string[];
+      statuses?: string[];
+    } | null;
+  }> {
+    const res = await apiGet<ApiResponse<ProjectDepartmentOption[]>>('/projects/options');
+    return {
+      options: Array.isArray(res.data) ? res.data : [],
+      meta: (res.meta as {
+        departments?: string[];
+        categories?: string[];
+        projectTypes?: string[];
+        semesters?: string[];
+        academicYears?: string[];
+        statuses?: string[];
+      } | undefined) || null,
+    };
+  },
+
   async getProjectStats(): Promise<Record<string, unknown>> {
     const res = await apiGet<ApiResponse<Record<string, unknown>>>('/projects/stats');
     return (res.data as Record<string, unknown>) || {};

@@ -92,15 +92,20 @@ export const MeetingsCalendarScreen: React.FC = () => {
     return map;
   }, [meetings]);
 
-  const monthCells = useMemo(() => {
+  const monthWeeks = useMemo(() => {
     const y = cursor.getFullYear();
     const m = cursor.getMonth();
     const firstDay = new Date(y, m, 1).getDay();
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const cells: Array<{ key: string; day: number | null }> = [];
-    for (let i = 0; i < firstDay; i += 1) cells.push({ key: `blank-${i}`, day: null });
+    for (let i = 0; i < firstDay; i += 1) cells.push({ key: `lead-${i}`, day: null });
     for (let d = 1; d <= daysInMonth; d += 1) cells.push({ key: toKey(new Date(y, m, d)), day: d });
-    return cells;
+    while (cells.length % 7 !== 0) cells.push({ key: `trail-${cells.length}`, day: null });
+    const rows: Array<Array<{ key: string; day: number | null }>> = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      rows.push(cells.slice(i, i + 7));
+    }
+    return rows;
   }, [cursor]);
 
   const selectedDateObj = useMemo(() => {
@@ -220,55 +225,71 @@ export const MeetingsCalendarScreen: React.FC = () => {
             </View>
 
             {viewMode === 'month' && (
-              <>
+              <View style={styles.monthWrap}>
                 <View style={styles.weekRow}>
                   {WEEKDAYS.map((wd) => (
                     <Text key={wd} style={[styles.weekCell, { color: colors.textMuted }]}>{wd}</Text>
                   ))}
                 </View>
-                <View style={styles.grid}>
-                  {monthCells.map((cell) => {
-                    if (cell.day === null) return <View key={cell.key} style={styles.dayCell} />;
-                    const dayList = meetingsByDay[cell.key] || [];
-                    const isSelected = selectedDay === cell.key;
-                    const isToday = cell.key === todayKey;
-                    return (
-                      <TouchableOpacity
-                        key={cell.key}
-                        onPress={() => setSelectedDay(cell.key)}
-                        style={[
-                          styles.dayCell,
-                          isToday && !isSelected && { borderWidth: 1.5, borderColor: colors.primary },
-                          isSelected && { backgroundColor: colors.primary },
-                        ]}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 13,
-                            fontWeight: isSelected || isToday ? '800' : '600',
-                            color: isSelected ? '#ffffff' : isToday ? colors.primary : colors.text,
-                          }}
+                {monthWeeks.map((row, rIdx) => (
+                  <View key={`row-${rIdx}`} style={styles.weekGridRow}>
+                    {row.map((cell) => {
+                      if (cell.day === null) return <View key={cell.key} style={styles.daySlot} />;
+                      const dayList = meetingsByDay[cell.key] || [];
+                      const isSelected = selectedDay === cell.key;
+                      const isToday = cell.key === todayKey;
+                      return (
+                        <TouchableOpacity
+                          key={cell.key}
+                          activeOpacity={0.75}
+                          onPress={() => setSelectedDay(cell.key)}
+                          style={styles.daySlot}
                         >
-                          {cell.day}
-                        </Text>
-                        {dayList.length > 0 && (
+                          <View
+                            style={[
+                              styles.dayBadge,
+                              isToday && !isSelected && {
+                                backgroundColor: colors.primarySoft,
+                                borderWidth: 1.5,
+                                borderColor: colors.primary,
+                              },
+                              isSelected && {
+                                backgroundColor: colors.primary,
+                                shadowColor: colors.primary,
+                                shadowOpacity: 0.28,
+                                shadowRadius: 6,
+                                shadowOffset: { width: 0, height: 2 },
+                                elevation: 3,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 13.5,
+                                fontWeight: isSelected || isToday ? '800' : '600',
+                                color: isSelected ? '#ffffff' : isToday ? colors.primary : colors.text,
+                              }}
+                            >
+                              {cell.day}
+                            </Text>
+                          </View>
                           <View style={styles.dotRow}>
                             {dayList.slice(0, 3).map((dm, idx) => (
                               <View
                                 key={dm._id || idx}
                                 style={[
                                   styles.dot,
-                                  { backgroundColor: isSelected ? '#ffffff' : statusDotColor(dm.status) },
+                                  { backgroundColor: statusDotColor(dm.status) },
                                 ]}
                               />
                             ))}
                           </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
             )}
 
             {viewMode === 'week' && (
@@ -281,22 +302,40 @@ export const MeetingsCalendarScreen: React.FC = () => {
                   return (
                     <TouchableOpacity
                       key={key}
+                      activeOpacity={0.75}
                       onPress={() => setSelectedDay(key)}
-                      style={[
-                        styles.weekDayBox,
-                        isToday && !isSelected && { borderColor: colors.primary, borderWidth: 1.5 },
-                        isSelected && { backgroundColor: colors.primary },
-                      ]}
+                      style={styles.weekDaySlot}
                     >
-                      <Text style={{ fontSize: 10, fontWeight: '700', color: isSelected ? '#fff' : colors.textMuted }}>
+                      <Text style={{ fontSize: 10.5, fontWeight: '700', color: isSelected ? colors.primary : colors.textMuted }}>
                         {WEEKDAYS[d.getDay()]}
                       </Text>
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: isSelected ? '#fff' : colors.text }}>
-                        {d.getDate()}
-                      </Text>
-                      {count > 0 && (
-                        <View style={[styles.dot, { backgroundColor: isSelected ? '#fff' : colors.primary }]} />
-                      )}
+                      <View
+                        style={[
+                          styles.weekDayBadge,
+                          isToday && !isSelected && {
+                            backgroundColor: colors.primarySoft,
+                            borderWidth: 1.5,
+                            borderColor: colors.primary,
+                          },
+                          isSelected && {
+                            backgroundColor: colors.primary,
+                            shadowColor: colors.primary,
+                            shadowOpacity: 0.28,
+                            shadowRadius: 6,
+                            shadowOffset: { width: 0, height: 2 },
+                            elevation: 3,
+                          },
+                        ]}
+                      >
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: isSelected ? '#fff' : isToday ? colors.primary : colors.text }}>
+                          {d.getDate()}
+                        </Text>
+                      </View>
+                      <View style={styles.dotRow}>
+                        {count > 0 && (
+                          <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+                        )}
+                      </View>
                     </TouchableOpacity>
                   );
                 })}
@@ -390,27 +429,40 @@ const styles = StyleSheet.create({
   calHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   centerTitle: { alignItems: 'center' },
   navBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  weekRow: { flexDirection: 'row' },
-  weekCell: { flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  dayCell: {
-    width: '14.285%',
-    aspectRatio: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    gap: 3,
-  },
-  dotRow: { flexDirection: 'row', gap: 2 },
-  dot: { width: 5, height: 5, borderRadius: 2.5 },
-  weekStrip: { flexDirection: 'row', gap: 4 },
-  weekDayBox: {
+  weekRow: { flexDirection: 'row', marginBottom: 4 },
+  weekCell: { flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: '700', paddingVertical: 4 },
+  monthWrap: { gap: 4 },
+  weekGridRow: { flexDirection: 'row', alignItems: 'center' },
+  daySlot: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingVertical: 3,
     gap: 3,
+    minHeight: 48,
+  },
+  dayBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dotRow: { flexDirection: 'row', gap: 3, height: 6, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 5, height: 5, borderRadius: 2.5 },
+  weekStrip: { flexDirection: 'row', gap: 2, paddingVertical: 4 },
+  weekDaySlot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  weekDayBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

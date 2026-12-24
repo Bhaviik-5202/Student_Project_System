@@ -32,24 +32,31 @@ import { useAuth } from '../../../hooks/useAuth';
 import PageHeader from '../../common/PageHeader';
 import StudentSelector from '../../ui/StudentSelector';
 
-const SEMESTERS = [
-  'Sem 1',
-  'Sem 2',
-  'Sem 3',
-  'Sem 4',
-  'Sem 5',
-  'Sem 6',
-  'Sem 7',
-  'Sem 8',
-];
+const normalizeSemesterLabel = (raw) => {
+  const s = String(raw || '').trim();
+  const match = s.match(/(\d)/);
+  return match ? `Semester ${match[1]}` : s || 'Semester 7';
+};
 
-const ACADEMIC_YEARS = [
-  '2025-2026',
-  '2026-2027',
-  '2027-2028',
-  '2028-2029',
-  '2029-2030',
-  '2030-2031',
+const formatStatusLabel = (status) =>
+  String(status || '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+const DEFAULT_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Semester ${n}`);
+const DEFAULT_STATUSES = [
+  'planning',
+  'assigned',
+  'in_progress',
+  'under_review',
+  'approved',
+  'completed',
+  'rejected',
+  'draft',
+  'proposed',
+  'pending',
+  'active',
+  'archived',
 ];
 
 const fieldBase =
@@ -134,7 +141,9 @@ const ProjectProposal = () => {
 
   const [activeStudents, setActiveStudents] = useState([]);
   const [activeFaculty, setActiveFaculty] = useState([]);
+  const [savedGuideObj, setSavedGuideObj] = useState(null);
   const [optionsHierarchy, setOptionsHierarchy] = useState([]);
+  const [optionsMeta, setOptionsMeta] = useState(null);
   const [studentSearch, setStudentSearch] = useState('');
   const [techInput, setTechInput] = useState('');
 
@@ -144,8 +153,8 @@ const ProjectProposal = () => {
     department: user?.department || '',
     projectType: '',
     category: '',
-    semester: 'Sem 7',
-    academicYear: '2025-2026',
+    semester: 'Semester 7',
+    academicYear: '2025-26',
     description: '',
     objectives: '',
     outcomes: '',
@@ -164,26 +173,32 @@ const ProjectProposal = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const [students, faculty, options] = await Promise.all([
+      const [students, faculty, optPayload] = await Promise.all([
         projectService.getActiveStudents(),
         projectService.getActiveFaculty(),
-        projectService.getProjectOptions(),
+        projectService.getProjectOptionsWithMeta(),
       ]);
       setActiveStudents(Array.isArray(students) ? students : []);
       setActiveFaculty(Array.isArray(faculty) ? faculty : []);
-      setOptionsHierarchy(Array.isArray(options) ? options : []);
+      setOptionsHierarchy(Array.isArray(optPayload?.options) ? optPayload.options : []);
+      setOptionsMeta(optPayload?.meta || null);
 
       if (isEditing) {
         const project = await projectService.getProjectById(id);
         if (project) {
+          if (project.guide && typeof project.guide === 'object') {
+            setSavedGuideObj(project.guide);
+          } else {
+            setSavedGuideObj(null);
+          }
           setFormData({
             title: project.title || '',
             code: project.code || '',
             department: project.department || '',
             projectType: project.projectType || '',
             category: project.category || '',
-            semester: project.semester || 'Sem 7',
-            academicYear: project.academicYear || '2025-2026',
+            semester: normalizeSemesterLabel(project.semester || 'Semester 7'),
+            academicYear: project.academicYear || '2025-26',
             description: project.description || '',
             objectives: project.objectives || '',
             outcomes: project.outcomes || '',
@@ -192,12 +207,12 @@ const ProjectProposal = () => {
               : '',
             guide: project.guide
               ? typeof project.guide === 'object'
-                ? project.guide._id || project.guide.id
-                : project.guide
+                ? String(project.guide._id || project.guide.id)
+                : String(project.guide)
               : '',
             members: Array.isArray(project.members)
               ? project.members.map((m) =>
-                  typeof m === 'object' ? m._id || m.id : m
+                  String(typeof m === 'object' ? m._id || m.id : m)
                 )
               : [],
             startDate: project.startDate
@@ -208,7 +223,7 @@ const ProjectProposal = () => {
                   .toISOString()
                   .split('T')[0]
               : '',
-            progress: project.progress || 0,
+            progress: Number(project.progress) || 0,
             status: project.status || 'assigned',
             githubUrl: project.githubUrl || '',
             demoUrl: project.demoUrl || '',
@@ -231,46 +246,94 @@ const ProjectProposal = () => {
     return () => clearTimeout(timer);
   }, [loadInitialData]);
 
-  // Dynamic Department -> Category -> ProjectType options
+  // Dynamic Department -> Category -> ProjectType options (plus meta lists from MongoDB)
   const availableDepartments = useMemo(() => {
-    const list = optionsHierarchy.map((d) => d.name).filter(Boolean);
-    if (formData.department && !list.includes(formData.department)) {
-      return [formData.department, ...list];
-    }
-    return list;
-  }, [optionsHierarchy, formData.department]);
+    const set = new Set([
+      ...(optionsMeta?.departments || []),
+      ...optionsHierarchy.map((d) => d.name).filter(Boolean),
+    ]);
+    if (formData.department) set.add(formData.department);
+    return Array.from(set).sort();
+  }, [optionsHierarchy, optionsMeta?.departments, formData.department]);
 
   const availableCategories = useMemo(() => {
-    if (!formData.department) return [];
     const deptObj = optionsHierarchy.find(
       (d) => d.name === formData.department
     );
-    const list = deptObj?.categories ? deptObj.categories.map((c) => c.name) : [];
-    if (formData.category && !list.includes(formData.category)) {
-      return [formData.category, ...list];
-    }
-    return list;
-  }, [optionsHierarchy, formData.department, formData.category]);
+    const set = new Set(
+      deptObj?.categories?.length
+        ? deptObj.categories.map((c) => c.name)
+        : optionsMeta?.categories || []
+    );
+    if (formData.category) set.add(formData.category);
+    return Array.from(set).sort();
+  }, [optionsHierarchy, optionsMeta?.categories, formData.department, formData.category]);
 
   const availableProjectTypes = useMemo(() => {
-    if (!formData.department || !formData.category) return [];
     const deptObj = optionsHierarchy.find(
       (d) => d.name === formData.department
     );
     const catObj = deptObj?.categories?.find(
       (c) => c.name === formData.category
     );
-    const list = catObj?.projectTypes ? [...catObj.projectTypes] : [];
-    if (formData.projectType && !list.includes(formData.projectType)) {
-      return [formData.projectType, ...list];
-    }
-    return list;
+    const set = new Set(
+      catObj?.projectTypes?.length
+        ? catObj.projectTypes
+        : optionsMeta?.projectTypes || []
+    );
+    if (formData.projectType) set.add(formData.projectType);
+    return Array.from(set).sort();
   }, [
     optionsHierarchy,
+    optionsMeta?.projectTypes,
     formData.department,
     formData.category,
     formData.projectType,
   ]);
+
+  const availableSemesters = useMemo(() => {
+    const set = new Set(
+      optionsMeta?.semesters?.length ? optionsMeta.semesters : DEFAULT_SEMESTERS
+    );
+    if (formData.semester) set.add(normalizeSemesterLabel(formData.semester));
+    return Array.from(set).sort((a, b) => {
+      const na = parseInt(a.match(/(\d+)/)?.[1] || '99', 10);
+      const nb = parseInt(b.match(/(\d+)/)?.[1] || '99', 10);
+      return na - nb;
+    });
+  }, [optionsMeta?.semesters, formData.semester]);
+
+  const availableAcademicYears = useMemo(() => {
+    const set = new Set(
+      optionsMeta?.academicYears?.length
+        ? optionsMeta.academicYears
+        : ['2024-25', '2025-26', '2026-27', '2027-28']
+    );
+    if (formData.academicYear) set.add(formData.academicYear);
+    return Array.from(set).sort();
+  }, [optionsMeta?.academicYears, formData.academicYear]);
+
+  const availableStatuses = useMemo(() => {
+    const set = new Set(
+      optionsMeta?.statuses?.length ? optionsMeta.statuses : DEFAULT_STATUSES
+    );
+    if (formData.status) set.add(formData.status);
+    return Array.from(set);
+  }, [optionsMeta?.statuses, formData.status]);
+
+  const facultyOptions = useMemo(() => {
+    const list = [...activeFaculty];
+    if (
+      savedGuideObj &&
+      (savedGuideObj._id || savedGuideObj.id) &&
+      !list.some(
+        (f) => String(f._id || f.id) === String(savedGuideObj._id || savedGuideObj.id)
+      )
+    ) {
+      list.unshift(savedGuideObj);
+    }
+    return list;
+  }, [activeFaculty, savedGuideObj]);
 
   const technologies = useMemo(
     () =>
@@ -283,8 +346,10 @@ const ProjectProposal = () => {
 
   const selectedGuide = useMemo(
     () =>
-      activeFaculty.find((f) => (f._id || f.id) === formData.guide) || null,
-    [activeFaculty, formData.guide]
+      facultyOptions.find(
+        (f) => String(f._id || f.id) === String(formData.guide)
+      ) || null,
+    [facultyOptions, formData.guide]
   );
 
   const dateInvalid = Boolean(
@@ -517,6 +582,10 @@ const ProjectProposal = () => {
         ...formData,
         title: formData.title.trim(),
         code: formData.code.trim().toUpperCase(),
+        status: formData.status || 'assigned',
+        progress: isEditing
+          ? Math.min(100, Math.max(0, Number(formData.progress) || 0))
+          : 0,
         technologies: finalTech,
         guide: formData.guide || null,
         progress: Number(formData.progress) || 0,
@@ -798,7 +867,7 @@ const ProjectProposal = () => {
               </div>
             </div>
 
-            <div className='grid grid-cols-2 gap-3 sm:gap-4'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4'>
               <div>
                 <FieldLabel htmlFor='proposal-semester'>Semester</FieldLabel>
                 <div className='relative'>
@@ -809,7 +878,7 @@ const ProjectProposal = () => {
                     onChange={handleChange}
                     className={selectBase}
                   >
-                    {SEMESTERS.map((sem) => (
+                    {availableSemesters.map((sem) => (
                       <option key={sem} value={sem}>
                         {sem}
                       </option>
@@ -832,7 +901,7 @@ const ProjectProposal = () => {
                     onChange={handleChange}
                     className={selectBase}
                   >
-                    {ACADEMIC_YEARS.map((yr) => (
+                    {availableAcademicYears.map((yr) => (
                       <option key={yr} value={yr}>
                         {yr}
                       </option>
@@ -844,7 +913,62 @@ const ProjectProposal = () => {
                   />
                 </div>
               </div>
+
+              <div>
+                <FieldLabel htmlFor='proposal-status'>Project Status</FieldLabel>
+                <div className='relative'>
+                  <select
+                    id='proposal-status'
+                    name='status'
+                    value={formData.status}
+                    onChange={handleChange}
+                    className={selectBase}
+                  >
+                    {availableStatuses.map((st) => (
+                      <option key={st} value={st}>
+                        {formatStatusLabel(st)}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={16}
+                    className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400'
+                  />
+                </div>
+              </div>
             </div>
+
+            {isEditing && (
+              <div>
+                <FieldLabel
+                  htmlFor='proposal-progress'
+                  hint={`${Math.min(100, Math.max(0, Number(formData.progress) || 0))}%`}
+                >
+                  Completion Progress
+                </FieldLabel>
+                <div className='flex items-center gap-3'>
+                  <input
+                    id='proposal-progress'
+                    type='range'
+                    name='progress'
+                    min={0}
+                    max={100}
+                    value={Math.min(100, Math.max(0, Number(formData.progress) || 0))}
+                    onChange={handleChange}
+                    className='flex-1 accent-indigo-600'
+                  />
+                  <input
+                    type='number'
+                    name='progress'
+                    min={0}
+                    max={100}
+                    value={formData.progress}
+                    onChange={handleChange}
+                    className={`${fieldBase} !w-20 text-center font-mono`}
+                  />
+                </div>
+              </div>
+            )}
           </SectionCard>
 
           {/* 02: Scope, Objectives & Tech Stack */}
@@ -981,7 +1105,7 @@ const ProjectProposal = () => {
                   className={selectBase}
                 >
                   <option value=''>Assign later or select a faculty guide</option>
-                  {activeFaculty.map((f) => (
+                  {facultyOptions.map((f) => (
                     <option key={f._id || f.id} value={f._id || f.id}>
                       {f.name} ({f.department || 'Faculty'})
                     </option>

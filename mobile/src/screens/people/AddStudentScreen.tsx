@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Share,
   StyleSheet,
@@ -11,11 +11,13 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Save,
   Share2,
   UserPlus,
 } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
+import { StatusPopup } from '../../components/StatusPopup';
 import {
   Button,
   Card,
@@ -25,12 +27,13 @@ import {
 } from '../../components/UI';
 import { useTheme } from '../../context/ThemeContext';
 import { peopleService } from '../../services/peopleService';
+import { StudentRecord } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { VALIDATION_REGEX } from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<any, 'AddStudent'>;
 
-const DEPARTMENTS = [
+const BASE_DEPARTMENTS = [
   'Computer Engineering',
   'Computer Science & Engineering',
   'Information Technology',
@@ -39,12 +42,9 @@ const DEPARTMENTS = [
   'Mechanical Engineering',
   'Civil Engineering',
   'Artificial Intelligence & Data Science',
-].map((d) => ({ label: d, value: d }));
+];
 
-const ACADEMIC_YEARS = ['2024-25', '2025-26', '2026-27', '2027-28'].map((y) => ({
-  label: y,
-  value: y,
-}));
+const BASE_ACADEMIC_YEARS = ['2024-25', '2025-26', '2026-27', '2027-28'];
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
   label: `Semester ${n}`,
@@ -53,17 +53,30 @@ const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
 
 const PHONE_REGEX = /^[+\d\s()-]{7,20}$/;
 
-export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
+function normalizeSemester(raw?: string): string {
+  if (!raw) return 'Semester 1';
+  const m = String(raw).match(/(\d)/);
+  return m ? `Semester ${m[1]}` : 'Semester 1';
+}
+
+function normalizeStatus(raw?: string): 'Active' | 'Inactive' {
+  return String(raw || 'active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
+}
+
+export const AddStudentScreen: React.FC<Props> = ({ navigation, route }) => {
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
+  const existing = route.params?.student as StudentRecord | undefined;
+  const studentId = existing ? String(existing._id || existing.id || '') : '';
+  const isEditMode = Boolean(existing && studentId);
 
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [department, setDepartment] = useState('Computer Engineering');
-  const [academicYear, setAcademicYear] = useState('2025-26');
-  const [semester, setSemester] = useState('Semester 1');
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [name, setName] = useState(existing?.name || '');
+  const [email, setEmail] = useState(existing?.email || '');
+  const [phone, setPhone] = useState(existing?.phone || '');
+  const [department, setDepartment] = useState(existing?.department || 'Computer Engineering');
+  const [academicYear, setAcademicYear] = useState(existing?.academicYear || '2025-26');
+  const [semester, setSemester] = useState(normalizeSemester(existing?.semester));
+  const [status, setStatus] = useState<'Active' | 'Inactive'>(normalizeStatus(existing?.status));
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -72,12 +85,27 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savedPopup, setSavedPopup] = useState(false);
   const [createdCreds, setCreatedCreds] = useState<{
     name: string;
     email: string;
     enrollmentNumber: string;
     password: string;
   } | null>(null);
+
+  const departmentOptions = useMemo(() => {
+    const list = existing?.department && !BASE_DEPARTMENTS.includes(existing.department)
+      ? [existing.department, ...BASE_DEPARTMENTS]
+      : BASE_DEPARTMENTS;
+    return list.map((d) => ({ label: d, value: d }));
+  }, [existing?.department]);
+
+  const academicYearOptions = useMemo(() => {
+    const list = existing?.academicYear && !BASE_ACADEMIC_YEARS.includes(existing.academicYear)
+      ? [existing.academicYear, ...BASE_ACADEMIC_YEARS]
+      : BASE_ACADEMIC_YEARS;
+    return list.map((y) => ({ label: y, value: y }));
+  }, [existing?.academicYear]);
 
   const emailRef = useRef<InputFieldRef>(null);
   const phoneRef = useRef<InputFieldRef>(null);
@@ -106,23 +134,27 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
     } else if (!VALIDATION_REGEX.EMAIL.test(email.trim())) {
       next.email = 'Enter a valid email address.';
     }
-    if (!phone.trim()) {
-      next.phone = 'Mobile number is required.';
-    } else if (!PHONE_REGEX.test(phone.trim())) {
-      next.phone = 'Enter a valid mobile number (7–20 digits).';
+    if (!isEditMode || phone.trim()) {
+      if (!phone.trim()) {
+        next.phone = 'Mobile number is required.';
+      } else if (!PHONE_REGEX.test(phone.trim())) {
+        next.phone = 'Enter a valid mobile number (7–20 digits).';
+      }
     }
     if (!department) next.department = 'Please select a department.';
     if (!academicYear) next.academicYear = 'Please select an admission year.';
     if (!semester) next.semester = 'Please select a semester.';
-    if (!password) {
-      next.password = 'Initial password is required.';
-    } else if (password.length < 6) {
-      next.password = 'Password must be at least 6 characters.';
-    }
-    if (!confirmPassword) {
-      next.confirmPassword = 'Please confirm the password.';
-    } else if (confirmPassword !== password) {
-      next.confirmPassword = 'Passwords do not match.';
+    if (!isEditMode) {
+      if (!password) {
+        next.password = 'Initial password is required.';
+      } else if (password.length < 6) {
+        next.password = 'Password must be at least 6 characters.';
+      }
+      if (!confirmPassword) {
+        next.confirmPassword = 'Please confirm the password.';
+      } else if (confirmPassword !== password) {
+        next.confirmPassword = 'Passwords do not match.';
+      }
     }
 
     setErrors(next);
@@ -141,6 +173,24 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
     setSubmitting(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
+      if (isEditMode) {
+        const res = await peopleService.updateStudent(studentId, {
+          name: name.trim(),
+          phone: phone.trim(),
+          department,
+          academicYear,
+          semester,
+          year: derivedYear,
+          status,
+        });
+        if (!res.success) {
+          setBannerError(res.message || 'Could not update student profile.');
+          return;
+        }
+        setSavedPopup(true);
+        return;
+      }
+
       const res = await peopleService.createStudent({
         name: name.trim(),
         email: cleanEmail,
@@ -163,7 +213,9 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
         password,
       });
     } catch (err) {
-      setBannerError(getErrorMessage(err, 'Could not register student.'));
+      setBannerError(
+        getErrorMessage(err, isEditMode ? 'Could not update student.' : 'Could not register student.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -189,7 +241,7 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
   if (createdCreds) {
     return (
       <ScreenContainer scroll={false}>
-        <AppHeader title="Student Registered" showBack showBell={false} />
+        <AppHeader title="Student Registered" showBell={false} />
         <ScreenContainer edges={['left', 'right', 'bottom']} contentStyle={{ paddingBottom: Math.max(28, safe.bottom + 18) }}>
           <Card style={{ gap: 14, borderColor: colors.success }}>
             <View style={styles.successHeader}>
@@ -242,9 +294,12 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScreenContainer scroll={false}>
       <AppHeader
-        title="Add Student"
-        subtitle="Auto-generates Enrollment No. (YY+DEPT+SEQ)"
-        showBack
+        title={isEditMode ? 'Edit Student Details' : 'Add Student'}
+        subtitle={
+          isEditMode
+            ? `Full academic profile • ${existing?.enrollmentNumber || 'Student'}`
+            : 'Auto-generates Enrollment No. (YY+DEPT+SEQ)'
+        }
         showBell={false}
       />
       <ScreenContainer edges={['left', 'right', 'bottom']} contentStyle={{ paddingBottom: Math.max(30, safe.bottom + 18) }}>
@@ -267,13 +322,17 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
             placeholder="e.g. Aarav Patel"
             returnKeyType="next"
             submitBehavior="submit"
-            onSubmitEditing={() => emailRef.current?.focus()}
+            onSubmitEditing={() => (isEditMode ? phoneRef.current?.focus() : emailRef.current?.focus())}
           />
           <InputField
-            label="Enrollment Number (Auto-generated)"
-            value="Generated securely: YY + DEPT + SEQ"
+            label={isEditMode ? 'Enrollment Number' : 'Enrollment Number (Auto-generated)'}
+            value={
+              isEditMode
+                ? existing?.enrollmentNumber || 'Pending assignment'
+                : 'Generated securely: YY + DEPT + SEQ'
+            }
             editable={false}
-            style={{ opacity: 0.65 }}
+            style={{ opacity: 0.7 }}
           />
           <InputField
             ref={emailRef}
@@ -282,25 +341,29 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
             value={email}
             onChangeText={(v) => { setEmail(v); clearErr('email'); }}
             error={errors.email}
+            editable={!isEditMode}
             placeholder="e.g. student@university.edu"
             keyboardType="email-address"
             autoCapitalize="none"
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => phoneRef.current?.focus()}
+            style={isEditMode ? { opacity: 0.7 } : undefined}
           />
           <InputField
             ref={phoneRef}
             label="Mobile Number"
-            required
+            required={!isEditMode}
             value={phone}
             onChangeText={(v) => { setPhone(v); clearErr('phone'); }}
             error={errors.phone}
             placeholder="e.g. +91 98765 43210"
             keyboardType="phone-pad"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => passwordRef.current?.focus()}
+            returnKeyType={isEditMode ? 'done' : 'next'}
+            submitBehavior={isEditMode ? 'blurAndSubmit' : 'submit'}
+            onSubmitEditing={() => {
+              if (!isEditMode) passwordRef.current?.focus();
+            }}
           />
 
           <Text style={[styles.sectionTag, { color: colors.primary, marginTop: 8 }]}>
@@ -312,7 +375,7 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
             value={department}
             onSelect={(v) => { setDepartment(v); clearErr('department'); }}
             error={errors.department}
-            options={DEPARTMENTS}
+            options={departmentOptions}
           />
           <SelectPickerField
             label="Admission / Academic Year"
@@ -320,7 +383,7 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
             value={academicYear}
             onSelect={(v) => { setAcademicYear(v); clearErr('academicYear'); }}
             error={errors.academicYear}
-            options={ACADEMIC_YEARS}
+            options={academicYearOptions}
           />
           <SelectPickerField
             label="Semester"
@@ -334,7 +397,7 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
             label="Study Year (Auto-calculated)"
             value={`Year ${derivedYear}`}
             editable={false}
-            style={{ opacity: 0.65 }}
+            style={{ opacity: 0.7 }}
           />
           <SelectPickerField
             label="Account Status"
@@ -346,49 +409,53 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
             ]}
           />
 
-          <Text style={[styles.sectionTag, { color: colors.primary, marginTop: 8 }]}>
-            INITIAL LOGIN CREDENTIALS
-          </Text>
-          <InputField
-            ref={passwordRef}
-            label="Initial Password"
-            required
-            value={password}
-            onChangeText={(v) => { setPassword(v); clearErr('password'); }}
-            error={errors.password}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            placeholder="Minimum 6 characters"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => confirmRef.current?.focus()}
-            rightElement={
-              <TouchableOpacity onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-                {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
-              </TouchableOpacity>
-            }
-          />
-          <InputField
-            ref={confirmRef}
-            label="Confirm Password"
-            required
-            value={confirmPassword}
-            onChangeText={(v) => { setConfirmPassword(v); clearErr('confirmPassword'); }}
-            error={errors.confirmPassword}
-            secureTextEntry={!showConfirm}
-            autoCapitalize="none"
-            placeholder="Re-enter initial password"
-            returnKeyType="done"
-            submitBehavior="blurAndSubmit"
-            onSubmitEditing={() => {
-              void handleSubmit();
-            }}
-            rightElement={
-              <TouchableOpacity onPress={() => setShowConfirm((v) => !v)} hitSlop={8}>
-                {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
-              </TouchableOpacity>
-            }
-          />
+          {!isEditMode && (
+            <>
+              <Text style={[styles.sectionTag, { color: colors.primary, marginTop: 8 }]}>
+                INITIAL LOGIN CREDENTIALS
+              </Text>
+              <InputField
+                ref={passwordRef}
+                label="Initial Password"
+                required
+                value={password}
+                onChangeText={(v) => { setPassword(v); clearErr('password'); }}
+                error={errors.password}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                placeholder="Minimum 6 characters"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => confirmRef.current?.focus()}
+                rightElement={
+                  <TouchableOpacity onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
+                    {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+                  </TouchableOpacity>
+                }
+              />
+              <InputField
+                ref={confirmRef}
+                label="Confirm Password"
+                required
+                value={confirmPassword}
+                onChangeText={(v) => { setConfirmPassword(v); clearErr('confirmPassword'); }}
+                error={errors.confirmPassword}
+                secureTextEntry={!showConfirm}
+                autoCapitalize="none"
+                placeholder="Re-enter initial password"
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+                onSubmitEditing={() => {
+                  void handleSubmit();
+                }}
+                rightElement={
+                  <TouchableOpacity onPress={() => setShowConfirm((v) => !v)} hitSlop={8}>
+                    {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+                  </TouchableOpacity>
+                }
+              />
+            </>
+          )}
 
           <View style={styles.actions}>
             <Button
@@ -399,15 +466,31 @@ export const AddStudentScreen: React.FC<Props> = ({ navigation }) => {
               style={{ flex: 1 }}
             />
             <Button
-              title="Register Student"
+              title={isEditMode ? 'Save Changes' : 'Register Student'}
               onPress={handleSubmit}
               loading={submitting}
-              icon={<UserPlus size={16} color="#ffffff" />}
+              icon={isEditMode ? <Save size={16} color="#ffffff" /> : <UserPlus size={16} color="#ffffff" />}
               style={{ flex: 1.5 }}
             />
           </View>
         </Card>
       </ScreenContainer>
+
+      <StatusPopup
+        visible={savedPopup}
+        type="success"
+        title="Student Updated"
+        message={`All details for ${name.trim()} have been saved.`}
+        confirmLabel="Done"
+        onConfirm={() => {
+          setSavedPopup(false);
+          navigation.goBack();
+        }}
+        onClose={() => {
+          setSavedPopup(false);
+          navigation.goBack();
+        }}
+      />
     </ScreenContainer>
   );
 };

@@ -16,6 +16,17 @@ export const projectService = {
   },
 
   /**
+   * Fetch dynamic hierarchy options PLUS meta lists (departments, categories, projectTypes, semesters, academicYears, statuses)
+   */
+  getProjectOptionsWithMeta: async () => {
+    const res = await api.get('/projects/options');
+    return {
+      options: Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [],
+      meta: res?.meta || null,
+    };
+  },
+
+  /**
    * Fetch project dashboard metrics
    */
   getDashboardStats: async () => {

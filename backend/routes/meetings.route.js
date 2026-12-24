@@ -14,12 +14,12 @@ const roleMiddleware = require('../middleware/roleMiddleware');
 /**
  * @route   POST /api/v1/meetings
  * @desc    Create a new meeting
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin Only — faculty cannot add or assign meetings)
  */
 router.post(
   '/',
   authMiddleware,
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   meetingController.createMeeting
 );
 
@@ -47,12 +47,12 @@ router.post('/:id/join', authMiddleware, meetingController.joinMeeting);
 /**
  * @route   PUT /api/v1/meetings/:id
  * @desc    Update a meeting
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin Only — faculty cannot edit or modify meetings)
  */
 router.put(
   '/:id',
   authMiddleware,
-  roleMiddleware(['admin', 'faculty']),
+  roleMiddleware(['admin']),
   meetingController.updateMeeting
 );
 

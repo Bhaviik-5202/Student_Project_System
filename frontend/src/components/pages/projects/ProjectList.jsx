@@ -470,8 +470,8 @@ const ProjectList = () => {
                         }}
                       />
                     )}
-                    {/* Update Progress – Admin/Faculty only */}
-                    {!isStudent && (
+                    {/* Update Progress – Admin only */}
+                    {canManageProjects && (
                       <IconButton
                         icon={TrendingUp}
                         variant='blue'

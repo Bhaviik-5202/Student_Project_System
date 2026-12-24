@@ -86,10 +86,10 @@ const GuardedSystemSettings = withRoleGuard(SystemSettingsScreen, ROLE_COMBINATI
 const GuardedBackups = withRoleGuard(BackupsScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 
 const GuardedStudentsList = withRoleGuard(StudentsListScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
-const GuardedStaffList = withRoleGuard(StaffListScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
+const GuardedStaffList = withRoleGuard(StaffListScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedAddFaculty = withRoleGuard(AddFacultyScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedAddStudent = withRoleGuard(AddStudentScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
-const GuardedMeetingForm = withRoleGuard(MeetingFormScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
+const GuardedMeetingForm = withRoleGuard(MeetingFormScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 
 const MainTabs: React.FC = () => {
   return (

@@ -13,6 +13,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
@@ -184,16 +185,23 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const bannerMessage = errorMsg.form || sessionMessage;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View
+      ref={keyboard.containerRef}
+      onLayout={keyboard.onContainerLayout}
+      collapsable={false}
+      style={[styles.root, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         ref={scrollViewRef}
         style={[styles.flex, { backgroundColor: colors.background }]}
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingBottom:
-              Math.max(18, safe.bottom + 10) +
-              (keyboard.isKeyboardVisible ? keyboard.effectiveInset + 28 : 0),
+            paddingBottom: keyboard.isKeyboardVisible
+              ? keyboard.effectiveInset > 0
+                ? keyboard.effectiveInset + 16
+                : 14
+              : Math.max(18, safe.bottom + 10),
           },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -204,35 +212,42 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         bounces={false}
         overScrollMode="never"
       >
-          {/* Compact Top Brand Header (logo positioned higher) */}
+          {/* Modern Brand Hero Header */}
           <LinearGradient
             colors={
               isDark
-                ? ['#0f172a', '#172554', '#1e1b4b']
-                : ['#1d4ed8', '#2563eb', '#4f46e5']
+                ? ['#0b132b', '#172554', '#1e1b4b']
+                : ['#1d4ed8', '#2563eb', '#4338ca']
             }
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[styles.hero, { paddingTop: safe.top + 8 }]}
+            style={[styles.hero, { paddingTop: safe.top + 18 }]}
           >
+            <View pointerEvents="none" style={styles.heroGlowTop} />
+            <View pointerEvents="none" style={styles.heroGlowBottom} />
             <AnimatedScreenTransition delay={20} offsetY={8} style={styles.heroInner}>
               <AnimatedLogo
-                size="sm"
+                size="md"
                 variant="onDark"
                 animateEntrance
                 orbitDurationMs={3400}
               />
               <Text style={styles.appName}>{APP_CONFIG.NAME}</Text>
-              <Text style={styles.tagline}>{APP_CONFIG.FULL_NAME}</Text>
+              <View style={styles.taglinePill}>
+                <Text style={styles.tagline}>{APP_CONFIG.FULL_NAME}</Text>
+              </View>
             </AnimatedScreenTransition>
           </LinearGradient>
 
           {/* Elevated Native Form Card */}
-          <AnimatedScreenTransition delay={90} offsetY={12} style={styles.sheetWrap}>
+          <AnimatedScreenTransition delay={80} offsetY={12} style={styles.sheetWrap}>
             <View
               style={[
                 styles.sheet,
-                { backgroundColor: colors.card, borderColor: colors.border },
+                {
+                  backgroundColor: colors.card,
+                  borderColor: isDark ? 'rgba(148,163,184,0.18)' : 'rgba(226,232,240,0.95)',
+                },
               ]}
             >
               <View style={styles.headingWrap}>
@@ -251,6 +266,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
                     { backgroundColor: colors.errorSoft, borderColor: colors.error + '45' },
                   ]}
                 >
+                  <AlertCircle size={15} color={colors.error} strokeWidth={2.2} />
                   <Text style={[styles.alertText, { color: colors.error }]}>
                     {bannerMessage}
                   </Text>
@@ -390,71 +406,101 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
   hero: {
     paddingHorizontal: 20,
-    paddingBottom: 28,
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
+    paddingBottom: 42,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    overflow: 'hidden',
+  },
+  heroGlowTop: {
+    position: 'absolute',
+    top: -40,
+    right: -36,
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    backgroundColor: 'rgba(147,197,253,0.18)',
+  },
+  heroGlowBottom: {
+    position: 'absolute',
+    bottom: -36,
+    left: -30,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(129,140,248,0.2)',
   },
   heroInner: {
     alignItems: 'center',
   },
   appName: {
     color: '#ffffff',
-    fontSize: 19,
+    fontSize: 22,
     fontWeight: '900',
-    letterSpacing: -0.25,
-    marginTop: 2,
+    letterSpacing: -0.3,
+    marginTop: 8,
+  },
+  taglinePill: {
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.14)',
   },
   tagline: {
-    color: 'rgba(224,231,255,0.88)',
-    fontSize: 11.5,
-    fontWeight: '600',
-    marginTop: 1,
+    color: 'rgba(238,242,255,0.95)',
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.25,
     textAlign: 'center',
   },
   sheetWrap: {
-    paddingHorizontal: 16,
-    marginTop: -18,
+    paddingHorizontal: 18,
+    marginTop: -24,
   },
   sheet: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 15,
+    borderWidth: 1,
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 20,
     shadowColor: '#0f172a',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    shadowOpacity: 0.09,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 5,
   },
   headingWrap: {
-    marginBottom: 12,
+    marginBottom: 18,
   },
   heading: {
-    fontSize: 22,
+    fontSize: 23,
     fontWeight: '900',
-    letterSpacing: -0.35,
+    letterSpacing: -0.4,
   },
   subheading: {
     fontSize: 12.5,
-    marginTop: 2,
+    marginTop: 3,
   },
   alertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 9,
-    paddingHorizontal: 11,
-    marginBottom: 10,
+    paddingHorizontal: 12,
+    marginBottom: 12,
   },
   alertText: {
     fontSize: 12,
     fontWeight: '600',
-    textAlign: 'center',
+    flexShrink: 1,
   },
   forgotLink: {
     alignSelf: 'flex-end',
     marginTop: -2,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   linkText: {
     fontSize: 12.5,
@@ -464,7 +510,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginVertical: 12,
+    marginVertical: 14,
   },
   dividerLine: {
     flex: 1,
@@ -475,8 +521,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   createBtn: {
-    minHeight: 44,
-    borderRadius: 12,
+    minHeight: 46,
+    borderRadius: 14,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -491,11 +537,11 @@ const styles = StyleSheet.create({
   roleCaption: {
     fontSize: 11,
     textAlign: 'center',
-    marginTop: 10,
+    marginTop: 12,
   },
   privacyRow: {
     alignItems: 'center',
-    marginTop: 10,
-    paddingVertical: 6,
+    marginTop: 18,
+    paddingVertical: 8,
   },
 });

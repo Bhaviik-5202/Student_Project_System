@@ -671,10 +671,11 @@ exports.getPerformanceMetrics = async () => {
  */
 exports.getProgressAnalytics = async (filter = {}) => {
   try {
-    const projects = await projectRepository.findAll(filter, {
+    const result = await projectRepository.findAll(filter, {
       limit: 20,
       populate: 'createdBy',
     });
+    const projects = Array.isArray(result) ? result : result?.projects || [];
     const formatted = projects.map((p) => {
       let timelineStatus = 'On Track';
       if (p.endDate && new Date(p.endDate) < new Date() && p.progress < 100) {
@@ -708,10 +709,11 @@ exports.getProgressAnalytics = async (filter = {}) => {
  */
 exports._getProjectProgressData = async (filter) => {
   try {
-    const projects = await projectRepository.findAll(filter, {
+    const result = await projectRepository.findAll(filter, {
       limit: 5,
       sort: { updatedAt: -1 },
     });
+    const projects = Array.isArray(result) ? result : result?.projects || [];
     return projects.map((p) => ({
       id: p._id,
       name: p.title,
@@ -840,56 +842,69 @@ exports.getFacultyDashboardStats = async (userId) => {
     const user = await userRepository.findById(userId);
     if (!user) throw new Error('User not found');
 
-    const staff = await staffRepository.findAll({ email: user.email });
-    const staffId = staff.length > 0 ? staff[0]._id : null;
+    const normalizedEmail = user.email ? user.email.toLowerCase().trim() : '';
+    const staff = normalizedEmail
+      ? await staffRepository.findAll({ email: normalizedEmail })
+      : [];
+    const staffId = Array.isArray(staff) && staff.length > 0 ? staff[0]._id : null;
 
     // Create a list of possible IDs for the faculty
     const facultyIds = [userId];
     if (staffId) facultyIds.push(staffId);
 
-    const totalProjectsCount = await projectRepository.count();
-    const myProjectsCount = await projectRepository.count({
-      guide: { $in: facultyIds },
-    });
-
-    const myProjects = await projectRepository.findAll({
+    const assignedFilter = {
       $or: [{ guide: { $in: facultyIds } }, { coGuide: { $in: facultyIds } }],
-    });
-    const assignedProjectIds = myProjects.map((p) => p._id);
+    };
+
+    const totalProjectsCount = await projectRepository.count();
+    const myProjectsCount = await projectRepository.count(assignedFilter);
+
+    const myProjectsResult = await projectRepository.findAll(assignedFilter);
+    const myProjects = Array.isArray(myProjectsResult)
+      ? myProjectsResult
+      : myProjectsResult?.projects || [];
+    const assignedProjectIds = myProjects.map((p) => p._id).filter(Boolean);
 
     const studentIds = new Set();
     myProjects.forEach((p) => {
+      if (p.leader) studentIds.add(String(p.leader._id || p.leader.id || p.leader));
       if (Array.isArray(p.members)) {
-        p.members.forEach((m) => studentIds.add(m.toString()));
+        p.members.forEach((m) => {
+          if (m) studentIds.add(String(m._id || m.id || m));
+        });
       }
     });
     const assignedStudentsCount = studentIds.size;
 
     const pendingReviewsCount = await projectRepository.count({
-      guide: { $in: facultyIds },
-      status: 'planning',
+      ...assignedFilter,
+      status: { $in: ['planning', 'proposed', 'under_review', 'pending'] },
     });
 
     const todayMeetings = await getTodayMeetings({
       $or: [
         { organizer: { $in: facultyIds } },
         { participants: { $in: facultyIds } },
-        { project: { $in: assignedProjectIds } },
+        ...(assignedProjectIds.length > 0
+          ? [{ project: { $in: assignedProjectIds } }]
+          : []),
       ],
     });
 
     const upcomingDeadlines = [];
-    (myProjects || []).forEach((p) => {
+    const now = new Date();
+    myProjects.forEach((p) => {
       const targetDate =
+        p.expectedCompletionDate ||
         p.endDate ||
         (p.createdAt
           ? new Date(new Date(p.createdAt).getTime() + 90 * 24 * 60 * 60 * 1000)
           : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
-      if (p.status !== 'completed' && p.status !== 'cancelled') {
+      if (p.status !== 'completed' && p.status !== 'cancelled' && p.status !== 'rejected') {
         const dueDateObj = new Date(targetDate);
         const daysLeft = Math.max(
           0,
-          Math.ceil((dueDateObj - new Date()) / (1000 * 60 * 60 * 24))
+          Math.ceil((dueDateObj - now) / (1000 * 60 * 60 * 24))
         );
         upcomingDeadlines.push({
           id: p._id.toString(),
@@ -913,7 +928,7 @@ exports.getFacultyDashboardStats = async (userId) => {
             const dueDateObj = new Date(m.dueDate);
             const daysLeft = Math.max(
               0,
-              Math.ceil((dueDateObj - new Date()) / (1000 * 60 * 60 * 24))
+              Math.ceil((dueDateObj - now) / (1000 * 60 * 60 * 24))
             );
             upcomingDeadlines.push({
               id: (m._id || `${p._id}-${m.title}`).toString(),
@@ -935,14 +950,58 @@ exports.getFacultyDashboardStats = async (userId) => {
       }
     });
 
-    const recentProjects = await projectRepository.findAll(
-      { guide: { $in: facultyIds } },
+    try {
+      if (assignedProjectIds.length > 0) {
+        const Timeline = require('../models/timeline.model');
+        const timelines = await Timeline.find({
+          project: { $in: assignedProjectIds },
+        }).populate('project', 'title');
+        timelines.forEach((tl) => {
+          (tl.milestones || []).forEach((m) => {
+            if (!m.completed && m.dueDate) {
+              const dueDateObj = new Date(m.dueDate);
+              const daysLeft = Math.max(
+                0,
+                Math.ceil((dueDateObj - now) / (1000 * 60 * 60 * 24))
+              );
+              upcomingDeadlines.push({
+                id: `ms-${m._id || m.title}`,
+                title: `${tl.project?.title || 'Project'}: ${m.title}`,
+                projectTitle: tl.project?.title || 'Project',
+                date: m.dueDate,
+                due: dueDateObj.toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                }),
+                time: '11:59 PM',
+                daysLeft,
+                priority: daysLeft <= 3 ? 'high' : 'normal',
+                status: 'pending',
+              });
+            }
+          });
+        });
+      }
+    } catch {
+      // Keep dashboard resilient if timeline lookup fails
+    }
+
+    upcomingDeadlines.sort(
+      (a, b) => new Date(a.date || Date.now()) - new Date(b.date || Date.now())
+    );
+
+    const recentProjectsResult = await projectRepository.findAll(
+      assignedFilter,
       {
         sort: { updatedAt: -1 },
         limit: 5,
         populate: 'createdBy',
       }
     );
+    const recentProjects = Array.isArray(recentProjectsResult)
+      ? recentProjectsResult
+      : recentProjectsResult?.projects || [];
 
     return response(
       false,
@@ -952,7 +1011,7 @@ exports.getFacultyDashboardStats = async (userId) => {
         activeStudents: assignedStudentsCount,
         pendingReviews: pendingReviewsCount,
         upcomingDeadlines,
-        todayMeetings: todayMeetings.map((m) => ({
+        todayMeetings: (Array.isArray(todayMeetings) ? todayMeetings : []).map((m) => ({
           id: m._id,
           title: m.title,
           date: m.date,
@@ -978,9 +1037,7 @@ exports.getFacultyDashboardStats = async (userId) => {
           color: 'blue',
           description: `Project update for ${p.title}${p.createdBy ? ` by ${p.createdBy.name}` : ''}`,
         })),
-        projectProgress: await exports._getProjectProgressData({
-          guide: { $in: facultyIds },
-        }),
+        projectProgress: await exports._getProjectProgressData(assignedFilter),
       },
       'Faculty dashboard statistics fetched successfully'
     );
