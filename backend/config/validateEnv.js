@@ -8,7 +8,7 @@ if (!process.env.JWT_SECRET) {
     'dev-secret-key-student-project-management-system-2026';
 }
 
-// Provide defaults for Super Admin credentials
+// Provide defaults for Super Admin credentials (never hardcode real passwords in source control)
 process.env.SUPER_ADMIN_EMAIL =
   process.env.SUPER_ADMIN_EMAIL ||
   process.env.ADMIN_EMAIL ||
@@ -16,9 +16,15 @@ process.env.SUPER_ADMIN_EMAIL =
 process.env.SUPER_ADMIN_PASSWORD =
   process.env.SUPER_ADMIN_PASSWORD ||
   process.env.ADMIN_PASSWORD ||
-  'Bhaviik@5202StuProject01';
+  '';
 process.env.ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL;
 process.env.ADMIN_PASSWORD = process.env.SUPER_ADMIN_PASSWORD;
+
+if (process.env.NODE_ENV === 'production' && !process.env.SUPER_ADMIN_PASSWORD) {
+  throw new Error(
+    'FATAL: A SUPER_ADMIN_PASSWORD environment variable is required in production!'
+  );
+}
 
 // Provide defaults for others if missing (especially for tests/dev)
 process.env.PORT = process.env.PORT || '5000';

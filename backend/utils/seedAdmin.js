@@ -17,10 +17,15 @@ const seedAdmin = async () => {
     .toLowerCase()
     .trim();
   const adminPassword =
-    process.env.SUPER_ADMIN_PASSWORD ||
-    process.env.ADMIN_PASSWORD ||
-    'Bhaviik@5202StuProject01';
+    process.env.SUPER_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || '';
   const adminName = process.env.ADMIN_NAME || 'Bhaviik Parmar';
+
+  if (!adminPassword) {
+    logger.warn(
+      'Skipping Super Admin seeding: SUPER_ADMIN_PASSWORD is not configured in environment.'
+    );
+    return;
+  }
 
   try {
     let superAdmin = await User.findOne({ email: adminEmail }).select(

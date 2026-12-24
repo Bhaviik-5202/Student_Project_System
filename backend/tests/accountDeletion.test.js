@@ -30,7 +30,7 @@ describe('Account Deletion API', function () {
   const adminPassword =
     process.env.SUPER_ADMIN_PASSWORD ||
     process.env.ADMIN_PASSWORD ||
-    'Bhaviik@5202StuProject01';
+    'CiTestAdminPassword!2026';
 
   before(async function () {
     // Register & login student

@@ -3,6 +3,14 @@
  * Configures the global test environment, including database connection pooling and timeout management.
  */
 
+process.env.NODE_ENV = 'test';
+process.env.SUPER_ADMIN_EMAIL =
+  process.env.SUPER_ADMIN_EMAIL || process.env.ADMIN_EMAIL || 'ci-admin@example.com';
+process.env.SUPER_ADMIN_PASSWORD =
+  process.env.SUPER_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || 'CiTestAdminPassword!2026';
+process.env.ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL;
+process.env.ADMIN_PASSWORD = process.env.SUPER_ADMIN_PASSWORD;
+
 const connectDB = require('../config/db');
 const mongoose = require('mongoose');
 

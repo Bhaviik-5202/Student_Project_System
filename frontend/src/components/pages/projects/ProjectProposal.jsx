@@ -588,7 +588,6 @@ const ProjectProposal = () => {
           : 0,
         technologies: finalTech,
         guide: formData.guide || null,
-        progress: Number(formData.progress) || 0,
       };
 
       if (isEditing) {

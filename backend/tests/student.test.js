@@ -20,7 +20,7 @@ before(async function () {
   const adminPassword =
     process.env.SUPER_ADMIN_PASSWORD ||
     process.env.ADMIN_PASSWORD ||
-    'Bhaviik@5202StuProject01';
+    'CiTestAdminPassword!2026';
 
   const loginRes = await request(app).post('/api/v1/auth/login').send({
     email: adminEmail,

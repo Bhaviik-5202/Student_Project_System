@@ -2,29 +2,60 @@
 node_modules/
 frontend/node_modules/
 backend/node_modules/
+mobile/node_modules/
 
-# Environment configuration
+# Environment configuration & secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 frontend/.env
+frontend/.env.*
+!frontend/.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+.env.eas-simulator
 
-# Build outputs
+# Build outputs & caches
 frontend/dist/
 frontend/dist-ssr/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/expo-env.d.ts
+*.tsbuildinfo
+
+# Mobile native builds & signing credentials
+mobile/android/
+mobile/ios/
+*.aab
+*.apk
+*.ipa
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+.metro-health-check*
+
+# Runtime uploads (keep placeholder)
 backend/uploads/*
 !backend/uploads/.gitkeep
 
-# Logs & Temp files
+# Logs & temporary files
 *.log
 logs/
 backend/logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+tmp/
+.cache/
 
 # System & IDE files
 .DS_Store
@@ -35,3 +66,4 @@ Thumbs.db
 *.ntvs*
 *.njsproj
 *.sln
+*.sw?
