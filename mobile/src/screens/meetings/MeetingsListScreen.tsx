@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Calendar, Clock, MapPin, Plus, Users } from 'lucide-react-native';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
@@ -60,19 +60,25 @@ export const MeetingsListScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    loadMeetings(false);
-  }, [loadMeetings]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadMeetings(false);
+    }, [loadMeetings])
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return meetings.filter((m) => {
       if (statusFilter !== 'All' && m.status !== statusFilter) return false;
       if (!q) return true;
+      const projTitle =
+        m.project && typeof m.project === 'object' ? m.project.title || '' : '';
       return (
         m.title.toLowerCase().includes(q) ||
+        (m.description || '').toLowerCase().includes(q) ||
         (m.location || '').toLowerCase().includes(q) ||
-        (m.type || '').toLowerCase().includes(q)
+        (m.type || '').toLowerCase().includes(q) ||
+        projTitle.toLowerCase().includes(q)
       );
     });
   }, [meetings, search, statusFilter]);
@@ -81,7 +87,7 @@ export const MeetingsListScreen: React.FC = () => {
     <ScreenContainer scroll={false}>
       <AppHeader
         title="Meetings"
-        subtitle="Project Consultations & Reviews"
+        subtitle={`${filtered.length} session${filtered.length === 1 ? '' : 's'} • Consultations & Reviews`}
       />
 
       <View style={styles.filterHeader}>
@@ -220,7 +226,7 @@ const styles = StyleSheet.create({
   filterHeader: { paddingHorizontal: 14, paddingTop: 12 },
   chipRow: { gap: 8, paddingBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
-  listContent: { padding: 14, paddingTop: 4, paddingBottom: 88, gap: 11 },
+  listContent: { padding: 14, paddingTop: 4, paddingBottom: 162, gap: 11 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metaBar: {
     flexDirection: 'row',
@@ -233,7 +239,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 16,
-    bottom: 16,
+    bottom: 90,
     width: 54,
     height: 54,
     borderRadius: 18,

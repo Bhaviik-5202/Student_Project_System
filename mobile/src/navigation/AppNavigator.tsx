@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -13,7 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { ROLE_COMBINATIONS, hasRole } from '../config/roles';
 import { LoadingState } from '../components/UI';
-import { useSmartSafeInsets } from '../components/ScreenContainer';
+import { AnimatedTabBar } from '../components/AnimatedTabBar';
 
 // Auth Screens
 import { LoginScreen } from '../screens/auth/LoginScreen';
@@ -27,10 +26,12 @@ import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { ProjectsListScreen } from '../screens/projects/ProjectsListScreen';
 import { ProjectDetailsScreen } from '../screens/projects/ProjectDetailsScreen';
 import { ProjectFormScreen } from '../screens/projects/ProjectFormScreen';
+import { ProjectGroupsScreen } from '../screens/projects/ProjectGroupsScreen';
 import { GuideAllocationScreen } from '../screens/projects/GuideAllocationScreen';
 import { ProjectTypesScreen } from '../screens/projects/ProjectTypesScreen';
 import { TimelinesScreen } from '../screens/timeline/TimelinesScreen';
 import { MeetingsListScreen } from '../screens/meetings/MeetingsListScreen';
+import { MeetingsCalendarScreen } from '../screens/meetings/MeetingsCalendarScreen';
 import { MeetingDetailsScreen } from '../screens/meetings/MeetingDetailsScreen';
 import { MeetingFormScreen } from '../screens/meetings/MeetingFormScreen';
 import { ResourcesListScreen } from '../screens/resources/ResourcesListScreen';
@@ -41,12 +42,16 @@ import {
   StudentsListScreen,
   UserManagementScreen,
 } from '../screens/people/PeopleScreens';
+import { AddFacultyScreen } from '../screens/people/AddFacultyScreen';
+import { AddStudentScreen } from '../screens/people/AddStudentScreen';
 import {
   AnalyticsScreen,
   AuditLogsScreen,
   BackupsScreen,
   SystemSettingsScreen,
 } from '../screens/admin/AdminScreens';
+import { AdminControlPanelScreen } from '../screens/admin/AdminControlPanelScreen';
+import { BatchOperationsScreen } from '../screens/admin/BatchOperationsScreen';
 import {
   HelpAndLegalScreen,
   ProfileScreen,
@@ -72,59 +77,26 @@ function withRoleGuard<P extends object>(
 const GuardedProjectForm = withRoleGuard(ProjectFormScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedGuideAllocation = withRoleGuard(GuideAllocationScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedProjectTypes = withRoleGuard(ProjectTypesScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
+const GuardedAdminControlPanel = withRoleGuard(AdminControlPanelScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
+const GuardedBatchOperations = withRoleGuard(BatchOperationsScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedUserManagement = withRoleGuard(UserManagementScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
-const GuardedAnalytics = withRoleGuard(AnalyticsScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
+const GuardedAnalytics = withRoleGuard(AnalyticsScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
 const GuardedAuditLogs = withRoleGuard(AuditLogsScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedSystemSettings = withRoleGuard(SystemSettingsScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedBackups = withRoleGuard(BackupsScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 
 const GuardedStudentsList = withRoleGuard(StudentsListScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
 const GuardedStaffList = withRoleGuard(StaffListScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
+const GuardedAddFaculty = withRoleGuard(AddFacultyScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
+const GuardedAddStudent = withRoleGuard(AddStudentScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedMeetingForm = withRoleGuard(MeetingFormScreen, ROLE_COMBINATIONS.ADMIN_FACULTY);
 
-interface PillIconProps {
-  focused: boolean;
-  color: string;
-  activeBg: string;
-  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-}
-
-const TabPillIcon: React.FC<PillIconProps> = ({ focused, color, activeBg, Icon }) => (
-  <View style={[styles.pillWrap, focused && { backgroundColor: activeBg }]}>
-    <Icon size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
-  </View>
-);
-
 const MainTabs: React.FC = () => {
-  const { colors } = useTheme();
-  const safe = useSmartSafeInsets();
-  const bottomInset = Math.max(8, safe.bottom);
-
   return (
     <Tab.Navigator
+      tabBar={(props) => <AnimatedTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarHideOnKeyboard: true,
-        tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopColor: colors.tabBarBorder,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: 58 + bottomInset,
-          paddingBottom: bottomInset,
-          paddingTop: 6,
-          elevation: 8,
-        },
-        tabBarItemStyle: {
-          paddingVertical: 2,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10.5,
-          fontWeight: '700',
-          marginTop: 2,
-          letterSpacing: 0.1,
-        },
       }}
     >
       <Tab.Screen
@@ -133,12 +105,7 @@ const MainTabs: React.FC = () => {
         options={{
           title: 'Home',
           tabBarIcon: ({ focused, color }) => (
-            <TabPillIcon
-              focused={focused}
-              color={color}
-              activeBg={colors.primarySoft}
-              Icon={Home}
-            />
+            <Home size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
           ),
         }}
       />
@@ -148,12 +115,7 @@ const MainTabs: React.FC = () => {
         options={{
           title: 'Projects',
           tabBarIcon: ({ focused, color }) => (
-            <TabPillIcon
-              focused={focused}
-              color={color}
-              activeBg={colors.primarySoft}
-              Icon={FolderKanban}
-            />
+            <FolderKanban size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
           ),
         }}
       />
@@ -163,12 +125,7 @@ const MainTabs: React.FC = () => {
         options={{
           title: 'Meetings',
           tabBarIcon: ({ focused, color }) => (
-            <TabPillIcon
-              focused={focused}
-              color={color}
-              activeBg={colors.primarySoft}
-              Icon={CalendarDays}
-            />
+            <CalendarDays size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
           ),
         }}
       />
@@ -178,12 +135,7 @@ const MainTabs: React.FC = () => {
         options={{
           title: 'Resources',
           tabBarIcon: ({ focused, color }) => (
-            <TabPillIcon
-              focused={focused}
-              color={color}
-              activeBg={colors.primarySoft}
-              Icon={BookOpen}
-            />
+            <BookOpen size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
           ),
         }}
       />
@@ -193,12 +145,7 @@ const MainTabs: React.FC = () => {
         options={{
           title: 'Menus',
           tabBarIcon: ({ focused, color }) => (
-            <TabPillIcon
-              focused={focused}
-              color={color}
-              activeBg={colors.primarySoft}
-              Icon={Grid2x2}
-            />
+            <Grid2x2 size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
           ),
         }}
       />
@@ -258,33 +205,29 @@ export const AppNavigator: React.FC = () => {
           <Stack.Screen name="AllMenus" component={AllMenusScreen} />
           <Stack.Screen name="ProjectDetails" component={ProjectDetailsScreen} />
           <Stack.Screen name="ProjectForm" component={GuardedProjectForm} />
+          <Stack.Screen name="ProjectGroups" component={ProjectGroupsScreen} />
           <Stack.Screen name="GuideAllocation" component={GuardedGuideAllocation} />
           <Stack.Screen name="ProjectTypes" component={GuardedProjectTypes} />
           <Stack.Screen name="Timelines" component={TimelinesScreen} />
           <Stack.Screen name="MeetingDetails" component={MeetingDetailsScreen} />
+          <Stack.Screen name="MeetingsCalendar" component={MeetingsCalendarScreen} />
           <Stack.Screen name="MeetingForm" component={GuardedMeetingForm} />
           <Stack.Screen name="ResourceDetails" component={ResourceDetailsScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="StudentsList" component={GuardedStudentsList} />
+          <Stack.Screen name="AddStudent" component={GuardedAddStudent} />
           <Stack.Screen name="StaffList" component={GuardedStaffList} />
+          <Stack.Screen name="AddFaculty" component={GuardedAddFaculty} />
+          <Stack.Screen name="AdminControlPanel" component={GuardedAdminControlPanel} />
           <Stack.Screen name="UserManagement" component={GuardedUserManagement} />
           <Stack.Screen name="Analytics" component={GuardedAnalytics} />
           <Stack.Screen name="AuditLogs" component={GuardedAuditLogs} />
           <Stack.Screen name="SystemSettings" component={GuardedSystemSettings} />
           <Stack.Screen name="Backups" component={GuardedBackups} />
+          <Stack.Screen name="BatchOperations" component={GuardedBatchOperations} />
           <Stack.Screen name="HelpCenter" component={HelpAndLegalScreen} />
         </>
       )}
     </Stack.Navigator>
   );
 };
-
-const styles = StyleSheet.create({
-  pillWrap: {
-    width: 54,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

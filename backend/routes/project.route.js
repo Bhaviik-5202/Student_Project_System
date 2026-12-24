@@ -8,6 +8,7 @@ const projectController = require('../controllers/project.controller');
 const projectTypeController = require('../controllers/projectType.controller');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
+const upload = require('../utils/upload');
 
 // Apply authentication to all project routes
 router.use(authMiddleware);
@@ -40,11 +41,15 @@ router.delete('/types/:id', roleMiddleware(['admin']), (req, res, next) =>
 router.get('/stats', (req, res, next) =>
   projectController.getDashboardStats(req, res, next)
 );
-router.get('/students/active', (req, res, next) =>
-  projectController.getActiveStudents(req, res, next)
+router.get(
+  '/students/active',
+  roleMiddleware(['admin', 'faculty']),
+  (req, res, next) => projectController.getActiveStudents(req, res, next)
 );
-router.get('/faculty/active', (req, res, next) =>
-  projectController.getActiveFaculty(req, res, next)
+router.get(
+  '/faculty/active',
+  roleMiddleware(['admin', 'faculty']),
+  (req, res, next) => projectController.getActiveFaculty(req, res, next)
 );
 router.get('/groups', (req, res, next) =>
   projectController.getProjectGroups(req, res, next)
@@ -103,10 +108,13 @@ router.patch(
 );
 
 /**
- * Files & Resources
+ * Files & Resources (Admin & Faculty only — students cannot upload files or links)
  */
-router.post('/:id/files', (req, res, next) =>
-  projectController.addProjectFile(req, res, next)
+router.post(
+  '/:id/files',
+  roleMiddleware(['admin', 'faculty']),
+  upload.single('file'),
+  (req, res, next) => projectController.addProjectFile(req, res, next)
 );
 router.delete(
   '/:id/files/:fileId',
@@ -115,11 +123,11 @@ router.delete(
 );
 
 /**
- * Faculty Evaluation & Reviews
+ * Evaluation & Reviews (Admin, Faculty, and assigned Students)
  */
 router.post(
   '/:id/reviews',
-  roleMiddleware(['faculty', 'admin']),
+  roleMiddleware(['admin', 'faculty', 'student']),
   (req, res, next) => projectController.addProjectReview(req, res, next)
 );
 

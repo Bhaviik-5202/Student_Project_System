@@ -2,7 +2,9 @@
  * Project Controller
  * HTTP Request Handler delegating to ProjectService using standardized response helpers.
  */
+const fs = require('fs');
 const projectService = require('../services/project.service');
+const { validateUploadedFiles } = require('../utils/systemSettings');
 const sendResponse = require('../utils/response');
 
 class ProjectController {
@@ -198,13 +200,36 @@ class ProjectController {
   }
 
   /**
-   * Add project file
+   * Add project file (multipart upload OR external link JSON)
    */
   async addProjectFile(req, res, next) {
     try {
+      const payload = { ...req.body };
+
+      if (req.file) {
+        const limitErr = await validateUploadedFiles(req);
+        if (limitErr) {
+          try { if (req.file.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path); } catch {}
+          return sendResponse(res, { success: false, message: limitErr, data: null }, 400);
+        }
+        const ext = (req.file.originalname || '').split('.').pop()?.toUpperCase() || '';
+        const bytes = Number(req.file.size) || 0;
+        const sizeLabel =
+          bytes >= 1024 * 1024
+            ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+            : bytes >= 1024
+              ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+              : `${bytes} B`;
+
+        payload.name = (req.body?.name || '').trim() || req.file.originalname;
+        payload.url = `/uploads/${req.file.filename}`;
+        payload.fileType = (req.body?.fileType || '').trim() || ext || 'Document';
+        payload.size = sizeLabel;
+      }
+
       const updated = await projectService.addProjectFile(
         req.params.id,
-        req.body,
+        payload,
         req.user
       );
       return sendResponse(res, {

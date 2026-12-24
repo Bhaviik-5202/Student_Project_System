@@ -303,7 +303,7 @@ const StudentsList = memo(() => {
             {isAdmin && (
               <button
                 type='button'
-                onClick={() => navigate('/user-management/new')}
+                onClick={() => navigate('/students/new')}
                 className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400'
               >
                 <Plus className='h-4 w-4' />

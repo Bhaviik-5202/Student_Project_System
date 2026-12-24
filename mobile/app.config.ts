@@ -57,6 +57,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: 'com.bhavik.sps',
       versionCode: 1,
+      softwareKeyboardLayoutMode: 'resize',
       icon: './assets/app-icon-512.png',
       adaptiveIcon: {
         foregroundImage: './assets/android-icon-foreground.png',

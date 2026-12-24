@@ -17,6 +17,12 @@ export const peopleService = {
     return extractList<StudentRecord>(res, 'students');
   },
 
+  async createStudent(
+    payload: Partial<StudentRecord> & { password?: string; admissionYear?: string }
+  ): Promise<ApiResponse<StudentRecord>> {
+    return apiPost('/students', payload);
+  },
+
   async updateStudent(id: string, payload: Partial<StudentRecord>): Promise<ApiResponse<StudentRecord>> {
     return apiPut(`/students/${id}`, payload);
   },
@@ -31,7 +37,9 @@ export const peopleService = {
     return extractList<StaffRecord>(res, 'staff');
   },
 
-  async createStaff(payload: Partial<StaffRecord>): Promise<ApiResponse<StaffRecord>> {
+  async createStaff(
+    payload: Partial<StaffRecord> & { password?: string }
+  ): Promise<ApiResponse<StaffRecord>> {
     return apiPost('/staff', payload);
   },
 

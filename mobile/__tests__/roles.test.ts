@@ -27,8 +27,8 @@ describe('Role-Based Access Control (RBAC)', () => {
     expect(hasRole('student', ROLE_COMBINATIONS.ADMIN_ONLY)).toBe(false);
     expect(hasRole('student', ROLE_COMBINATIONS.ADMIN_FACULTY)).toBe(false);
     expect(hasRole('student', ROLE_COMBINATIONS.ALL)).toBe(true);
-    expect(hasPermission('student', 'attach_project_file')).toBe(true);
-    expect(hasPermission('student', 'review_project')).toBe(false);
+    expect(hasPermission('student', 'attach_project_file')).toBe(false);
+    expect(hasPermission('student', 'review_project')).toBe(true);
     expect(hasPermission('student', 'schedule_meeting')).toBe(false);
     expect(hasPermission('student', 'delete_project')).toBe(false);
     expect(hasPermission('student', 'view_students')).toBe(false);

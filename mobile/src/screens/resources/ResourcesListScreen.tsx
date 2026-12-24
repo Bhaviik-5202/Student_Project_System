@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import {
   BookOpen,
@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -48,6 +49,7 @@ export const ResourcesListScreen: React.FC = () => {
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
 
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,6 +88,13 @@ export const ResourcesListScreen: React.FC = () => {
   useEffect(() => {
     loadResources(false);
   }, [loadResources]);
+
+  useEffect(() => {
+    if (canUpload && route.params?.openUpload) {
+      setUploadOpen(true);
+      navigation.setParams({ openUpload: undefined });
+    }
+  }, [canUpload, navigation, route.params?.openUpload]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -294,19 +303,7 @@ export const ResourcesListScreen: React.FC = () => {
 
       {/* Admin Upload Modal */}
       <Modal visible={uploadOpen} transparent animationType="slide" onRequestClose={() => setUploadOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setUploadOpen(false)}>
-          <Pressable
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.card,
-                paddingBottom: Math.max(24, safe.bottom + 14),
-              },
-            ]}
-            onPress={() => {}}
-          >
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <KeyboardModalSheet onClose={() => setUploadOpen(false)}>
               <View style={styles.rowBetween}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
                   Upload Resource
@@ -349,9 +346,7 @@ export const ResourcesListScreen: React.FC = () => {
                 autoCapitalize="none"
               />
               <Button title="Publish Resource" onPress={handleUpload} loading={uploading} />
-            </ScrollView>
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );
@@ -361,14 +356,14 @@ const styles = StyleSheet.create({
   filterHeader: { paddingHorizontal: 14, paddingTop: 12 },
   chipRow: { gap: 8, paddingBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
-  listContent: { padding: 14, paddingTop: 4, paddingBottom: 88, gap: 11 },
+  listContent: { padding: 14, paddingTop: 4, paddingBottom: 162, gap: 11 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   fab: {
     position: 'absolute',
     right: 16,
-    bottom: 16,
+    bottom: 90,
     width: 54,
     height: 54,
     borderRadius: 18,

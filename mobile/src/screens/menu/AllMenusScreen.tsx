@@ -7,21 +7,38 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  CalendarClock,
   CalendarDays,
+  CalendarPlus,
+  Compass,
   Database,
+  Download,
+  FileBarChart,
+  FileCheck,
   Flag,
   FolderKanban,
+  GanttChart,
   GraduationCap,
   HelpCircle,
+  Info,
   Layers,
   LayoutGrid,
+  LineChart,
+  Lock,
   LogOut,
+  Mail,
+  MessageSquare,
+  PieChart,
   PlusCircle,
   Search,
   SearchX,
+  Send,
+  Server,
   Settings,
   Shield,
+  UploadCloud,
   User as UserIcon,
+  UserCog,
   Users,
   X,
 } from 'lucide-react-native';
@@ -33,8 +50,10 @@ import { ROLE_COMBINATIONS, ROLE_LABELS, hasRole } from '../../config/roles';
 import { UserRole } from '../../types';
 
 interface MenuEntry {
+  id: string;
   label: string;
   route: string;
+  params?: Record<string, unknown>;
   icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
   color: string;
   darkColor: string;
@@ -54,6 +73,7 @@ const MENU_SECTIONS: MenuSection[] = [
     title: 'WORKSPACE',
     items: [
       {
+        id: 'dashboard',
         label: 'Dashboard',
         route: 'HomeTab',
         icon: LayoutGrid,
@@ -63,6 +83,7 @@ const MENU_SECTIONS: MenuSection[] = [
         keywords: 'home overview summary',
       },
       {
+        id: 'alerts',
         label: 'Alerts',
         route: 'Notifications',
         icon: Bell,
@@ -72,6 +93,7 @@ const MENU_SECTIONS: MenuSection[] = [
         keywords: 'notifications inbox',
       },
       {
+        id: 'my-profile',
         label: 'My Profile',
         route: 'ProfileTab',
         icon: UserIcon,
@@ -80,6 +102,16 @@ const MENU_SECTIONS: MenuSection[] = [
         roles: ROLE_COMBINATIONS.ALL,
         keywords: 'account settings theme password',
       },
+      {
+        id: 'admin-panel',
+        label: 'Admin Control Panel',
+        route: 'AdminControlPanel',
+        icon: Shield,
+        color: '#4f46e5',
+        darkColor: '#818cf8',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'admin console governance deletion requests',
+      },
     ],
   },
   {
@@ -87,6 +119,7 @@ const MENU_SECTIONS: MenuSection[] = [
     title: 'PROJECTS & TEAMS',
     items: [
       {
+        id: 'all-projects',
         label: 'All Projects',
         route: 'ProjectsTab',
         icon: FolderKanban,
@@ -96,90 +129,154 @@ const MENU_SECTIONS: MenuSection[] = [
         keywords: 'catalog proposals list',
       },
       {
+        id: 'new-project',
         label: 'New Project',
         route: 'ProjectForm',
         icon: PlusCircle,
         color: '#059669',
         darkColor: '#34d399',
         roles: ROLE_COMBINATIONS.ADMIN_ONLY,
-        keywords: 'create add proposal',
+        keywords: 'create add proposal submit',
       },
       {
+        id: 'groups',
+        label: 'Groups',
+        route: 'ProjectGroups',
+        icon: Users,
+        color: '#7c3aed',
+        darkColor: '#a78bfa',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'teams project groups collaboration',
+      },
+      {
+        id: 'guide-assign',
         label: 'Guide Assign',
         route: 'GuideAllocation',
         icon: Award,
-        color: '#7c3aed',
-        darkColor: '#a78bfa',
+        color: '#d97706',
+        darkColor: '#fbbf24',
         roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'mentor faculty allocate',
       },
       {
+        id: 'project-types',
         label: 'Project Types',
         route: 'ProjectTypes',
         icon: Layers,
-        color: '#d97706',
-        darkColor: '#fbbf24',
+        color: '#0891b2',
+        darkColor: '#22d3ee',
         roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'categories domains',
       },
+    ],
+  },
+  {
+    id: 'timeline',
+    title: 'TIMELINE & PROGRESS',
+    items: [
       {
-        label: 'Timelines',
+        id: 'timeline',
+        label: 'Timeline',
         route: 'Timelines',
-        icon: Flag,
+        params: { mode: 'timeline' },
+        icon: GanttChart,
         color: '#4f46e5',
         darkColor: '#818cf8',
         roles: ROLE_COMBINATIONS.ALL,
-        keywords: 'milestones roadmap sprint',
+        keywords: 'schedule roadmap progress',
+      },
+      {
+        id: 'milestone',
+        label: 'Milestone',
+        route: 'Timelines',
+        params: { mode: 'milestone' },
+        icon: Flag,
+        color: '#d97706',
+        darkColor: '#fbbf24',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'milestones checkpoints deliverables',
       },
     ],
   },
   {
-    id: 'schedule',
-    title: 'MEETINGS & RESOURCES',
+    id: 'meetings',
+    title: 'MEETING & SCHEDULE',
     items: [
       {
+        id: 'meetings',
         label: 'Meetings',
         route: 'MeetingsTab',
         icon: CalendarDays,
-        color: '#4f46e5',
-        darkColor: '#818cf8',
+        color: '#e11d48',
+        darkColor: '#fb7185',
         roles: ROLE_COMBINATIONS.ALL,
-        keywords: 'schedule calendar',
+        keywords: 'schedule sessions list',
       },
       {
-        label: 'New Meeting',
+        id: 'calendar',
+        label: 'Calendar',
+        route: 'MeetingsCalendar',
+        icon: CalendarClock,
+        color: '#2563eb',
+        darkColor: '#60a5fa',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'month dates agenda',
+      },
+      {
+        id: 'new-schedule',
+        label: 'New Schedule',
         route: 'MeetingForm',
-        icon: PlusCircle,
-        color: '#0891b2',
-        darkColor: '#22d3ee',
-        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
-        keywords: 'schedule create meeting',
-      },
-      {
-        label: 'Resources',
-        route: 'ResourcesTab',
-        icon: BookOpen,
+        icon: CalendarPlus,
         color: '#059669',
         darkColor: '#34d399',
-        roles: ROLE_COMBINATIONS.ALL,
-        keywords: 'documents templates library',
+        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
+        keywords: 'create meeting book schedule',
       },
     ],
   },
   {
-    id: 'directory',
-    title: 'PEOPLE & ADMINISTRATION',
+    id: 'resources',
+    title: 'RESOURCES & LIBRARY',
     items: [
       {
-        label: 'Students',
+        id: 'library',
+        label: 'Library',
+        route: 'ResourcesTab',
+        icon: BookOpen,
+        color: '#0d9488',
+        darkColor: '#2dd4bf',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'documents templates resources',
+      },
+      {
+        id: 'upload-file',
+        label: 'Upload File',
+        route: 'ResourcesTab',
+        params: { openUpload: true },
+        icon: UploadCloud,
+        color: '#059669',
+        darkColor: '#34d399',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'add resource document upload',
+      },
+    ],
+  },
+  {
+    id: 'people',
+    title: 'PEOPLE & ACCESS',
+    items: [
+      {
+        id: 'student-list',
+        label: 'Student List',
         route: 'StudentsList',
         icon: GraduationCap,
         color: '#059669',
         darkColor: '#34d399',
         roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
-        keywords: 'directory learners',
+        keywords: 'directory learners enrollment',
       },
       {
+        id: 'staff-list',
         label: 'Staff List',
         route: 'StaffList',
         icon: Users,
@@ -189,24 +286,84 @@ const MENU_SECTIONS: MenuSection[] = [
         keywords: 'faculty guides teachers',
       },
       {
+        id: 'users',
         label: 'Users',
         route: 'UserManagement',
-        icon: Shield,
+        icon: UserCog,
         color: '#4f46e5',
         darkColor: '#818cf8',
         roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'accounts permissions roles',
       },
+    ],
+  },
+  {
+    id: 'analytics',
+    title: 'ANALYTICS & REPORTS',
+    items: [
       {
+        id: 'analytics',
         label: 'Analytics',
         route: 'Analytics',
+        params: { initialTab: 'overview' },
         icon: BarChart3,
         color: '#2563eb',
         darkColor: '#60a5fa',
         roles: ROLE_COMBINATIONS.ADMIN_ONLY,
-        keywords: 'reports stats grades',
+        keywords: 'metrics insights overview grades',
       },
       {
+        id: 'usage-analytics',
+        label: 'Usage Statistics & User Analytics',
+        route: 'Analytics',
+        params: { initialTab: 'usage' },
+        icon: PieChart,
+        color: '#0891b2',
+        darkColor: '#22d3ee',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'usage stats user analytics daily logins',
+      },
+      {
+        id: 'visualizations',
+        label: 'Data Visualizations',
+        route: 'Analytics',
+        params: { initialTab: 'visualizations' },
+        icon: LineChart,
+        color: '#7c3aed',
+        darkColor: '#a78bfa',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'charts graphs visual breakdown',
+      },
+      {
+        id: 'reports',
+        label: 'Reports',
+        route: 'Analytics',
+        params: { initialTab: 'reports' },
+        icon: FileBarChart,
+        color: '#0d9488',
+        darkColor: '#2dd4bf',
+        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
+        keywords: 'summary share report',
+      },
+      {
+        id: 'export-data',
+        label: 'Export Data',
+        route: 'Analytics',
+        params: { initialTab: 'export' },
+        icon: Download,
+        color: '#475569',
+        darkColor: '#94a3b8',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'csv export download share',
+      },
+    ],
+  },
+  {
+    id: 'system-admin',
+    title: 'SYSTEM ADMINISTRATION',
+    items: [
+      {
+        id: 'audit-logs',
         label: 'Audit Logs',
         route: 'AuditLogs',
         icon: Activity,
@@ -216,6 +373,27 @@ const MENU_SECTIONS: MenuSection[] = [
         keywords: 'security activity history',
       },
       {
+        id: 'backups',
+        label: 'Backups',
+        route: 'Backups',
+        icon: Database,
+        color: '#0d9488',
+        darkColor: '#2dd4bf',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'recovery restore database snapshot',
+      },
+      {
+        id: 'batch-operations',
+        label: 'Batch Operations',
+        route: 'BatchOperations',
+        icon: Send,
+        color: '#4f46e5',
+        darkColor: '#818cf8',
+        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        keywords: 'bulk email notification export',
+      },
+      {
+        id: 'sys-settings',
         label: 'Sys Settings',
         route: 'SystemSettings',
         icon: Settings,
@@ -224,15 +402,6 @@ const MENU_SECTIONS: MenuSection[] = [
         roles: ROLE_COMBINATIONS.ADMIN_ONLY,
         keywords: 'configuration platform',
       },
-      {
-        label: 'Backups',
-        route: 'Backups',
-        icon: Database,
-        color: '#0d9488',
-        darkColor: '#2dd4bf',
-        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
-        keywords: 'recovery restore database',
-      },
     ],
   },
   {
@@ -240,23 +409,113 @@ const MENU_SECTIONS: MenuSection[] = [
     title: 'HELP & SUPPORT',
     items: [
       {
+        id: 'help-center',
         label: 'Help Center',
         route: 'HelpCenter',
+        params: { section: 'help' },
         icon: HelpCircle,
+        color: '#059669',
+        darkColor: '#34d399',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'support assistance',
+      },
+      {
+        id: 'faqs',
+        label: 'FAQs',
+        route: 'HelpCenter',
+        params: { section: 'faqs' },
+        icon: HelpCircle,
+        color: '#2563eb',
+        darkColor: '#60a5fa',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'questions answers faq',
+      },
+      {
+        id: 'user-guide',
+        label: 'User Guide',
+        route: 'HelpCenter',
+        params: { section: 'guide' },
+        icon: Compass,
+        color: '#0d9488',
+        darkColor: '#2dd4bf',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'manual walkthrough tutorial',
+      },
+      {
+        id: 'feedback',
+        label: 'Feedback',
+        route: 'HelpCenter',
+        params: { section: 'feedback' },
+        icon: MessageSquare,
+        color: '#d97706',
+        darkColor: '#fbbf24',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'rating suggestion bug',
+      },
+      {
+        id: 'system-status',
+        label: 'System Status',
+        route: 'HelpCenter',
+        params: { section: 'status' },
+        icon: Server,
+        color: '#0891b2',
+        darkColor: '#22d3ee',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'health uptime api latency',
+      },
+      {
+        id: 'contact-us',
+        label: 'Contact Us',
+        route: 'HelpCenter',
+        params: { section: 'contact' },
+        icon: Mail,
+        color: '#e11d48',
+        darkColor: '#fb7185',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'email inquiry support',
+      },
+      {
+        id: 'about-us',
+        label: 'About Us',
+        route: 'HelpCenter',
+        params: { section: 'about' },
+        icon: Info,
+        color: '#475569',
+        darkColor: '#94a3b8',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'info platform version',
+      },
+      {
+        id: 'privacy-policy',
+        label: 'Privacy Policy',
+        route: 'HelpCenter',
+        params: { section: 'privacy' },
+        icon: Lock,
         color: '#4f46e5',
         darkColor: '#818cf8',
         roles: ROLE_COMBINATIONS.ALL,
-        keywords: 'faq privacy terms support',
+        keywords: 'data deletion security privacy',
+      },
+      {
+        id: 'terms',
+        label: 'Terms & Conditions',
+        route: 'HelpCenter',
+        params: { section: 'terms' },
+        icon: FileCheck,
+        color: '#475569',
+        darkColor: '#94a3b8',
+        roles: ROLE_COMBINATIONS.ALL,
+        keywords: 'legal conditions rules',
       },
     ],
   },
 ];
 
-const TAB_ROUTES = new Set(['HomeTab', 'ProjectsTab', 'MeetingsTab', 'ResourcesTab', 'ProfileTab']);
+const TAB_ROUTES = new Set(['HomeTab', 'ProjectsTab', 'MeetingsTab', 'ResourcesTab']);
 
 /**
  * AllMenusScreen
- * Clean, minimal square-grid mobile menu inspired by the web AllMenusModal.
+ * Clean, minimal square-grid mobile menu organized in exact canonical order.
  * Flat square tiles, bare lightweight icons (zero circular backgrounds or heavy
  * shadows), single search box, Light & Dark theme support, and Exit Confirmation.
  */
@@ -293,11 +552,14 @@ export const AllMenusScreen: React.FC = () => {
     [user?.role]
   );
 
-  const handleOpen = (targetRoute: string) => {
-    if (TAB_ROUTES.has(targetRoute)) {
-      navigation.navigate('MainTabs', { screen: targetRoute });
+  const handleOpen = (item: MenuEntry) => {
+    if (TAB_ROUTES.has(item.route)) {
+      navigation.navigate('MainTabs', {
+        screen: item.route,
+        ...(item.params ? { params: item.params } : {}),
+      });
     } else {
-      navigation.navigate(targetRoute);
+      navigation.navigate(item.route, item.params);
     }
   };
 
@@ -347,7 +609,7 @@ export const AllMenusScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: isStackScreen ? Math.max(24, safe.bottom + 14) : 24 },
+          { paddingBottom: isStackScreen ? Math.max(24, safe.bottom + 14) : Math.max(108, safe.bottom + 94) },
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -392,8 +654,8 @@ export const AllMenusScreen: React.FC = () => {
                   const Icon = item.icon;
                   return (
                     <TouchableOpacity
-                      key={`${section.id}-${item.route}`}
-                      onPress={() => handleOpen(item.route)}
+                      key={`${section.id}-${item.id}`}
+                      onPress={() => handleOpen(item)}
                       activeOpacity={0.72}
                       style={[
                         styles.tile,
@@ -410,7 +672,7 @@ export const AllMenusScreen: React.FC = () => {
                       />
                       <Text
                         style={[styles.tileLabel, { color: colors.text }]}
-                        numberOfLines={2}
+                        numberOfLines={3}
                       >
                         {item.label}
                       </Text>
@@ -498,20 +760,20 @@ const styles = StyleSheet.create({
     width: '31.2%',
     flexGrow: 1,
     aspectRatio: 1,
-    minHeight: 92,
+    minHeight: 98,
     maxWidth: '32%',
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 9,
+    padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 7,
   },
   tileLabel: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 14,
   },
   emptyCard: {
     borderWidth: StyleSheet.hairlineWidth,

@@ -200,6 +200,12 @@ const Profile = memo(() => {
 
     const data = new FormData();
     Object.keys(formData).forEach((key) => {
+      if (
+        user?.role === 'student' &&
+        ['department', 'semester', 'academicYear', 'year'].includes(key)
+      ) {
+        return;
+      }
       if (key === 'avatar') {
         if (formData.avatar === null) {
           data.append('avatar', '');
@@ -545,8 +551,8 @@ const Profile = memo(() => {
                     placeholder='Department'
                     value={formData.department}
                     onChange={handleChange}
-                    disabled={!isEditing || isLoading}
-                    className={`${inputBase} ${isEditing ? inputEnabled : inputDisabled}`}
+                    disabled={!isEditing || isLoading || user.role === 'student'}
+                    className={`${inputBase} ${isEditing && user.role !== 'student' ? inputEnabled : inputDisabled}`}
                   />
                 </div>
 
@@ -579,9 +585,9 @@ const Profile = memo(() => {
                         type='text'
                         name='semester'
                         value={formData.semester}
-                        onChange={handleChange}
-                        disabled={!isEditing || isLoading}
-                        className={`${inputBase} ${isEditing ? inputEnabled : inputDisabled}`}
+                        readOnly
+                        disabled
+                        className={`${inputBase} ${inputDisabled}`}
                       />
                     </div>
                     <div>
@@ -596,9 +602,9 @@ const Profile = memo(() => {
                         type='text'
                         name='academicYear'
                         value={formData.academicYear}
-                        onChange={handleChange}
-                        disabled={!isEditing || isLoading}
-                        className={`${inputBase} ${isEditing ? inputEnabled : inputDisabled}`}
+                        readOnly
+                        disabled
+                        className={`${inputBase} ${inputDisabled}`}
                       />
                     </div>
                   </>

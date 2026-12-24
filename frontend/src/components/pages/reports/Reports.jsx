@@ -18,6 +18,7 @@ import analyticsService from '../../../services/analyticsService';
 import projectService from '../../../services/projectService';
 import meetingService from '../../../services/meetingService';
 import useNotification from '../../../hooks/useNotification';
+import { useAuth } from '../../../hooks/useAuth';
 import {
   formatExportDate,
   downloadCSV,
@@ -52,8 +53,23 @@ const DEPARTMENT_OPTIONS = [
   { value: 'ds', label: 'Data Science' },
 ];
 
-const buildLiveReportSections = async (type) => {
+const buildLiveReportSections = async (type, isAdmin = true) => {
   if (type === 'student-performance') {
+    if (!isAdmin) {
+      const projRes = await projectService.getAllProjects({ limit: 200 });
+      const projects = Array.isArray(projRes?.projects) ? projRes.projects : [];
+      return [
+        {
+          name: 'Guided Projects Progress',
+          rows: projects.map((p) => ({
+            Project: p.title || '—',
+            Status: p.status || '—',
+            'Progress (%)': p.progress ?? 0,
+            Members: Array.isArray(p.members) ? p.members.length : 0,
+          })),
+        },
+      ];
+    }
     const [gradesRes, dashRes] = await Promise.all([
       analyticsService.getGradeDistribution(),
       analyticsService.getDashboardStats(),
@@ -124,6 +140,39 @@ const buildLiveReportSections = async (type) => {
           Status: p.status || '—',
           'Progress (%)': p.progress ?? 0,
           TeamSize: Array.isArray(p.members) ? p.members.length : 0,
+        })),
+      },
+    ];
+  }
+
+  if (!isAdmin) {
+    const projRes = await projectService.getAllProjects({ limit: 200 });
+    const projects = Array.isArray(projRes?.projects) ? projRes.projects : [];
+    const completed = projects.filter((p) => p.status === 'completed').length;
+    const avgProgress =
+      projects.length > 0
+        ? Math.round(
+            projects.reduce((sum, p) => sum + (Number(p.progress) || 0), 0) /
+              projects.length
+          )
+        : 0;
+    return [
+      {
+        name: 'Summary',
+        rows: [
+          { Metric: 'Total Guided Projects', Value: projects.length },
+          { Metric: 'Completed Projects', Value: completed },
+          { Metric: 'Average Progress (%)', Value: avgProgress },
+        ],
+      },
+      {
+        name: 'Projects',
+        rows: projects.map((p) => ({
+          Title: p.title || '—',
+          Status: p.status || '—',
+          'Progress (%)': p.progress ?? 0,
+          Department: p.department || '—',
+          Semester: p.semester || '—',
         })),
       },
     ];
@@ -226,6 +275,8 @@ export const Reports = () => {
   const [generating, setGenerating] = useState(false);
 
   const { showSuccess, showError } = useNotification();
+  const { user } = useAuth();
+  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
 
   const fetchReports = useCallback(async () => {
     setLoading(true);
@@ -303,7 +354,7 @@ export const Reports = () => {
     const repId = rep.id || rep._id;
     setDownloadingId(repId);
     try {
-      const sections = await buildLiveReportSections(rep.type);
+      const sections = await buildLiveReportSections(rep.type, isAdmin);
       const fmt = (rep.format || 'pdf').toLowerCase();
 
       if (fmt === 'excel') {

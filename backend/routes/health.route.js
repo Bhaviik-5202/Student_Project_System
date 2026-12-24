@@ -5,17 +5,23 @@
 
 const express = require('express');
 const router = express.Router();
+const { getPublicSystemSettings } = require('../utils/systemSettings');
 
 /**
  * @route   GET /api/v1/health
  * @desc    Verify server health status
  * @access  Public
  */
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+  const pub = await getPublicSystemSettings();
   res.status(200).json({
     success: true,
-    data: null,
-    message: 'Health OK',
+    data: {
+      maintenanceMode: pub.maintenanceMode,
+      academicYear: pub.academicYear,
+      currentSemester: pub.currentSemester,
+    },
+    message: pub.maintenanceMode ? 'Maintenance Mode Active' : 'Health OK',
   });
 });
 

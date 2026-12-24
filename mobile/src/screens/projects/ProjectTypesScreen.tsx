@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Layers, Plus, Trash2, X } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -41,6 +42,7 @@ export const ProjectTypesScreen: React.FC = () => {
   const [duration, setDuration] = useState('16 Weeks');
   const [maxStudents, setMaxStudents] = useState('4');
   const [description, setDescription] = useState('');
+  const [typeErrors, setTypeErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   const loadTypes = useCallback(async (isRefresh = false) => {
@@ -63,10 +65,19 @@ export const ProjectTypesScreen: React.FC = () => {
   }, [loadTypes]);
 
   const handleCreate = async () => {
-    if (!name.trim() || !description.trim()) {
-      Alert.alert('Validation', 'Name and description are required.');
-      return;
+    const errs: Record<string, string> = {};
+    if (!name.trim()) errs.name = 'Name is required.';
+    if (!category.trim()) errs.category = 'Category is required.';
+    if (!department.trim()) errs.department = 'Department is required.';
+    if (!duration.trim()) errs.duration = 'Duration is required.';
+    const maxNum = Number(maxStudents);
+    if (!maxStudents.trim() || Number.isNaN(maxNum) || maxNum < 1 || maxNum > 20) {
+      errs.maxStudents = 'Enter a team size between 1 and 20.';
     }
+    if (!description.trim()) errs.description = 'Description is required.';
+    setTypeErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
     setSaving(true);
     try {
       await projectService.createProjectType({
@@ -74,13 +85,14 @@ export const ProjectTypesScreen: React.FC = () => {
         category: category.trim(),
         department: department.trim(),
         duration: duration.trim(),
-        maxStudents: Number(maxStudents) || 4,
+        maxStudents: maxNum,
         description: description.trim(),
         status: 'Active',
       });
       setModalOpen(false);
       setName('');
       setDescription('');
+      setTypeErrors({});
       await loadTypes(true);
     } catch (err) {
       Alert.alert('Error', getErrorMessage(err));
@@ -113,7 +125,6 @@ export const ProjectTypesScreen: React.FC = () => {
       <AppHeader
         title="Project Types"
         subtitle="Classifications & Team Limits"
-        showBack
       />
 
       {loading && types.length === 0 ? (
@@ -181,9 +192,7 @@ export const ProjectTypesScreen: React.FC = () => {
       </TouchableOpacity>
 
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setModalOpen(false)}>
             <View style={styles.rowBetween}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
                 New Project Type
@@ -192,22 +201,54 @@ export const ProjectTypesScreen: React.FC = () => {
                 <X size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
-            <InputField label="Name" required value={name} onChangeText={setName} placeholder="e.g. Major Capstone" />
-            <InputField label="Category" value={category} onChangeText={setCategory} />
-            <InputField label="Department" value={department} onChangeText={setDepartment} />
-            <InputField label="Duration" value={duration} onChangeText={setDuration} />
-            <InputField label="Max Students" value={maxStudents} onChangeText={setMaxStudents} keyboardType="number-pad" />
+            <InputField
+              label="Name"
+              required
+              value={name}
+              onChangeText={(v) => { setName(v); setTypeErrors((p) => { const n = { ...p }; delete n.name; return n; }); }}
+              error={typeErrors.name}
+              placeholder="e.g. Major Capstone"
+            />
+            <InputField
+              label="Category"
+              required
+              value={category}
+              onChangeText={(v) => { setCategory(v); setTypeErrors((p) => { const n = { ...p }; delete n.category; return n; }); }}
+              error={typeErrors.category}
+            />
+            <InputField
+              label="Department"
+              required
+              value={department}
+              onChangeText={(v) => { setDepartment(v); setTypeErrors((p) => { const n = { ...p }; delete n.department; return n; }); }}
+              error={typeErrors.department}
+            />
+            <InputField
+              label="Duration"
+              required
+              value={duration}
+              onChangeText={(v) => { setDuration(v); setTypeErrors((p) => { const n = { ...p }; delete n.duration; return n; }); }}
+              error={typeErrors.duration}
+            />
+            <InputField
+              label="Max Students"
+              required
+              value={maxStudents}
+              onChangeText={(v) => { setMaxStudents(v); setTypeErrors((p) => { const n = { ...p }; delete n.maxStudents; return n; }); }}
+              error={typeErrors.maxStudents}
+              keyboardType="number-pad"
+            />
             <InputField
               label="Description"
               required
               value={description}
-              onChangeText={setDescription}
+              onChangeText={(v) => { setDescription(v); setTypeErrors((p) => { const n = { ...p }; delete n.description; return n; }); }}
+              error={typeErrors.description}
               multiline
               style={{ minHeight: 70, textAlignVertical: 'top' }}
             />
             <Button title="Create Project Type" onPress={handleCreate} loading={saving} />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );

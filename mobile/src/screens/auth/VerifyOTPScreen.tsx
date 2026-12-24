@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CheckCircle2, MailCheck, RotateCw } from 'lucide-react-native';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
-import { Button, Card, InputField } from '../../components/UI';
+import { Button, Card, InputField, InputFieldRef } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { authService } from '../../services/authService';
@@ -24,6 +24,7 @@ export const VerifyOTPScreen: React.FC<Props> = ({ route }) => {
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(60);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const otpRef = useRef<InputFieldRef>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -112,9 +113,13 @@ export const VerifyOTPScreen: React.FC<Props> = ({ route }) => {
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => otpRef.current?.focus()}
           />
 
           <InputField
+            ref={otpRef}
             label="6-Digit OTP"
             required
             value={otp}
@@ -122,6 +127,11 @@ export const VerifyOTPScreen: React.FC<Props> = ({ route }) => {
             placeholder="000000"
             keyboardType="number-pad"
             maxLength={6}
+            returnKeyType="done"
+            submitBehavior="blurAndSubmit"
+            onSubmitEditing={() => {
+              void handleVerify();
+            }}
             style={{ letterSpacing: 6, fontSize: 18, fontWeight: '800', textAlign: 'center' }}
           />
 

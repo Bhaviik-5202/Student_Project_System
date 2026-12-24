@@ -419,7 +419,7 @@ const Settings = memo(() => {
 
   const tabs = useMemo(
     () => [
-      { id: 'general', label: 'General', icon: SettingsIcon },
+      { id: 'general', label: 'Preferences', icon: Sliders },
       { id: 'appearance', label: 'Appearance', icon: Palette },
       { id: 'notifications', label: 'Alerts', icon: Bell },
       { id: 'privacy', label: 'Privacy', icon: Lock },

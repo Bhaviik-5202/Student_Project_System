@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CheckCircle2 } from 'lucide-react-native';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
-import { Button, Card, InputField } from '../../components/UI';
+import { Button, Card, InputField, InputFieldRef } from '../../components/UI';
 import { useTheme } from '../../context/ThemeContext';
 import { authService } from '../../services/authService';
 import { getErrorMessage } from '../../utils/errorHandler';
@@ -19,6 +19,8 @@ export const ResetPasswordScreen: React.FC<Props> = ({ route, navigation }) => {
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const passwordRef = useRef<InputFieldRef>(null);
+  const confirmRef = useRef<InputFieldRef>(null);
 
   const handleReset = async () => {
     setErrorMsg(null);
@@ -72,9 +74,13 @@ export const ResetPasswordScreen: React.FC<Props> = ({ route, navigation }) => {
             onChangeText={setToken}
             placeholder="Paste reset token from email"
             autoCapitalize="none"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
           />
 
           <InputField
+            ref={passwordRef}
             label="New Password"
             required
             value={password}
@@ -82,9 +88,13 @@ export const ResetPasswordScreen: React.FC<Props> = ({ route, navigation }) => {
             placeholder="Minimum 6 characters"
             secureTextEntry
             autoCapitalize="none"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => confirmRef.current?.focus()}
           />
 
           <InputField
+            ref={confirmRef}
             label="Confirm New Password"
             required
             value={confirm}
@@ -92,6 +102,11 @@ export const ResetPasswordScreen: React.FC<Props> = ({ route, navigation }) => {
             placeholder="Re-enter new password"
             secureTextEntry
             autoCapitalize="none"
+            returnKeyType="done"
+            submitBehavior="blurAndSubmit"
+            onSubmitEditing={() => {
+              void handleReset();
+            }}
           />
 
           <Button

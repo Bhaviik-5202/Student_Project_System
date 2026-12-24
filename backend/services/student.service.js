@@ -265,61 +265,94 @@ exports.update = async (id, data) => {
 };
 
 /**
- * Create a new student record
- * @param {Object} data - Student details
- * @returns {Promise<Object>} Formatted service response with created student
+ * Create a new student record with backend-generated unique Enrollment Number (YY+DEPT+SEQ)
+ * and login-capable User account.
  */
-exports.create = async (data) => {
+exports.create = async (data = {}) => {
+  let createdUser = null;
   try {
+    const cleanName = String(data.name || '').trim();
+    const cleanEmail = String(data.email || '').trim().toLowerCase();
+    const cleanPhone = String(data.phone || '').trim();
     const cleanDepartment = data.department
       ? normalizeDepartment(data.department)
       : 'Computer Engineering';
-    const academicYear = data.academicYear || '2024-25';
+    const semester = String(data.semester || 'Semester 1').trim() || 'Semester 1';
+    const academicYear = String(data.academicYear || '2025-26').trim() || '2025-26';
+    const semMatch = semester.match(/(\d)/);
+    const derivedYear = data.year
+      ? Math.min(5, Math.max(1, Number(data.year) || 1))
+      : semMatch
+        ? Math.ceil(Number(semMatch[1]) / 2)
+        : 1;
+    const cleanStatus = String(data.status || 'Active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
 
-    let user = await userRepository.findByEmail(data.email);
-    let enrollmentNumber = data.enrollmentNumber || user?.enrollmentNumber || '';
-    if (!enrollmentNumber) {
-      enrollmentNumber = await generateEnrollmentNumber({
-        department: cleanDepartment,
-        academicYear,
-        admissionYear: data.admissionYear,
-      });
+    if (!cleanName || cleanName.length < 2) {
+      return { error: true, statusCode: 400, data: null, message: 'Full name is required (min 2 characters).' };
+    }
+    if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+      return { error: true, statusCode: 400, data: null, message: 'A valid email address is required.' };
+    }
+    if (cleanPhone && !/^[+\d\s()-]{7,20}$/.test(cleanPhone)) {
+      return { error: true, statusCode: 400, data: null, message: 'Please provide a valid mobile number.' };
+    }
+    if (data.password !== undefined && data.password !== '' && String(data.password).length < 6) {
+      return { error: true, statusCode: 400, data: null, message: 'Password must be at least 6 characters.' };
     }
 
-    if (!user) {
-      user = await userRepository.create({
-        name: data.name,
-        email: data.email,
-        password: data.password || 'Student@123',
-        role: 'student',
-        department: cleanDepartment,
-        semester: data.semester || 'Sem 1',
-        academicYear,
-        phone: data.phone || '',
-        year: data.year ? String(data.year) : '1',
-        enrollmentNumber,
-        status: 'active',
-      });
+    const [existingUser, existingStudent] = await Promise.all([
+      userRepository.findByEmail(cleanEmail),
+      studentRepository.findByEmail(cleanEmail),
+    ]);
+    if (existingUser || existingStudent) {
+      return { error: true, statusCode: 409, data: null, message: 'A student account with this email already exists.' };
     }
 
-    let student = await studentRepository.findByEmail(data.email);
-    if (!student) {
-      student = await studentRepository.create({
-        name: data.name,
-        email: data.email,
-        enrollmentNumber: user.enrollmentNumber || enrollmentNumber,
-        department: cleanDepartment,
-        year: Number(data.year) || 1,
-        semester: data.semester || 'Sem 1',
-        academicYear,
-        phone: data.phone || '',
-        status: 'Active',
-      });
-    }
+    // Always generate enrollmentNumber securely on backend (never accept client override on create)
+    const enrollmentNumber = await generateEnrollmentNumber({
+      department: cleanDepartment,
+      academicYear,
+      admissionYear: data.admissionYear,
+    });
 
-    return response(false, student || user, 'Student created successfully');
+    createdUser = await userRepository.create({
+      name: cleanName,
+      email: cleanEmail,
+      password: data.password || 'Student@123',
+      role: 'student',
+      department: cleanDepartment,
+      semester,
+      academicYear,
+      phone: cleanPhone,
+      year: String(derivedYear),
+      enrollmentNumber,
+      status: cleanStatus.toLowerCase(),
+    });
+
+    const student = await studentRepository.create({
+      name: cleanName,
+      email: cleanEmail,
+      enrollmentNumber,
+      department: cleanDepartment,
+      year: derivedYear,
+      semester,
+      academicYear,
+      phone: cleanPhone,
+      status: cleanStatus,
+    });
+
+    return { error: false, statusCode: 201, data: student, message: 'Student registered successfully' };
   } catch (err) {
-    return response(true, null, err.message || 'Failed to create student');
+    if (createdUser?._id) {
+      await userRepository.remove(createdUser._id).catch(() => {});
+    }
+    const isDup = err?.code === 11000;
+    return {
+      error: true,
+      statusCode: isDup ? 409 : 400,
+      data: null,
+      message: isDup ? 'Email or enrollment number already exists.' : err.message || 'Failed to create student',
+    };
   }
 };
 

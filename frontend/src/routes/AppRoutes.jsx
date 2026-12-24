@@ -320,6 +320,14 @@ const AppRoutes = () => {
           }
         />
         <Route
+          path='students/new'
+          element={
+            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_ONLY}>
+              <StudentForm />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path='students/:id/edit'
           element={
             <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_ONLY}>
@@ -330,7 +338,7 @@ const AppRoutes = () => {
         <Route
           path='staff'
           element={
-            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_ONLY}>
+            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_FACULTY}>
               <StaffManagement />
             </ProtectedRoute>
           }
@@ -488,7 +496,7 @@ const AppRoutes = () => {
         <Route
           path='project-groups'
           element={
-            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_ONLY}>
+            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ALL}>
               <ProjectGroups />
             </ProtectedRoute>
           }
@@ -526,7 +534,7 @@ const AppRoutes = () => {
         <Route
           path='meetings/new'
           element={
-            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_ONLY}>
+            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_FACULTY}>
               <MeetingForm />
             </ProtectedRoute>
           }
@@ -534,7 +542,7 @@ const AppRoutes = () => {
         <Route
           path='meetings/:id/edit'
           element={
-            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_ONLY}>
+            <ProtectedRoute allowedRoles={ROLE_COMBINATIONS.ADMIN_FACULTY}>
               <MeetingForm />
             </ProtectedRoute>
           }

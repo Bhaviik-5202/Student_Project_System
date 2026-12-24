@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 import Mobile3DLoader from '../../common/Mobile3DLoader';
+import { useAuth } from '../../../hooks/useAuth';
 import staffService from '../../../services/staffService';
 import { subscribeDataChanged } from '../../../utils/eventBus';
 import { formatDateWithPreferences } from '../../../utils/preferences';
@@ -50,7 +51,7 @@ const StaffAvatar = ({ src, name, size = 'md' }) => {
   );
 };
 
-const MobileStaffCard = memo(({ staff, onEdit, onDelete }) => (
+const MobileStaffCard = memo(({ staff, isAdmin, onEdit, onDelete }) => (
   <div className='rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900'>
     <div className='flex items-start justify-between gap-2.5'>
       <div className='flex min-w-0 items-center gap-3'>
@@ -97,29 +98,32 @@ const MobileStaffCard = memo(({ staff, onEdit, onDelete }) => (
       )}
     </div>
 
-    <div className='mt-3 flex items-center justify-end gap-1.5'>
-      <button
-        type='button'
-        onClick={() => onEdit(staff)}
-        className='no-touch-target inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 active:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300'
-      >
-        <Edit2 className='h-3.5 w-3.5' />
-        Edit
-      </button>
-      <button
-        type='button'
-        onClick={() => onDelete(staff.dbId || staff.id)}
-        aria-label={`Delete ${staff.name}`}
-        className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-400'
-      >
-        <Trash2 className='h-4 w-4' />
-      </button>
-    </div>
+    {isAdmin && (
+      <div className='mt-3 flex items-center justify-end gap-1.5'>
+        <button
+          type='button'
+          onClick={() => onEdit(staff)}
+          className='no-touch-target inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 active:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300'
+        >
+          <Edit2 className='h-3.5 w-3.5' />
+          Edit
+        </button>
+        <button
+          type='button'
+          onClick={() => onDelete(staff.dbId || staff.id)}
+          aria-label={`Delete ${staff.name}`}
+          className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-400'
+        >
+          <Trash2 className='h-4 w-4' />
+        </button>
+      </div>
+    )}
   </div>
 ));
 
 MobileStaffCard.propTypes = {
   staff: PropTypes.object.isRequired,
+  isAdmin: PropTypes.bool,
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
 };
@@ -129,6 +133,8 @@ MobileStaffCard.displayName = 'MobileStaffCard';
 const Staff = memo(() => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
+  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
   const [staffMembers, setStaffMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -267,14 +273,16 @@ const Staff = memo(() => {
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span className='hidden sm:inline'>Refresh</span>
             </button>
-            <button
-              type='button'
-              onClick={() => navigate('/staff/new')}
-              className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400'
-            >
-              <UserPlus className='h-4 w-4' />
-              <span>Add Staff Member</span>
-            </button>
+            {isAdmin && (
+              <button
+                type='button'
+                onClick={() => navigate('/staff/new')}
+                className='no-touch-target inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400'
+              >
+                <UserPlus className='h-4 w-4' />
+                <span>Add Staff Member</span>
+              </button>
+            )}
           </div>
         }
       />
@@ -374,13 +382,13 @@ const Staff = memo(() => {
                 <th className='px-5 py-3.5'>Contact</th>
                 <th className='px-5 py-3.5'>Status</th>
                 <th className='px-5 py-3.5'>Joined</th>
-                <th className='px-5 py-3.5 text-right'>Actions</th>
+                {isAdmin && <th className='px-5 py-3.5 text-right'>Actions</th>}
               </tr>
             </thead>
             <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
               {loading ? (
                 <tr>
-                  <td colSpan='8' className='px-6 py-16 text-center'>
+                  <td colSpan={isAdmin ? 8 : 7} className='px-6 py-16 text-center'>
                     <div className='flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400'>
                       <RefreshCw className='h-5 w-5 animate-spin text-indigo-600' />
                       <span className='text-sm font-medium'>Loading staff directory...</span>
@@ -389,7 +397,7 @@ const Staff = memo(() => {
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan='8' className='px-6 py-14 text-center'>
+                  <td colSpan={isAdmin ? 8 : 7} className='px-6 py-14 text-center'>
                     <div className='flex flex-col items-center gap-2.5 text-rose-600 dark:text-rose-400'>
                       <AlertCircle className='h-6 w-6' />
                       <p className='text-sm font-semibold'>{error}</p>
@@ -459,26 +467,28 @@ const Staff = memo(() => {
                     <td className='whitespace-nowrap px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400'>
                       {formatDateWithPreferences(staff.joiningDate)}
                     </td>
-                    <td className='whitespace-nowrap px-5 py-3.5 text-right'>
-                      <div className='inline-flex items-center gap-1.5'>
-                        <button
-                          type='button'
-                          onClick={() => handleEditStaff(staff)}
-                          aria-label={`Edit ${staff.name}`}
-                          className='rounded-lg p-2 text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15'
-                        >
-                          <Edit2 className='h-4 w-4' />
-                        </button>
-                        <button
-                          type='button'
-                          onClick={() => handleDeleteStaff(staff.dbId || staff.id)}
-                          aria-label={`Delete ${staff.name}`}
-                          className='rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15'
-                        >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
-                      </div>
-                    </td>
+                    {isAdmin && (
+                      <td className='whitespace-nowrap px-5 py-3.5 text-right'>
+                        <div className='inline-flex items-center gap-1.5'>
+                          <button
+                            type='button'
+                            onClick={() => handleEditStaff(staff)}
+                            aria-label={`Edit ${staff.name}`}
+                            className='rounded-lg p-2 text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15'
+                          >
+                            <Edit2 className='h-4 w-4' />
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => handleDeleteStaff(staff.dbId || staff.id)}
+                            aria-label={`Delete ${staff.name}`}
+                            className='rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15'
+                          >
+                            <Trash2 className='h-4 w-4' />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -521,6 +531,7 @@ const Staff = memo(() => {
             <MobileStaffCard
               key={staff.dbId}
               staff={staff}
+              isAdmin={isAdmin}
               onEdit={handleEditStaff}
               onDelete={handleDeleteStaff}
             />

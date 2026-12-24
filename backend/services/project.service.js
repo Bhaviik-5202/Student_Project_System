@@ -134,12 +134,9 @@ class ProjectService {
 
     // Role-based visibility scoping
     if (currentUser.role === 'student') {
-      // Students see projects where they are a member or leader or createdBy
-      filter.$or = [
-        { members: currentUser._id || currentUser.id },
-        { leader: currentUser._id || currentUser.id },
-        { createdBy: currentUser._id || currentUser.id },
-      ];
+      // Students see only projects assigned to them
+      const studentId = currentUser._id || currentUser.id;
+      filter.$or = [{ members: studentId }, { leader: studentId }];
     } else if (currentUser.role === 'faculty') {
       const facultyId = currentUser._id || currentUser.id;
       filter.$or = [{ guide: facultyId }, { coGuide: facultyId }];
@@ -205,7 +202,7 @@ class ProjectService {
       throw new Error('Project not found');
     }
 
-    // Students may only view their own project
+    // Students may only view projects assigned to them
     if (currentUser.role === 'student') {
       const studentId = (currentUser._id || currentUser.id)?.toString();
       const isMember =
@@ -214,11 +211,8 @@ class ProjectService {
       const isLeader =
         project.leader &&
         (project.leader?._id || project.leader)?.toString() === studentId;
-      const isCreator =
-        project.createdBy &&
-        (project.createdBy?._id || project.createdBy)?.toString() === studentId;
 
-      if (!isMember && !isLeader && !isCreator) {
+      if (!isMember && !isLeader) {
         const err = new Error(
           'Forbidden: you do not have access to this project'
         );
@@ -658,11 +652,19 @@ class ProjectService {
     const project = await projectRepository.findByIdOrSlug(idOrSlug);
     if (!project) throw new Error('Project not found');
 
+    const cleanName = String(fileData?.name || '').trim();
+    const cleanUrl = String(fileData?.url || '').trim();
+    if (!cleanName || !cleanUrl) {
+      const err = new Error('File name and file/URL are required.');
+      err.status = 400;
+      throw err;
+    }
+
     const fileObj = {
-      name: fileData.name,
-      url: fileData.url,
-      fileType: fileData.fileType || 'Document',
-      size: fileData.size || 'N/A',
+      name: cleanName,
+      url: cleanUrl,
+      fileType: String(fileData.fileType || 'Document').trim() || 'Document',
+      size: String(fileData.size || 'N/A').trim() || 'N/A',
       uploadedBy: currentUser._id || currentUser.id,
       uploadedAt: new Date(),
     };
@@ -672,7 +674,7 @@ class ProjectService {
         files: fileObj,
         activityTimeline: {
           action: 'File Uploaded',
-          details: `Uploaded file '${fileData.name}'`,
+          details: `Uploaded file '${cleanName}'`,
           performedBy: currentUser._id || currentUser.id,
           timestamp: new Date(),
         },
@@ -694,7 +696,7 @@ class ProjectService {
         notificationService
           .create({
             user: userId,
-            message: `New file '${fileData.name}' uploaded to project '${updatedProject.title}'`,
+            message: `New file '${cleanName}' uploaded to project '${updatedProject.title}'`,
             type: 'info',
             metadata: {
               type: 'project',
@@ -733,15 +735,33 @@ class ProjectService {
   }
 
   /**
-   * Add faculty evaluation review
+   * Add project review (Admin, Faculty, or assigned Student)
    */
   async addProjectReview(idOrSlug, reviewData, currentUser) {
     const project = await projectRepository.findByIdOrSlug(idOrSlug);
     if (!project) throw new Error('Project not found');
 
+    if (currentUser.role === 'student') {
+      const studentId = (currentUser._id || currentUser.id)?.toString();
+      const isMember =
+        Array.isArray(project.members) &&
+        project.members.some((m) => (m?._id || m)?.toString() === studentId);
+      const isLeader =
+        project.leader &&
+        (project.leader?._id || project.leader)?.toString() === studentId;
+
+      if (!isMember && !isLeader) {
+        const err = new Error(
+          'Forbidden: you can only review projects assigned to you'
+        );
+        err.status = 403;
+        throw err;
+      }
+    }
+
     const reviewObj = {
       reviewer: currentUser._id || currentUser.id,
-      rating: Number(reviewData.rating) || 5,
+      rating: Math.min(5, Math.max(1, Number(reviewData.rating) || 5)),
       comment: reviewData.comment || 'Review recorded.',
       milestone: reviewData.milestone || 'General Evaluation',
       date: new Date(),
@@ -752,7 +772,7 @@ class ProjectService {
         reviews: reviewObj,
         activityTimeline: {
           action: 'Review Added',
-          details: `Review rated ${reviewData.rating}/5 stars for ${reviewData.milestone || 'Evaluation'}`,
+          details: `${currentUser.role === 'student' ? 'Student' : 'Evaluation'} review rated ${reviewObj.rating}/5 stars for ${reviewObj.milestone}`,
           performedBy: currentUser._id || currentUser.id,
           timestamp: new Date(),
         },
@@ -762,7 +782,31 @@ class ProjectService {
 
     const updatedProject = await projectRepository.update(project._id, payload);
 
-    if (updatedProject.members) {
+    if (currentUser.role === 'student') {
+      if (updatedProject.guide) {
+        notificationService
+          .create({
+            user: updatedProject.guide,
+            message: `${currentUser.name || 'A student'} added a review to project '${updatedProject.title}'`,
+            type: 'info',
+            metadata: {
+              type: 'project',
+              projectId: updatedProject._id,
+              link: `/projects/${updatedProject._id}`,
+            },
+          })
+          .catch(console.error);
+      }
+      notificationService.notifyAdmins({
+        message: `${currentUser.name || 'A student'} added a review to project '${updatedProject.title}'`,
+        type: 'info',
+        metadata: {
+          type: 'project',
+          projectId: updatedProject._id,
+          link: `/projects/${updatedProject._id}`,
+        },
+      });
+    } else if (updatedProject.members) {
       updatedProject.members.forEach((memberId) => {
         notificationService
           .create({
@@ -814,7 +858,7 @@ class ProjectService {
     }
     return await User.find(filter)
       .select('name email avatar department enrollmentNumber status')
-      .limit(30)
+      .limit(100)
       .lean();
   }
 

@@ -11,7 +11,9 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CheckCircle2, Circle, Flag, Plus, Trash2, X } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
+import { DatePickerField, parseISODate, toISODate } from '../../components/DatePickerField';
 import {
   Badge,
   Button,
@@ -36,11 +38,14 @@ type Props = NativeStackScreenProps<any, 'Timelines'>;
 
 export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   const initialProjectId = route.params?.projectId || '';
+  const initialMode: 'timeline' | 'milestone' =
+    route.params?.mode === 'timeline' ? 'timeline' : 'milestone';
   const { user } = useAuth();
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
   const canManage = hasPermission(user?.role, 'manage_timelines');
 
+  const [viewMode, setViewMode] = useState<'timeline' | 'milestone'>(initialMode);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
@@ -51,7 +56,8 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [mTitle, setMTitle] = useState('');
   const [mDesc, setMDesc] = useState('');
-  const [mDueDate, setMDueDate] = useState('');
+  const [mDueDate, setMDueDate] = useState(() => toISODate(new Date()));
+  const [mErrors, setMErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(
@@ -94,20 +100,30 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   );
 
   useEffect(() => {
+    if (route.params?.mode === 'timeline' || route.params?.mode === 'milestone') {
+      setViewMode(route.params.mode);
+    }
+  }, [route.params?.mode]);
+
+  useEffect(() => {
     loadData(false);
   }, [loadData]);
 
-  const milestones: Milestone[] = timeline?.milestones || [];
+  const timelineId = timeline && !Array.isArray(timeline) ? timeline._id || timeline.id || '' : '';
+  const milestones: Milestone[] =
+    timeline && !Array.isArray(timeline) && Array.isArray(timeline.milestones)
+      ? timeline.milestones
+      : [];
   const completedCount = milestones.filter((m) => m.completed).length;
   const pct = milestones.length > 0 ? Math.round((completedCount / milestones.length) * 100) : 0;
 
   const handleToggleMilestone = async (index: number) => {
-    if (!canManage || !timeline) return;
+    if (!canManage || !timelineId) return;
     const updated = milestones.map((m, idx) =>
       idx === index ? { ...m, completed: !m.completed } : m
     );
     try {
-      await timelineService.update(timeline._id || timeline.id || '', {
+      await timelineService.update(timelineId, {
         milestones: updated,
       });
       await loadData(true);
@@ -117,32 +133,56 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleAddMilestone = async () => {
-    if (!mTitle.trim() || !selectedProjectId) {
-      Alert.alert('Validation', 'Please enter a milestone title.');
-      return;
+    const errs: Record<string, string> = {};
+    if (!mTitle.trim()) errs.title = 'Milestone title is required.';
+    if (!mDueDate.trim()) {
+      errs.dueDate = 'Please select a due date.';
+    } else {
+      const parsed = parseISODate(mDueDate);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (!parsed || parsed < today) {
+        errs.dueDate = 'Due date cannot be in the past.';
+      }
     }
+    setMErrors(errs);
+    if (Object.keys(errs).length > 0 || !selectedProjectId) return;
+
     setSaving(true);
     try {
       const nextMilestone: Milestone = {
         title: mTitle.trim(),
         description: mDesc.trim() || undefined,
-        dueDate: mDueDate.trim() || undefined,
+        dueDate: mDueDate.trim(),
         completed: false,
       };
-      if (timeline) {
-        await timelineService.update(timeline._id || timeline.id || '', {
+      if (timelineId) {
+        const res = await timelineService.update(timelineId, {
           milestones: [...milestones, nextMilestone],
         });
+        if (!res.success) {
+          throw new Error(res.message || 'Failed to save milestone.');
+        }
+        if (res.data && !Array.isArray(res.data)) {
+          setTimeline(res.data);
+        }
       } else {
-        await timelineService.create({
+        const res = await timelineService.create({
           project: selectedProjectId,
           milestones: [nextMilestone],
         });
+        if (!res.success) {
+          throw new Error(res.message || 'Failed to create timeline.');
+        }
+        if (res.data && !Array.isArray(res.data)) {
+          setTimeline(res.data);
+        }
       }
       setModalOpen(false);
       setMTitle('');
       setMDesc('');
-      setMDueDate('');
+      setMDueDate(toISODate(new Date()));
+      setMErrors({});
       await loadData(true);
     } catch (err) {
       Alert.alert('Error', getErrorMessage(err));
@@ -152,7 +192,7 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   };
 
   const handleDeleteMilestone = (index: number) => {
-    if (!canManage || !timeline) return;
+    if (!canManage || !timelineId) return;
     Alert.alert('Remove Milestone', 'Delete this milestone?', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -161,7 +201,7 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
         onPress: async () => {
           try {
             const updated = milestones.filter((_, idx) => idx !== index);
-            await timelineService.update(timeline._id || timeline.id || '', {
+            await timelineService.update(timelineId, {
               milestones: updated,
             });
             await loadData(true);
@@ -176,8 +216,8 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
   return (
     <ScreenContainer scroll={false}>
       <AppHeader
-        title="Milestones & Timeline"
-        showBack
+        title={viewMode === 'timeline' ? 'Project Timeline' : 'Milestones'}
+        subtitle={viewMode === 'timeline' ? 'Chronological roadmap' : 'Checkpoints & deliverables'}
       />
 
       {loading && projects.length === 0 ? (
@@ -193,6 +233,31 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
           onRefresh={() => loadData(true)}
           contentStyle={{ paddingBottom: 88 }}
         >
+          <View style={[styles.modeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {(['timeline', 'milestone'] as const).map((m) => {
+              const active = viewMode === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() => setViewMode(m)}
+                  style={[
+                    styles.modePill,
+                    active && { backgroundColor: colors.primary },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: '700',
+                      color: active ? '#ffffff' : colors.textSecondary,
+                    }}
+                  >
+                    {m === 'timeline' ? 'Timeline' : 'Milestones'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
           {projects.length > 0 && (
             <SelectPickerField
               label="Select Project"
@@ -289,9 +354,7 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
       ) : null}
 
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setModalOpen(false)}>
             <View style={styles.rowBetween}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
                 Add Milestone
@@ -304,7 +367,11 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
               label="Milestone Title"
               required
               value={mTitle}
-              onChangeText={setMTitle}
+              onChangeText={(v) => {
+                setMTitle(v);
+                setMErrors((p) => { const n = { ...p }; delete n.title; return n; });
+              }}
+              error={mErrors.title}
               placeholder="e.g. Architecture & SRS Submission"
             />
             <InputField
@@ -315,21 +382,41 @@ export const TimelinesScreen: React.FC<Props> = ({ route }) => {
               multiline
               style={{ minHeight: 70, textAlignVertical: 'top' }}
             />
-            <InputField
-              label="Due Date (YYYY-MM-DD)"
+            <DatePickerField
+              label="Due Date"
+              required
               value={mDueDate}
-              onChangeText={setMDueDate}
-              placeholder="2026-12-20"
+              onChange={(iso) => {
+                setMDueDate(iso);
+                setMErrors((p) => { const n = { ...p }; delete n.dueDate; return n; });
+              }}
+              error={mErrors.dueDate}
+              allowClear={false}
+              placeholder="Select due date"
             />
             <Button title="Save Milestone" onPress={handleAddMilestone} loading={saving} />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
+  modeBar: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 4,
+    gap: 4,
+    marginBottom: 12,
+  },
+  modePill: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 9,
+  },
   summaryCard: { marginBottom: 14, gap: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   mCard: { padding: 14 },

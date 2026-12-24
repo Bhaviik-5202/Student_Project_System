@@ -471,6 +471,28 @@ const ProjectProposal = () => {
       scrollToSection('section-schedule');
       return;
     }
+    const todayIso = new Date().toISOString().split('T')[0];
+    if (!isEditing && formData.startDate && formData.startDate < todayIso) {
+      toast.error('Start date cannot be in the past');
+      scrollToSection('section-schedule');
+      return;
+    }
+    if (!isEditing && formData.expectedCompletionDate && formData.expectedCompletionDate < todayIso) {
+      toast.error('Expected completion date cannot be in the past');
+      scrollToSection('section-schedule');
+      return;
+    }
+    const urlPattern = /^https?:\/\/.+/i;
+    if (formData.githubUrl.trim() && !urlPattern.test(formData.githubUrl.trim())) {
+      toast.error('Repository URL must start with http:// or https://');
+      scrollToSection('section-schedule');
+      return;
+    }
+    if (formData.demoUrl.trim() && !urlPattern.test(formData.demoUrl.trim())) {
+      toast.error('Demo URL must start with http:// or https://');
+      scrollToSection('section-schedule');
+      return;
+    }
 
     try {
       setSubmitting(true);

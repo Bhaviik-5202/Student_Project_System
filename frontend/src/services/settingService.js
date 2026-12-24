@@ -15,7 +15,7 @@ const settingService = {
 
   bulkUpdate: async (settings) => {
     try {
-      return await api.put('/settings', { settings });
+      return await api.put('/settings', settings);
     } catch (error) {
       return {
         success: false,

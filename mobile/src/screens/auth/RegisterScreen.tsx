@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -22,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSmartSafeInsets } from '../../components/ScreenContainer';
+import { useAutoScrollToFocusedInput } from '../../hooks/useKeyboard';
 import { SelectPickerField } from '../../components/UI';
 import {
   AnimatedButton,
@@ -83,6 +83,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   const { colors, isDark } = useTheme();
   const { register } = useAuth();
   const safe = useSmartSafeInsets();
+  const { scrollViewRef, onScroll, keyboard } = useAutoScrollToFocusedInput();
 
   const [options, setOptions] = useState<AcademicOptions>(FALLBACK_OPTIONS);
   const [name, setName] = useState('');
@@ -288,20 +289,25 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <ScrollView
+        ref={scrollViewRef}
+        style={[styles.flex, { backgroundColor: colors.background }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingBottom:
+              Math.max(20, safe.bottom + 12) +
+              (keyboard.isKeyboardVisible ? keyboard.effectiveInset + 28 : 0),
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        overScrollMode="never"
       >
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: Math.max(16, safe.bottom + 10) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-        >
           {/* Matching Compact Gradient Header */}
           <LinearGradient
             colors={
@@ -517,7 +523,6 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           </AnimatedScreenTransition>
         </ScrollView>
-      </KeyboardAvoidingView>
     </View>
   );
 };

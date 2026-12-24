@@ -8,8 +8,14 @@ export const timelineService = {
   },
 
   async getByProject(projectId: string): Promise<Timeline | null> {
-    const res = await apiGet<ApiResponse<Timeline>>(`/timelines/project/${projectId}`);
-    return res.data || null;
+    const res = await apiGet<ApiResponse<Timeline | Timeline[]>>(
+      `/timelines/project/${projectId}`
+    );
+    const payload = res.data;
+    if (Array.isArray(payload)) {
+      return payload.length > 0 ? payload[0] : null;
+    }
+    return payload && (payload._id || payload.id) ? payload : null;
   },
 
   async create(payload: {

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '../../hooks/useAuth';
 import { useMobileMenu } from '../../context/MobileMenuContext';
 import {
@@ -14,13 +14,14 @@ import {
 /**
  * BottomNav Component
  *
- * Floating bottom navigation dock for mobile view (< 768px).
- * Provides 1-tap access to core sections plus the animated "All Menus" launcher.
+ * Translucent, glass-styled bottom navigation dock for mobile web (< 768px)
+ * with smooth spring indicator transitions between tabs and the All Menus launcher.
  */
 const BottomNav = memo(() => {
   const { user } = useAuth();
   const { isOpen: isAllMenusOpen, openAllMenus } = useMobileMenu();
   const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
 
   const AUTH_PAGES = [
     '/login',
@@ -55,22 +56,26 @@ const BottomNav = memo(() => {
   const checkIsActive = (itemPath) => {
     if (isAllMenusOpen) return false;
     if (itemPath === '/dashboard') {
-      return location.pathname === '/dashboard' || location.pathname === '/';
+      return normalizedPath === '/dashboard' || normalizedPath === '/';
     }
-    return location.pathname.startsWith(itemPath);
+    return normalizedPath.startsWith(itemPath);
   };
+
+  const indicatorTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { type: 'spring', stiffness: 420, damping: 32, mass: 0.75 };
 
   return (
     <div
       className='block md:hidden fixed bottom-0 left-0 right-0 z-[100] pointer-events-none'
       style={{
-        paddingBottom: 'env(safe-area-inset-bottom, 14px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 10px)',
       }}
     >
-      <div className='mx-3.5 mb-3 pointer-events-auto flex justify-center'>
+      <div className='mx-3 mb-2.5 pointer-events-auto flex justify-center'>
         <nav
           aria-label='Mobile Navigation Dock'
-          className='flex w-full max-w-[390px] items-center justify-between rounded-full border border-slate-200/80 bg-white/92 p-1.5 backdrop-blur-xl shadow-[0_10px_32px_rgba(15,23,42,0.12)] dark:border-slate-700/60 dark:bg-slate-900/92 dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)]'
+          className='flex w-full max-w-[400px] items-center justify-between gap-1 rounded-full border border-slate-200/65 bg-white/75 p-1.5 backdrop-blur-2xl shadow-[0_6px_22px_rgba(15,23,42,0.08)] dark:border-slate-700/50 dark:bg-slate-900/74 dark:shadow-[0_8px_24px_rgba(0,0,0,0.34)]'
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -81,60 +86,106 @@ const BottomNav = memo(() => {
                 key={item.title}
                 to={item.path}
                 aria-label={item.title}
-                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out active:scale-95 ${
+                className={`relative flex items-center justify-center rounded-full px-3.5 py-2.5 transition-colors duration-200 active:scale-95 ${
                   isActive
-                    ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
-                    : 'px-3 py-2.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    ? 'text-white'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                <Icon
-                  className={`shrink-0 transition-all duration-300 ${
-                    isActive
-                      ? 'h-5 w-5 stroke-[2.3]'
-                      : 'h-[21px] w-[21px] stroke-[1.8]'
-                  }`}
-                  aria-hidden='true'
-                />
-                <div
-                  className={`overflow-hidden transition-all duration-300 ease-out ${
-                    isActive
-                      ? 'ml-1.5 max-w-[74px] opacity-100'
-                      : 'max-w-0 opacity-0'
-                  }`}
+                {isActive && (
+                  <motion.span
+                    layoutId='sps-bottom-nav-active'
+                    transition={indicatorTransition}
+                    className='absolute inset-0 rounded-full bg-gradient-to-r from-blue-600/95 to-indigo-600/95'
+                    aria-hidden='true'
+                  />
+                )}
+
+                <motion.span
+                  animate={{ scale: isActive ? 1.05 : 1 }}
+                  transition={indicatorTransition}
+                  className='relative z-10 flex items-center justify-center'
                 >
-                  <span className='whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
-                    {item.title}
-                  </span>
-                </div>
+                  <Icon
+                    className={
+                      isActive
+                        ? 'h-[19px] w-[19px] shrink-0 stroke-[2.2]'
+                        : 'h-[20px] w-[20px] shrink-0 stroke-[1.75]'
+                    }
+                    aria-hidden='true'
+                  />
+                </motion.span>
+
+                <AnimatePresence initial={false}>
+                  {isActive && (
+                    <motion.span
+                      initial={
+                        prefersReducedMotion
+                          ? { opacity: 1, width: 'auto' }
+                          : { opacity: 0, width: 0, marginLeft: 0 }
+                      }
+                      animate={{ opacity: 1, width: 'auto', marginLeft: 6 }}
+                      exit={
+                        prefersReducedMotion
+                          ? { opacity: 0, width: 0 }
+                          : { opacity: 0, width: 0, marginLeft: 0 }
+                      }
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+                      }
+                      className='relative z-10 overflow-hidden whitespace-nowrap text-[12px] font-bold tracking-wide'
+                    >
+                      {item.title}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </NavLink>
             );
           })}
 
-          {/* Animated All Menus Launcher */}
+          {/* Translucent Animated All Menus Launcher */}
           <motion.button
             type='button'
-            whileTap={{ scale: 0.86 }}
+            whileTap={{ scale: 0.9 }}
             onClick={() => openAllMenus()}
             aria-label='All Menus'
             aria-expanded={isAllMenusOpen}
-            className={`relative flex items-center justify-center rounded-full transition-all duration-300 ease-out ${
+            className={`relative flex items-center justify-center rounded-full px-3 py-2.5 transition-colors duration-200 ${
               isAllMenusOpen
-                ? 'bg-blue-600 px-3.5 py-2.5 text-white shadow-md shadow-blue-500/30'
-                : 'bg-blue-50 px-3 py-2.5 text-blue-600 ring-1 ring-inset ring-blue-200/80 hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-500/30'
+                ? 'text-white'
+                : 'bg-blue-600/10 text-blue-600 hover:bg-blue-600/15 dark:bg-blue-400/15 dark:text-blue-300'
             }`}
           >
+            {isAllMenusOpen && (
+              <motion.span
+                layoutId='sps-bottom-nav-active'
+                transition={indicatorTransition}
+                className='absolute inset-0 rounded-full bg-gradient-to-r from-blue-600/95 to-indigo-600/95'
+                aria-hidden='true'
+              />
+            )}
             <motion.span
               animate={{ rotate: isAllMenusOpen ? 90 : 0 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className='flex items-center justify-center'
+              transition={indicatorTransition}
+              className='relative z-10 flex items-center justify-center'
             >
-              <LayoutGrid className='h-5 w-5 shrink-0 stroke-[2.15]' />
+              <LayoutGrid className='h-[19px] w-[19px] shrink-0 stroke-[2.1]' />
             </motion.span>
-            {isAllMenusOpen && (
-              <span className='ml-1.5 whitespace-nowrap text-[12.5px] font-bold tracking-wide'>
-                Menus
-              </span>
-            )}
+            <AnimatePresence initial={false}>
+              {isAllMenusOpen && (
+                <motion.span
+                  initial={{ opacity: 0, width: 0, marginLeft: 0 }}
+                  animate={{ opacity: 1, width: 'auto', marginLeft: 6 }}
+                  exit={{ opacity: 0, width: 0, marginLeft: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                  className='relative z-10 overflow-hidden whitespace-nowrap text-[12px] font-bold tracking-wide'
+                >
+                  Menus
+                </motion.span>
+              )}
+            </AnimatePresence>
           </motion.button>
         </nav>
       </div>

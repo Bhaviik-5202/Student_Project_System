@@ -33,7 +33,7 @@ export const navigationItems = [
       {
         title: 'Project Groups',
         path: '/project-groups',
-        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        roles: ROLE_COMBINATIONS.ALL,
       },
       {
         title: 'Guide Allocation',
@@ -80,7 +80,7 @@ export const navigationItems = [
       {
         title: 'Schedule Meeting',
         path: '/meetings/new',
-        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
       },
     ],
   },
@@ -156,7 +156,7 @@ export const navigationItems = [
       {
         title: 'Reports',
         path: '/reports',
-        roles: ROLE_COMBINATIONS.ADMIN_ONLY,
+        roles: ROLE_COMBINATIONS.ADMIN_FACULTY,
       },
     ],
   },

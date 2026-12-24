@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as DocumentPicker from 'expo-document-picker';
 import {
   Archive,
   Award,
@@ -18,18 +19,23 @@ import {
   Edit3,
   ExternalLink,
   FilePlus,
+  FileText,
   Flag,
   FolderGit2,
   Globe,
+  Link2,
   Star,
   Trash2,
   TrendingUp,
+  UploadCloud,
   UserCheck,
   Users,
   X,
 } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
+import { RangeSlider } from '../../components/RangeSlider';
 import {
   Avatar,
   Badge,
@@ -40,6 +46,7 @@ import {
   InputField,
   LoadingState,
   ProgressBar,
+  SearchBar,
   SelectPickerField,
   StatusBadge,
 } from '../../components/UI';
@@ -49,10 +56,49 @@ import { hasPermission } from '../../config/roles';
 import { projectService } from '../../services/projectService';
 import { Project, User } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
-import { formatDate, timeAgo } from '../../utils/formatters';
+import {
+  formatDate,
+  resolveMediaUrl,
+  timeAgo,
+  VALIDATION_REGEX,
+} from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<any, 'ProjectDetails'>;
 type DetailTab = 'overview' | 'team' | 'files' | 'reviews' | 'activity';
+
+const FILE_TYPE_OPTIONS = [
+  'PDF',
+  'DOCX',
+  'PPTX',
+  'XLSX',
+  'TXT',
+  'ZIP',
+  'Image',
+  'Video',
+  'GitHub',
+  'Drive / Link',
+  'Other',
+].map((t) => ({ label: t, value: t }));
+
+function inferFileType(name: string, mime?: string): string {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (ext === 'pdf') return 'PDF';
+  if (['doc', 'docx'].includes(ext)) return 'DOCX';
+  if (['ppt', 'pptx'].includes(ext)) return 'PPTX';
+  if (['xls', 'xlsx'].includes(ext)) return 'XLSX';
+  if (ext === 'txt') return 'TXT';
+  if (['zip', 'rar', '7z'].includes(ext)) return 'ZIP';
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext) || (mime || '').startsWith('image/')) return 'Image';
+  if (['mp4', 'webm', 'mov'].includes(ext) || (mime || '').startsWith('video/')) return 'Video';
+  return 'Other';
+}
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${bytes} B`;
+}
 
 const STATUS_OPTIONS = [
   { label: 'Planning', value: 'planning' },
@@ -77,14 +123,17 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
 
   // Modals
   const [progressModal, setProgressModal] = useState(false);
-  const [progressVal, setProgressVal] = useState('0');
+  const [progressNum, setProgressNum] = useState(0);
   const [statusVal, setStatusVal] = useState('in_progress');
   const [progressNote, setProgressNote] = useState('');
 
   const [fileModal, setFileModal] = useState(false);
+  const [fileMode, setFileMode] = useState<'upload' | 'link'>('upload');
+  const [pickedFile, setPickedFile] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [fileName, setFileName] = useState('');
   const [fileUrl, setFileUrl] = useState('');
   const [fileType, setFileType] = useState('PDF');
+  const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
 
   const [reviewModal, setReviewModal] = useState(false);
   const [rating, setRating] = useState('5');
@@ -97,6 +146,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
 
   const [studentsModal, setStudentsModal] = useState(false);
   const [studentsList, setStudentsList] = useState<User[]>([]);
+  const [studentSearch, setStudentSearch] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
@@ -108,6 +158,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
   const canAssignStudents = hasPermission(user?.role, 'assign_students');
   const canUpdateProgress = hasPermission(user?.role, 'update_project_progress');
   const canReview = hasPermission(user?.role, 'review_project');
+  const canAttachFile = hasPermission(user?.role, 'attach_project_file');
   const canRemoveFile = hasPermission(user?.role, 'remove_project_file');
 
   const loadProject = useCallback(
@@ -119,7 +170,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       try {
         const data = await projectService.getProjectById(id);
         setProject(data);
-        setProgressVal(String(data.progress ?? 0));
+        setProgressNum(Math.min(100, Math.max(0, Number(data.progress ?? 0))));
         setStatusVal(data.status || 'assigned');
       } catch (err) {
         setError(getErrorMessage(err, 'Unable to load project details.'));
@@ -138,16 +189,12 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
   const projectId = project?._id || project?.id || id;
 
   const handleSaveProgress = async () => {
-    const numeric = Number(progressVal);
-    if (Number.isNaN(numeric) || numeric < 0 || numeric > 100) {
-      Alert.alert('Invalid Progress', 'Progress must be between 0 and 100.');
-      return;
-    }
+    const numeric = Math.min(100, Math.max(0, Math.round(progressNum)));
     setSubmitting(true);
     try {
       await projectService.updateProgress(projectId, {
         progress: numeric,
-        status: statusVal,
+        status: numeric === 100 ? 'completed' : statusVal,
         note: progressNote.trim() || undefined,
       });
       setProgressModal(false);
@@ -160,24 +207,86 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
     }
   };
 
-  const handleAddFile = async () => {
-    if (!fileName.trim() || !fileUrl.trim()) {
-      Alert.alert('Missing Details', 'Please provide both file name and URL.');
-      return;
+  const closeFileModal = () => {
+    setFileModal(false);
+    setPickedFile(null);
+    setFileName('');
+    setFileUrl('');
+    setFileType('PDF');
+    setFileErrors({});
+    setFileMode('upload');
+  };
+
+  const handlePickProjectFile = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        copyToCacheDirectory: true,
+      });
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        if (asset.size && asset.size > 50 * 1024 * 1024) {
+          setFileErrors((prev) => ({ ...prev, file: 'Maximum allowed file size is 50 MB.' }));
+          return;
+        }
+        setPickedFile(asset);
+        setFileType(inferFileType(asset.name, asset.mimeType));
+        if (!fileName.trim()) {
+          setFileName(asset.name.replace(/\.[^/.]+$/, ''));
+        }
+        setFileErrors((prev) => {
+          const next = { ...prev };
+          delete next.file;
+          delete next.name;
+          return next;
+        });
+      }
+    } catch (err) {
+      Alert.alert('Picker Error', getErrorMessage(err));
     }
+  };
+
+  const handleAddFile = async () => {
+    const errs: Record<string, string> = {};
+    if (!fileName.trim()) errs.name = 'Document name is required.';
+    if (!fileType.trim()) errs.fileType = 'Please select a file type.';
+
+    if (fileMode === 'upload') {
+      if (!pickedFile) errs.file = 'Please choose a file from your device.';
+    } else {
+      const cleanUrl = fileUrl.trim();
+      if (!cleanUrl) errs.url = 'Document or repository URL is required.';
+      else if (!VALIDATION_REGEX.URL.test(cleanUrl)) {
+        errs.url = 'Enter a valid URL starting with http:// or https://';
+      }
+    }
+
+    setFileErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
     setSubmitting(true);
     try {
-      await projectService.addProjectFile(projectId, {
-        name: fileName.trim(),
-        url: fileUrl.trim(),
-        fileType: fileType.trim() || 'Link',
-      });
-      setFileModal(false);
-      setFileName('');
-      setFileUrl('');
+      if (fileMode === 'upload' && pickedFile) {
+        const formData = new FormData();
+        formData.append('name', fileName.trim());
+        formData.append('fileType', fileType.trim());
+        formData.append('file', {
+          uri: pickedFile.uri,
+          name: pickedFile.name,
+          type: pickedFile.mimeType || 'application/octet-stream',
+        } as any);
+        await projectService.addProjectFile(projectId, formData);
+      } else {
+        await projectService.addProjectFile(projectId, {
+          name: fileName.trim(),
+          url: fileUrl.trim(),
+          fileType: fileType.trim() || 'Drive / Link',
+        });
+      }
+      closeFileModal();
       await loadProject(true);
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err));
+      Alert.alert('Upload Failed', getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -257,6 +366,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
     try {
       const list = await projectService.getActiveStudents('');
       setStudentsList(list);
+      setStudentSearch('');
       const existing = Array.isArray(project?.members)
         ? project!.members.map((m) => (typeof m === 'object' ? m._id || m.id || '' : m)).filter(Boolean)
         : [];
@@ -266,6 +376,18 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       Alert.alert('Error', getErrorMessage(err));
     }
   };
+
+  const filteredStudentsList = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return studentsList;
+    return studentsList.filter(
+      (s) =>
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.enrollmentNumber || '').toLowerCase().includes(q) ||
+        (s.email || '').toLowerCase().includes(q) ||
+        (s.department || '').toLowerCase().includes(q)
+    );
+  }, [studentsList, studentSearch]);
 
   const handleAssignStudents = async () => {
     setSubmitting(true);
@@ -641,41 +763,51 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
           {/* FILES TAB */}
           {tab === 'files' && (
             <View style={styles.tabContent}>
-              <Button
-                title="Attach Document or Link"
-                onPress={() => setFileModal(true)}
-                icon={<FilePlus size={16} color="#ffffff" />}
-              />
+              {canAttachFile && (
+                <Button
+                  title="Attach Document or Link"
+                  onPress={() => setFileModal(true)}
+                  icon={<FilePlus size={16} color="#ffffff" />}
+                />
+              )}
               {filesList.length === 0 ? (
                 <EmptyState
                   title="No files attached"
-                  message="Attach GitHub links, Google Drive PDFs, or project deliverables here."
+                  message={
+                    canAttachFile
+                      ? 'Attach GitHub links, Google Drive PDFs, or project deliverables here.'
+                      : 'Files uploaded by your faculty guide or admin will appear here.'
+                  }
                 />
               ) : (
-                filesList.map((f, idx) => (
-                  <Card key={f._id || `${idx}`} style={styles.fileCard}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.personName, { color: colors.text }]}>{f.name}</Text>
-                      <Text style={{ fontSize: 12, color: colors.textMuted }} numberOfLines={1}>
-                        {f.fileType || 'File'} • {f.url}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      onPress={() => Linking.openURL(f.url)}
-                      style={[styles.smallBtn, { backgroundColor: colors.primarySoft }]}
-                    >
-                      <ExternalLink size={16} color={colors.primary} />
-                    </TouchableOpacity>
-                    {canRemoveFile && f._id ? (
+                filesList.map((f, idx) => {
+                  const openUrl = resolveMediaUrl(f.url) || f.url;
+                  return (
+                    <Card key={f._id || `${idx}`} style={styles.fileCard}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.personName, { color: colors.text }]}>{f.name}</Text>
+                        <Text style={{ fontSize: 12, color: colors.textMuted }} numberOfLines={1}>
+                          {f.fileType || 'File'}
+                          {f.size && f.size !== 'N/A' ? ` • ${f.size}` : ''}
+                        </Text>
+                      </View>
                       <TouchableOpacity
-                        onPress={() => handleRemoveFile(f._id!)}
-                        style={[styles.smallBtn, { backgroundColor: colors.errorSoft }]}
+                        onPress={() => Linking.openURL(openUrl)}
+                        style={[styles.smallBtn, { backgroundColor: colors.primarySoft }]}
                       >
-                        <Trash2 size={16} color={colors.error} />
+                        <ExternalLink size={16} color={colors.primary} />
                       </TouchableOpacity>
-                    ) : null}
-                  </Card>
-                ))
+                      {canRemoveFile && f._id ? (
+                        <TouchableOpacity
+                          onPress={() => handleRemoveFile(f._id!)}
+                          style={[styles.smallBtn, { backgroundColor: colors.errorSoft }]}
+                        >
+                          <Trash2 size={16} color={colors.error} />
+                        </TouchableOpacity>
+                      ) : null}
+                    </Card>
+                  );
+                })
               )}
             </View>
           )}
@@ -685,7 +817,7 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
             <View style={styles.tabContent}>
               {canReview && (
                 <Button
-                  title="Add Evaluation Review"
+                  title={user?.role === 'student' ? 'Add Review' : 'Add Evaluation Review'}
                   onPress={() => setReviewModal(true)}
                   icon={<Award size={16} color="#ffffff" />}
                 />
@@ -752,84 +884,194 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
         </ScreenContainer>
       ) : null}
 
-      {/* Progress Modal */}
+      {/* Progress Modal with Range Slider */}
       <Modal visible={progressModal} transparent animationType="slide" onRequestClose={() => setProgressModal(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setProgressModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
-            <View style={styles.rowBetween}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Update Progress</Text>
-              <TouchableOpacity onPress={() => setProgressModal(false)}>
-                <X size={20} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <InputField
-              label="Progress Percentage (0-100)"
-              value={progressVal}
-              onChangeText={setProgressVal}
-              keyboardType="number-pad"
-            />
-            <SelectPickerField
-              label="Status"
-              value={statusVal}
-              onSelect={setStatusVal}
-              options={STATUS_OPTIONS}
-            />
-            <InputField
-              label="Progress Note"
-              value={progressNote}
-              onChangeText={setProgressNote}
-              placeholder="Optional summary of milestone completed"
-            />
-            <Button title="Save Progress" onPress={handleSaveProgress} loading={submitting} />
-          </Pressable>
-        </Pressable>
+        <KeyboardModalSheet onClose={() => setProgressModal(false)}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>Update Progress</Text>
+                <TouchableOpacity onPress={() => setProgressModal(false)}>
+                  <X size={20} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+              <RangeSlider
+                value={progressNum}
+                onChange={(val) => {
+                  setProgressNum(val);
+                  if (val === 100) setStatusVal('completed');
+                  else if (val > 0 && statusVal === 'completed') setStatusVal('in_progress');
+                }}
+              />
+              <SelectPickerField
+                label="Status"
+                value={statusVal}
+                onSelect={setStatusVal}
+                options={STATUS_OPTIONS}
+              />
+              <InputField
+                label="Progress Note"
+                value={progressNote}
+                onChangeText={setProgressNote}
+                placeholder="Optional summary of milestone completed"
+                multiline
+                style={{ minHeight: 62, textAlignVertical: 'top' }}
+              />
+              <Button title="Save Progress" onPress={handleSaveProgress} loading={submitting} />
+        </KeyboardModalSheet>
       </Modal>
 
-      {/* Attach File Modal */}
-      <Modal visible={fileModal} transparent animationType="slide" onRequestClose={() => setFileModal(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setFileModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
-            <View style={styles.rowBetween}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Attach Project File / Link</Text>
-              <TouchableOpacity onPress={() => setFileModal(false)}>
-                <X size={20} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <InputField
-              label="Document Name"
-              required
-              value={fileName}
-              onChangeText={setFileName}
-              placeholder="e.g. SRS Document v1"
-            />
-            <InputField
-              label="Document / Repo URL"
-              required
-              value={fileUrl}
-              onChangeText={setFileUrl}
-              placeholder="https://drive.google.com/..."
-              autoCapitalize="none"
-            />
-            <InputField
-              label="File Type"
-              value={fileType}
-              onChangeText={setFileType}
-              placeholder="PDF / DOCX / GitHub"
-            />
-            <Button title="Attach File" onPress={handleAddFile} loading={submitting} />
-          </Pressable>
-        </Pressable>
+      {/* Attach Project File / Link Modal */}
+      <Modal visible={fileModal} transparent animationType="slide" onRequestClose={closeFileModal}>
+        <KeyboardModalSheet onClose={closeFileModal}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>Attach Project File / Link</Text>
+                <TouchableOpacity onPress={closeFileModal}>
+                  <X size={20} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={[styles.modeSwitch, { backgroundColor: colors.surface }]}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setFileMode('upload');
+                    setFileErrors({});
+                  }}
+                  style={[
+                    styles.modePill,
+                    fileMode === 'upload' && { backgroundColor: colors.card, borderColor: colors.primary },
+                  ]}
+                >
+                  <UploadCloud size={15} color={fileMode === 'upload' ? colors.primary : colors.textMuted} />
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: fileMode === 'upload' ? '800' : '600',
+                      color: fileMode === 'upload' ? colors.primary : colors.textSecondary,
+                    }}
+                  >
+                    Upload File
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setFileMode('link');
+                    setFileErrors({});
+                  }}
+                  style={[
+                    styles.modePill,
+                    fileMode === 'link' && { backgroundColor: colors.card, borderColor: colors.primary },
+                  ]}
+                >
+                  <Link2 size={15} color={fileMode === 'link' ? colors.primary : colors.textMuted} />
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: fileMode === 'link' ? '800' : '600',
+                      color: fileMode === 'link' ? colors.primary : colors.textSecondary,
+                    }}
+                  >
+                    External Link
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {fileMode === 'upload' ? (
+                <View style={{ marginBottom: 14 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={handlePickProjectFile}
+                    style={[
+                      styles.pickerBox,
+                      {
+                        borderColor: fileErrors.file ? colors.error : pickedFile ? colors.primary : colors.border,
+                        backgroundColor: pickedFile ? colors.primarySoft : colors.surface,
+                      },
+                    ]}
+                  >
+                    {pickedFile ? (
+                      <>
+                        <FileText size={22} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+                            {pickedFile.name}
+                          </Text>
+                          <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
+                            {formatBytes(pickedFile.size) || 'Selected'} • Tap to change
+                          </Text>
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud size={22} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
+                            Choose file from device
+                          </Text>
+                          <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
+                            PDF, DOCX, PPTX, XLSX, ZIP, Images, MP4 (max 50 MB)
+                          </Text>
+                        </View>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                  {fileErrors.file ? (
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.error, marginTop: 4 }}>
+                      {fileErrors.file}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : (
+                <InputField
+                  label="Document / Repo URL"
+                  required
+                  value={fileUrl}
+                  onChangeText={(v) => {
+                    setFileUrl(v);
+                    setFileErrors((p) => { const n = { ...p }; delete n.url; return n; });
+                  }}
+                  error={fileErrors.url}
+                  placeholder="https://drive.google.com/..."
+                  autoCapitalize="none"
+                  keyboardType="url"
+                />
+              )}
+
+              <InputField
+                label="Document Name"
+                required
+                value={fileName}
+                onChangeText={(v) => {
+                  setFileName(v);
+                  setFileErrors((p) => { const n = { ...p }; delete n.name; return n; });
+                }}
+                error={fileErrors.name}
+                placeholder="e.g. SRS Document v1"
+              />
+              <SelectPickerField
+                label="File Type"
+                required
+                value={fileType}
+                onSelect={(v) => {
+                  setFileType(v);
+                  setFileErrors((p) => { const n = { ...p }; delete n.fileType; return n; });
+                }}
+                error={fileErrors.fileType}
+                options={FILE_TYPE_OPTIONS}
+              />
+              <Button
+                title={fileMode === 'upload' ? 'Upload & Attach' : 'Attach Link'}
+                onPress={handleAddFile}
+                loading={submitting}
+              />
+        </KeyboardModalSheet>
       </Modal>
 
       {/* Review Modal */}
       <Modal visible={reviewModal} transparent animationType="slide" onRequestClose={() => setReviewModal(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setReviewModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setReviewModal(false)}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Add Evaluation Review</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
+                {user?.role === 'student' ? 'Add Project Review' : 'Add Evaluation Review'}
+              </Text>
               <TouchableOpacity onPress={() => setReviewModal(false)}>
                 <X size={20} color={colors.textMuted} />
               </TouchableOpacity>
@@ -856,15 +1098,12 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
               style={{ minHeight: 80, textAlignVertical: 'top' }}
             />
             <Button title="Submit Review" onPress={handleAddReview} loading={submitting} />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
 
       {/* Assign Guide Modal */}
       <Modal visible={guideModal} transparent animationType="slide" onRequestClose={() => setGuideModal(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setGuideModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setGuideModal(false)}>
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Assign Faculty Guide</Text>
               <TouchableOpacity onPress={() => setGuideModal(false)}>
@@ -882,15 +1121,12 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
               }))}
             />
             <Button title="Save Guide Assignment" onPress={handleAssignGuide} loading={submitting} />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
 
-      {/* Assign Students Modal */}
+      {/* Assign Students Modal with Search Bar (Name, Enrollment No., Dept) */}
       <Modal visible={studentsModal} transparent animationType="slide" onRequestClose={() => setStudentsModal(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setStudentsModal(false)}>
-          <Pressable style={[styles.modalBody, { backgroundColor: colors.card, maxHeight: '82%', paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setStudentsModal(false)} maxHeightPct={86}>
             <View style={styles.rowBetween}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>
                 Assign Student Team ({selectedStudentIds.length} selected)
@@ -899,42 +1135,57 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
                 <X size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
-            <ScrollView style={{ maxHeight: 340, marginVertical: 10 }}>
-              {studentsList.map((s) => {
-                const sid = s._id || s.id || '';
-                const checked = selectedStudentIds.includes(sid);
-                return (
-                  <TouchableOpacity
-                    key={sid}
-                    onPress={() =>
-                      setSelectedStudentIds((prev) =>
-                        checked ? prev.filter((x) => x !== sid) : [...prev, sid]
-                      )
-                    }
-                    style={[
-                      styles.checkRow,
-                      {
-                        borderBottomColor: colors.divider,
-                        backgroundColor: checked ? colors.primarySoft : 'transparent',
-                      },
-                    ]}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>
-                        {s.name}
-                      </Text>
-                      <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                        {s.enrollmentNumber || s.email}
-                      </Text>
-                    </View>
-                    {checked && <Check size={18} color={colors.primary} />}
-                  </TouchableOpacity>
-                );
-              })}
+            <View style={{ marginBottom: 8 }}>
+              <SearchBar
+                value={studentSearch}
+                onChangeText={setStudentSearch}
+                placeholder="Search by enrollment no., name, email..."
+              />
+            </View>
+            <ScrollView style={{ maxHeight: 330, marginBottom: 10 }} keyboardShouldPersistTaps="handled">
+              {filteredStudentsList.length === 0 ? (
+                <EmptyState
+                  title="No matching students"
+                  message="Try searching with a different enrollment number or name."
+                />
+              ) : (
+                filteredStudentsList.map((s) => {
+                  const sid = s._id || s.id || '';
+                  const checked = selectedStudentIds.includes(sid);
+                  return (
+                    <TouchableOpacity
+                      key={sid}
+                      onPress={() =>
+                        setSelectedStudentIds((prev) =>
+                          checked ? prev.filter((x) => x !== sid) : [...prev, sid]
+                        )
+                      }
+                      style={[
+                        styles.checkRow,
+                        {
+                          borderBottomColor: colors.divider,
+                          backgroundColor: checked ? colors.primarySoft : 'transparent',
+                        },
+                      ]}
+                    >
+                      <Avatar name={s.name} uri={s.avatar} size={36} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>
+                          {s.name}
+                        </Text>
+                        <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                          {s.enrollmentNumber ? `${s.enrollmentNumber} • ` : ''}
+                          {s.department || s.email}
+                        </Text>
+                      </View>
+                      {checked && <Check size={18} color={colors.primary} />}
+                    </TouchableOpacity>
+                  );
+                })
+              )}
             </ScrollView>
             <Button title="Save Team Members" onPress={handleAssignStudents} loading={submitting} />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );
@@ -982,8 +1233,36 @@ const styles = StyleSheet.create({
   checkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    gap: 10,
+    paddingVertical: 11,
     paddingHorizontal: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modeSwitch: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 5,
+    borderRadius: 13,
+    marginBottom: 14,
+  },
+  modePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  pickerBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
   },
 });

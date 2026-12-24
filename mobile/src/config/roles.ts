@@ -92,7 +92,7 @@ const ROLE_PERMISSIONS: Record<UserRole, AppPermission[]> = {
     'edit_meeting',
     'manage_timelines',
   ],
-  student: ['attach_project_file'],
+  student: ['review_project'],
 };
 
 export function hasRole(role: UserRole | undefined | null, allowed: UserRole[]): boolean {

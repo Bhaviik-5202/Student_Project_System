@@ -66,8 +66,8 @@ export const PageHeader = ({
   subtitle,
   description,
   icon: Icon = FolderKanban,
-  iconColor = 'text-indigo-600 dark:text-indigo-400',
-  iconBg = 'bg-gradient-to-br from-indigo-50 to-blue-100/50 dark:from-indigo-950/70 dark:to-blue-900/40 border border-indigo-100/80 dark:border-indigo-900/50 shadow-sm',
+  iconColor = 'text-indigo-600 dark:text-indigo-300',
+  iconBg = 'bg-white/90 dark:bg-indigo-500/15 border border-indigo-200/75 dark:border-indigo-400/25 shadow-[0_1px_2px_rgba(37,99,235,0.08)]',
   iconSize,
   badge,
   badgeText,
@@ -130,10 +130,10 @@ export const PageHeader = ({
       className={`
         sps-page-header sps-ph-variant-${effectiveVariant}
         relative w-full flex flex-col items-start gap-2 sm:gap-4 md:flex-row md:items-center md:justify-between
-        rounded-xl sm:rounded-2xl border border-slate-200/80 sm:border-slate-300 dark:border-slate-800 sm:dark:border-slate-600
-        bg-white/95 sm:bg-gradient-to-r sm:from-white sm:via-slate-50/50 sm:to-white
-        shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:shadow-md backdrop-blur-sm transition-all duration-200 overflow-hidden
-        dark:bg-slate-900/95 sm:dark:from-slate-900 sm:dark:via-slate-800/90 sm:dark:to-slate-900
+        rounded-xl sm:rounded-2xl border border-indigo-100/90 dark:border-indigo-500/20
+        bg-gradient-to-r from-[#eef3ff] via-[#f6f9ff] to-white
+        shadow-[0_1px_3px_rgba(37,99,235,0.06)] transition-all duration-200 overflow-hidden
+        dark:from-[#0f172a] dark:via-[#14203b] dark:to-[#0f172a]
         ${styles.wrapper}
         ${className}
       `}
@@ -141,7 +141,12 @@ export const PageHeader = ({
       data-testid={testId}
       role='banner'
     >
-      <div className='sps-ph-main relative z-10 flex items-center gap-2.5 sm:gap-4 min-w-0 w-full md:w-auto mt-0'>
+      {/* Subtle active-page accent bar */}
+      <span
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400'
+      />
+      <div className='sps-ph-main relative z-10 flex items-center gap-2.5 sm:gap-4 min-w-0 w-full md:w-auto mt-0 pl-1'>
         {Icon && (
           <div
             className={`
@@ -169,8 +174,8 @@ export const PageHeader = ({
           <div className='sps-ph-title-row flex items-center gap-1.5 sm:gap-2.5 flex-wrap'>
             <h1
               className={`
-              sps-ph-title font-bold text-slate-900 dark:text-white
-              tracking-tight break-words max-w-full
+              sps-ph-title font-extrabold text-slate-900 dark:text-white
+              tracking-[-0.025em] break-words max-w-full
               ${styles.title}
             `}
             >
@@ -199,8 +204,8 @@ export const PageHeader = ({
           {subContent && (
             <p
               className={`
-              sps-ph-subtitle text-slate-500 dark:text-slate-400
-              font-normal sm:font-medium leading-snug sm:leading-relaxed break-words max-w-full line-clamp-2 sm:line-clamp-none
+              sps-ph-subtitle text-slate-600 dark:text-slate-300/90
+              font-medium leading-snug sm:leading-relaxed break-words max-w-full line-clamp-2 sm:line-clamp-none
               ${styles.subtitle}
             `}
             >

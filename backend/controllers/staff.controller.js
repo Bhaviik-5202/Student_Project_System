@@ -44,11 +44,11 @@ exports.createStaff = async (req, res) => {
       res,
       {
         success: !result.error,
-        message: result.error ? result.message : 'Staff created successfully',
+        message: result.error ? result.message : 'Faculty member registered successfully',
         data: result.data || null,
-        error: result.error || null,
+        error: result.error ? result.message : null,
       },
-      result.error ? 400 : 201
+      result.statusCode || (result.error ? 400 : 201)
     );
   } catch (error) {
     sendResponse(

@@ -81,6 +81,55 @@ describe('Project API', function () {
     expect(res.body.data.title).to.equal('Updated Project');
   });
 
+  it('should upload a project file via multipart and attach a link via JSON', async function () {
+    const badRes = await request(app)
+      .post(`/api/v1/projects/${projectId}/files`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: '' });
+    expect(badRes.statusCode).to.equal(400);
+
+    const uploadRes = await request(app)
+      .post(`/api/v1/projects/${projectId}/files`)
+      .set('Authorization', `Bearer ${token}`)
+      .field('name', 'SRS Test Upload')
+      .field('fileType', 'TXT')
+      .attach('file', Buffer.from('Sample SRS contents'), 'srs_test.txt');
+
+    expect(uploadRes.statusCode).to.equal(200);
+    expect(uploadRes.body.success).to.be.true;
+    const uploaded = uploadRes.body.data.files.find((f) => f.name === 'SRS Test Upload');
+    expect(uploaded).to.exist;
+    expect(uploaded.url).to.match(/^\/uploads\//);
+    expect(uploaded.fileType).to.equal('TXT');
+
+    const fs = require('fs');
+    const path = require('path');
+    const savedPath = path.join(__dirname, '..', uploaded.url.replace(/^\//, ''));
+    if (fs.existsSync(savedPath)) fs.unlinkSync(savedPath);
+
+    const linkRes = await request(app)
+      .post(`/api/v1/projects/${projectId}/files`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: 'GitHub Repo',
+        url: 'https://github.com/example/repo',
+        fileType: 'GitHub',
+      });
+    expect(linkRes.statusCode).to.equal(200);
+    expect(linkRes.body.data.files.length).to.equal(2);
+  });
+
+  it('should update project progress and auto-complete at 100%', async function () {
+    const res = await request(app)
+      .patch(`/api/v1/projects/${projectId}/progress`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ progress: 100, status: 'in_progress', note: 'Finished all deliverables' });
+
+    expect(res.statusCode).to.equal(200);
+    expect(res.body.data.progress).to.equal(100);
+    expect(res.body.data.status).to.equal('completed');
+  });
+
   it('should delete a project', async function () {
     const res = await request(app)
       .delete(`/api/v1/projects/${projectId}`)

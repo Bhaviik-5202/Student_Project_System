@@ -37,6 +37,8 @@ export interface User {
   facultyId?: string;
   adminId?: string;
   designation?: string;
+  qualification?: string;
+  specialization?: string;
   joiningDate?: string;
   settings?: UserSettings;
   createdAt?: string;
@@ -266,6 +268,8 @@ export interface StaffRecord {
   facultyId?: string;
   department?: string;
   designation?: string;
+  qualification?: string;
+  specialization?: string;
   phone?: string;
   status: string;
   joiningDate?: string;
@@ -290,7 +294,12 @@ export interface BackupEntry {
   name: string;
   type: string;
   size: string;
+  sizeBytes?: number;
+  totalDocuments?: number;
+  collections?: Array<{ name: string; count: number }>;
   date: string;
+  createdAt?: string;
+  restoredAt?: string | null;
   status: string;
 }
 

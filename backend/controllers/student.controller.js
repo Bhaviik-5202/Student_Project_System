@@ -23,12 +23,12 @@ exports.createStudent = async (req, res) => {
       {
         success: !result.error,
         message: result.error
-          ? 'Failed to create student'
+          ? result.message || 'Failed to create student'
           : 'Student created successfully',
         data: result.data || null,
-        error: result.error || null,
+        error: result.error ? result.message : null,
       },
-      result.error ? 400 : 201
+      result.statusCode || (result.error ? 400 : 201)
     );
   } catch (error) {
     sendResponse(

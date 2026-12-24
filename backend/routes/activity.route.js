@@ -10,39 +10,44 @@ const router = express.Router();
 const activityController = require('../controllers/activity.controller');
 const authMiddleware = require('../middleware/auth.middleware');
 
+const roleMiddleware = require('../middleware/roleMiddleware');
+
+// Restrict activity CRUD to Admin & Faculty (Delete Admin only)
+router.use(authMiddleware);
+
 /**
  * @route   POST /api/activities
  * @desc    Create new activity
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin, Faculty)
  */
-router.post('/', authMiddleware, activityController.createActivity);
+router.post('/', roleMiddleware(['admin', 'faculty']), activityController.createActivity);
 
 /**
  * @route   GET /api/activities
  * @desc    Get all activities
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin, Faculty)
  */
-router.get('/', authMiddleware, activityController.getAllActivities);
+router.get('/', roleMiddleware(['admin', 'faculty']), activityController.getAllActivities);
 
 /**
  * @route   GET /api/activities/:id
  * @desc    Get single activity by ID
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin, Faculty)
  */
-router.get('/:id', authMiddleware, activityController.getActivityById);
+router.get('/:id', roleMiddleware(['admin', 'faculty']), activityController.getActivityById);
 
 /**
  * @route   PUT /api/activities/:id
  * @desc    Update activity by ID
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin, Faculty)
  */
-router.put('/:id', authMiddleware, activityController.updateActivity);
+router.put('/:id', roleMiddleware(['admin', 'faculty']), activityController.updateActivity);
 
 /**
  * @route   DELETE /api/activities/:id
  * @desc    Delete activity by ID
- * @access  Private (Authenticated Users)
+ * @access  Private (Admin Only)
  */
-router.delete('/:id', authMiddleware, activityController.deleteActivity);
+router.delete('/:id', roleMiddleware(['admin']), activityController.deleteActivity);
 
 module.exports = router;

@@ -40,6 +40,18 @@ const staffSchema = new mongoose.Schema(
       trim: true,
       default: 'Assistant Professor',
     },
+    qualification: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [150, 'Qualification cannot exceed 150 characters'],
+    },
+    specialization: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [150, 'Specialization cannot exceed 150 characters'],
+    },
     phone: {
       type: String,
       trim: true,

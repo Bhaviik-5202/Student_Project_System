@@ -576,7 +576,9 @@ const ProjectDetails = () => {
             title='Faculty Evaluation & Reviews'
             icon={Star}
             action={
-              (user?.role === 'admin' || user?.role === 'faculty') && (
+              (user?.role === 'admin' ||
+                user?.role === 'faculty' ||
+                user?.role === 'student') && (
                 <PrimaryButton
                   icon={Star}
                   size='sm'

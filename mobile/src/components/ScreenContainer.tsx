@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Dimensions,
-  KeyboardAvoidingView,
   Platform,
   RefreshControl,
   ScrollView,
@@ -14,6 +13,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WifiOff } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useNetwork } from '../context/NetworkContext';
+import { useAutoScrollToFocusedInput } from '../hooks/useKeyboard';
 
 /**
  * Computes only the safe-area insets that the Android window has NOT already
@@ -78,6 +78,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
 }) => {
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
+  const { scrollViewRef, onScroll, keyboard } = useAutoScrollToFocusedInput();
 
   const paddingStyle: ViewStyle = {
     paddingTop: edges.includes('top') ? safe.top : 0,
@@ -85,6 +86,14 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
     paddingLeft: edges.includes('left') ? safe.left : 0,
     paddingRight: edges.includes('right') ? safe.right : 0,
   };
+
+  // Dynamic bottom padding inside ScrollView only when the OS window didn't already shrink
+  const baseBottom =
+    typeof contentStyle?.paddingBottom === 'number' ? contentStyle.paddingBottom : 28;
+  const dynamicPaddingBottom =
+    scroll && keyboard.isKeyboardVisible
+      ? baseBottom + keyboard.effectiveInset + 20
+      : baseBottom;
 
   return (
     <View
@@ -96,34 +105,38 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
       ]}
     >
       <OfflineBanner />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {scroll ? (
-          <ScrollView
-            style={styles.flex}
-            contentContainerStyle={[styles.scrollContent, contentStyle]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              onRefresh ? (
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  colors={[colors.primary]}
-                  tintColor={colors.primary}
-                  progressBackgroundColor={colors.card}
-                />
-              ) : undefined
-            }
-          >
-            {children}
-          </ScrollView>
-        ) : (
-          <View style={[styles.flex, contentStyle]}>{children}</View>
-        )}
-      </KeyboardAvoidingView>
+      {scroll ? (
+        <ScrollView
+          ref={scrollViewRef}
+          style={[styles.flex, { backgroundColor: colors.background }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            contentStyle,
+            { paddingBottom: dynamicPaddingBottom },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          overScrollMode="never"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[colors.primary]}
+                tintColor={colors.primary}
+                progressBackgroundColor={colors.card}
+              />
+            ) : undefined
+          }
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.flex, contentStyle]}>{children}</View>
+      )}
     </View>
   );
 };

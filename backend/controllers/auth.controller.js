@@ -502,6 +502,15 @@ exports.updateProfile = async (req, res) => {
     // Prevent role change via profile update
     const { role, ...updateData } = req.body;
 
+    // Students cannot edit academic placement fields
+    if (String(req.user.role || '').toLowerCase() === 'student') {
+      delete updateData.semester;
+      delete updateData.academicYear;
+      delete updateData.year;
+      delete updateData.department;
+      delete updateData.enrollmentNumber;
+    }
+
     if (req.file) {
       updateData.avatar = req.file.path;
     }

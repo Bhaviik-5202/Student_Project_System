@@ -1,5 +1,12 @@
 const Setting = require('../models/setting.model');
 const sendResponse = require('../utils/response');
+const {
+  DEFAULT_SETTINGS,
+  getPublicSystemSettings,
+  invalidateSettingsCache,
+} = require('../utils/systemSettings');
+
+const ALLOWED_KEYS = new Set(Object.keys(DEFAULT_SETTINGS));
 
 /**
  * Setting Controller
@@ -16,7 +23,7 @@ const sendResponse = require('../utils/response');
  */
 exports.getAllSettings = async (req, res) => {
   try {
-    const settings = await Setting.find();
+    const settings = await Setting.find({ key: { $in: Array.from(ALLOWED_KEYS) } });
     sendResponse(
       res,
       {
@@ -33,6 +40,38 @@ exports.getAllSettings = async (req, res) => {
       {
         success: false,
         message: 'Failed to fetch settings',
+        data: null,
+        error: error.message,
+      },
+      500
+    );
+  }
+};
+
+/**
+ * Fetch safe public operational settings (term, maintenance, upload limits)
+ * @route   GET /api/v1/settings/public
+ * @access  Public
+ */
+exports.getPublicSettings = async (req, res) => {
+  try {
+    const data = await getPublicSystemSettings();
+    sendResponse(
+      res,
+      {
+        success: true,
+        message: 'Public settings fetched successfully',
+        data,
+        error: null,
+      },
+      200
+    );
+  } catch (error) {
+    sendResponse(
+      res,
+      {
+        success: false,
+        message: 'Failed to fetch public settings',
         data: null,
         error: error.message,
       },
@@ -87,6 +126,7 @@ exports.getSettingById = async (req, res) => {
 exports.createSetting = async (req, res) => {
   try {
     const setting = await Setting.create(req.body);
+    invalidateSettingsCache();
     sendResponse(
       res,
       {
@@ -159,6 +199,7 @@ exports.updateSetting = async (req, res) => {
       { key, value, description, category },
       { returnDocument: 'after', runValidators: true }
     );
+    invalidateSettingsCache();
 
     sendResponse(
       res,
@@ -191,8 +232,39 @@ exports.updateSetting = async (req, res) => {
  */
 exports.bulkUpdateSettings = async (req, res) => {
   try {
-    const settings = req.body; // Expecting { key1: val1, key2: val2, ... }
-    const updatePromises = Object.entries(settings).map(([key, value]) =>
+    const rawPayload =
+      req.body &&
+      typeof req.body.settings === 'object' &&
+      req.body.settings !== null &&
+      !Array.isArray(req.body.settings)
+        ? req.body.settings
+        : req.body || {};
+
+    const sanitized = {};
+    for (const [key, rawValue] of Object.entries(rawPayload)) {
+      if (!ALLOWED_KEYS.has(key) || rawValue === undefined) continue;
+      if (key === 'fileUploadLimit') {
+        const mb = Number(rawValue);
+        if (!Number.isFinite(mb) || mb < 1 || mb > 50) {
+          return sendResponse(
+            res,
+            {
+              success: false,
+              message: 'Max upload size must be between 1 and 50 MB.',
+              data: null,
+            },
+            400
+          );
+        }
+        sanitized[key] = Math.round(mb);
+      } else if (key === 'maintenanceMode' || key === 'emailNotifications') {
+        sanitized[key] = Boolean(rawValue);
+      } else {
+        sanitized[key] = String(rawValue).trim();
+      }
+    }
+
+    const updatePromises = Object.entries(sanitized).map(([key, value]) =>
       Setting.findOneAndUpdate(
         { key },
         { value },
@@ -201,13 +273,14 @@ exports.bulkUpdateSettings = async (req, res) => {
     );
 
     await Promise.all(updatePromises);
+    invalidateSettingsCache();
 
     sendResponse(
       res,
       {
         success: true,
-        message: 'All settings updated successfully',
-        data: settings,
+        message: 'System settings saved successfully',
+        data: sanitized,
         error: null,
       },
       200
@@ -269,6 +342,7 @@ exports.resetSettings = async (req, res) => {
 exports.deleteSetting = async (req, res) => {
   try {
     const setting = await Setting.findByIdAndDelete(req.params.id);
+    invalidateSettingsCache();
     sendResponse(
       res,
       {

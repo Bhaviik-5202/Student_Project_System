@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Calendar, Clock, Edit3, MapPin, Trash2, UserPlus, Users } from 'lucide-react-native';
+import { Ban, Calendar, Clock, Edit3, ExternalLink, MapPin, Trash2, UserPlus, Users } from 'lucide-react-native';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
@@ -50,9 +51,29 @@ export const MeetingDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
     }
   }, [id]);
 
-  useEffect(() => {
-    loadMeeting();
-  }, [loadMeeting]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadMeeting();
+    }, [loadMeeting])
+  );
+
+  const handleCancelMeeting = () => {
+    Alert.alert('Cancel Meeting', 'Mark this meeting as cancelled?', [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Yes, Cancel',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await meetingService.updateMeeting(id, { status: 'cancelled' });
+            await loadMeeting();
+          } catch (err) {
+            Alert.alert('Error', getErrorMessage(err));
+          }
+        },
+      },
+    ]);
+  };
 
   const handleJoin = async () => {
     setJoining(true);
@@ -92,6 +113,12 @@ export const MeetingDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
   const participants = Array.isArray(meeting?.participants) ? meeting!.participants : [];
   const organizer = meeting?.organizer && typeof meeting.organizer === 'object' ? meeting.organizer : null;
   const projectObj = meeting?.project && typeof meeting.project === 'object' ? meeting.project : null;
+  const myId = user?._id || user?.id;
+  const alreadyJoined = participants.some((p) => {
+    const pid = typeof p === 'object' ? p?._id || p?.id : p;
+    return Boolean(myId && pid && String(pid) === String(myId));
+  });
+  const isMeetLink = Boolean(meeting?.location && /^https?:\/\//i.test(meeting.location.trim()));
 
   return (
     <ScreenContainer scroll={false}>
@@ -152,20 +179,46 @@ export const MeetingDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
                 </Text>
               </View>
               {projectObj ? (
-                <View style={styles.metaRow}>
+                <TouchableOpacity
+                  onPress={() =>
+                    navigation.navigate('ProjectDetails', {
+                      id: projectObj._id || projectObj.id,
+                      title: projectObj.title,
+                    })
+                  }
+                  style={styles.metaRow}
+                >
                   <Badge label={`Project: ${projectObj.title}`} tone="purple" />
-                </View>
+                </TouchableOpacity>
               ) : null}
             </View>
 
+            {isMeetLink && (
+              <Button
+                title="Open Meeting Link"
+                variant="outline"
+                onPress={() => Linking.openURL(meeting.location!.trim())}
+                icon={<ExternalLink size={15} color={colors.primary} />}
+              />
+            )}
+
             <View style={styles.actions}>
               <Button
-                title="Join / Confirm Attendance"
+                title={alreadyJoined ? 'Attendance Confirmed' : 'Join / Confirm'}
+                disabled={alreadyJoined || meeting.status === 'cancelled'}
                 onPress={handleJoin}
                 loading={joining}
                 icon={<UserPlus size={16} color="#ffffff" />}
                 style={{ flex: 1 }}
               />
+              {canEdit && meeting.status !== 'cancelled' && meeting.status !== 'completed' && (
+                <Button
+                  title="Cancel"
+                  variant="secondary"
+                  onPress={handleCancelMeeting}
+                  icon={<Ban size={15} color={colors.warning} />}
+                />
+              )}
               {canDelete && (
                 <Button
                   title="Delete"
@@ -233,5 +286,5 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metaStack: { gap: 8, marginTop: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
 });

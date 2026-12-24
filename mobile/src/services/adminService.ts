@@ -41,6 +41,54 @@ export const adminService = {
     return Array.isArray(res.data) ? res.data : [];
   },
 
+  async getUsageStatistics(): Promise<Record<string, unknown>> {
+    const res = await apiGet<ApiResponse<Record<string, unknown>>>('/analytics/usage');
+    return res.data || {};
+  },
+
+  async getUserAnalytics(): Promise<Record<string, unknown>> {
+    const res = await apiGet<ApiResponse<Record<string, unknown>>>('/analytics/users');
+    return res.data || {};
+  },
+
+  async getProjectAnalytics(): Promise<Record<string, unknown>> {
+    const res = await apiGet<ApiResponse<Record<string, unknown>>>('/analytics/projects');
+    return res.data || {};
+  },
+
+  // Account Deletion Requests (Admin)
+  async getDeletionRequests(): Promise<Array<Record<string, unknown>>> {
+    const res = await apiGet<ApiResponse<Array<Record<string, unknown>>>>('/admin/deletion-requests');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async confirmDeletionRequest(id: string): Promise<ApiResponse<unknown>> {
+    return apiPost(`/admin/deletion-requests/${id}/confirm`);
+  },
+
+  async rejectDeletionRequest(id: string, adminNotes = ''): Promise<ApiResponse<unknown>> {
+    return apiPost(`/admin/deletion-requests/${id}/reject`, { adminNotes });
+  },
+
+  // Live Health Check
+  async checkHealth(): Promise<{ ok: boolean; latencyMs: number; message: string }> {
+    const started = Date.now();
+    try {
+      const res = await apiGet<ApiResponse<unknown>>('/health', { skipAuth: true });
+      return {
+        ok: res.success !== false,
+        latencyMs: Date.now() - started,
+        message: res.message || 'Health OK',
+      };
+    } catch {
+      return {
+        ok: false,
+        latencyMs: Date.now() - started,
+        message: 'Unable to reach API health endpoint',
+      };
+    }
+  },
+
   // Audit Logs (Backend mounts at /api/v1/auditlogs)
   async getAuditLogs(params: Record<string, string | number> = {}): Promise<AuditLogEntry[]> {
     const res = await apiGet<ApiResponse<AuditLogEntry[]>>('/auditlogs', { params });
@@ -63,7 +111,7 @@ export const adminService = {
   },
 
   async bulkUpdateSystemSettings(settings: Record<string, unknown>): Promise<ApiResponse<unknown>> {
-    return apiPut('/settings', { settings });
+    return apiPut('/settings', settings);
   },
 
   // Backups
@@ -106,6 +154,17 @@ export const adminService = {
       '/help/faqs',
       { skipAuth: true }
     );
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async getHelpGuide(): Promise<
+    Array<{ id: number; title: string; sections: Array<{ title: string; content: string }> }>
+  > {
+    const res = await apiGet<
+      ApiResponse<
+        Array<{ id: number; title: string; sections: Array<{ title: string; content: string }> }>
+      >
+    >('/help/guide', { skipAuth: true });
     return Array.isArray(res.data) ? res.data : [];
   },
 

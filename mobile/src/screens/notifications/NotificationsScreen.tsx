@@ -125,8 +125,8 @@ const AnimatedNotificationCard: React.FC<AnimatedNotificationCardProps> = ({
     <Animated.View
       layout={LinearTransition.springify().stiffness(350).damping(40)}
       exiting={FadeOut.duration(180)}
-      style={cardAnimStyle}
     >
+      <Animated.View style={cardAnimStyle}>
       <AnimatedPressable
         disabled={isBusy}
         onPressIn={handlePressIn}
@@ -224,6 +224,7 @@ const AnimatedNotificationCard: React.FC<AnimatedNotificationCardProps> = ({
           </View>
         </View>
       </AnimatedPressable>
+      </Animated.View>
     </Animated.View>
   );
 };

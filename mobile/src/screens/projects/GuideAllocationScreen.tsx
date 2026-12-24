@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Award, CheckCircle2, Users, X } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Badge,
@@ -72,7 +73,8 @@ export const GuideAllocationScreen: React.FC = () => {
     return faculty.filter(
       (f) =>
         f.name.toLowerCase().includes(q) ||
-        (f.department || '').toLowerCase().includes(q)
+        (f.department || '').toLowerCase().includes(q) ||
+        (f.email || '').toLowerCase().includes(q)
     );
   }, [faculty, search]);
 
@@ -105,7 +107,7 @@ export const GuideAllocationScreen: React.FC = () => {
 
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="Guide Allocation" subtitle="Faculty Workload & Mentors" showBack />
+      <AppHeader title="Guide Allocation" subtitle="Faculty Workload & Mentors" />
       {loading && projects.length === 0 ? (
         <LoadingState message="Loading faculty & projects..." />
       ) : error && projects.length === 0 ? (
@@ -146,7 +148,7 @@ export const GuideAllocationScreen: React.FC = () => {
           <SearchBar
             value={search}
             onChangeText={setSearch}
-            placeholder="Filter faculty by name or department..."
+            placeholder="Search faculty by name, department, or email..."
           />
 
           <SectionHeader title={`Faculty Mentors (${filteredFaculty.length})`} />
@@ -183,9 +185,7 @@ export const GuideAllocationScreen: React.FC = () => {
       )}
 
       <Modal visible={Boolean(selectedProject)} transparent animationType="slide" onRequestClose={() => setSelectedProject(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setSelectedProject(null)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setSelectedProject(null)}>
             <View style={styles.rowBetween}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, flex: 1 }}>
                 Assign Guide to {selectedProject?.title}
@@ -211,8 +211,7 @@ export const GuideAllocationScreen: React.FC = () => {
               loading={saving}
               icon={<CheckCircle2 size={16} color="#ffffff" />}
             />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );

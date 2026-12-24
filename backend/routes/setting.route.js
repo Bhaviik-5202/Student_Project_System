@@ -38,6 +38,13 @@ router.get(
 );
 
 /**
+ * @route   GET /api/v1/settings/public
+ * @desc    Retrieve non-sensitive operational settings (term, maintenance, upload limits)
+ * @access  Public
+ */
+router.get('/public', settingController.getPublicSettings);
+
+/**
  * @route   GET /api/v1/settings/:id
  * @desc    Retrieve a specific setting by ID
  * @access  Private (Admin Only)

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -10,8 +10,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { GraduationCap, Plus, Shield, Trash2, Users, X } from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Avatar,
@@ -38,7 +40,10 @@ import { getAdminId } from '../../utils/formatters';
 export const StudentsListScreen: React.FC = () => {
   const { user } = useAuth();
   const { colors } = useTheme();
+  const safe = useSmartSafeInsets();
+  const navigation = useNavigation<any>();
   const canDelete = hasPermission(user?.role, 'manage_students');
+  const canAddStudent = user?.role === 'admin';
 
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,9 +66,11 @@ export const StudentsListScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    load(false);
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load(false);
+    }, [load])
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -97,7 +104,7 @@ export const StudentsListScreen: React.FC = () => {
 
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="Students Directory" subtitle={`${filtered.length} students`} showBack />
+      <AppHeader title="Students Directory" subtitle={`${filtered.length} students`} />
       <View style={styles.searchPad}>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search name, enrollment no., department..." />
       </View>
@@ -139,8 +146,26 @@ export const StudentsListScreen: React.FC = () => {
               )}
             </Card>
           )}
-          ListEmptyComponent={<EmptyState title="No students found" message="Try a different search." />}
+          ListEmptyComponent={
+            <EmptyState
+              title="No students found"
+              message="Try a different search."
+              actionLabel={canAddStudent ? 'Add Student' : undefined}
+              onAction={canAddStudent ? () => navigation.navigate('AddStudent') : undefined}
+            />
+          }
         />
+      )}
+
+      {canAddStudent && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('AddStudent')}
+          style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) }]}
+          accessibilityLabel="Add student"
+        >
+          <Plus size={22} color="#ffffff" strokeWidth={2.4} />
+        </TouchableOpacity>
       )}
     </ScreenContainer>
   );
@@ -151,6 +176,7 @@ export const StaffListScreen: React.FC = () => {
   const { user } = useAuth();
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
+  const navigation = useNavigation<any>();
   const canManage = hasPermission(user?.role, 'manage_staff');
 
   const [staff, setStaff] = useState<StaffRecord[]>([]);
@@ -158,13 +184,6 @@ export const StaffListScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [department, setDepartment] = useState('Computer Engineering');
-  const [designation, setDesignation] = useState('Assistant Professor');
-  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -181,9 +200,11 @@ export const StaffListScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    load(false);
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load(false);
+    }, [load])
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -192,37 +213,27 @@ export const StaffListScreen: React.FC = () => {
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
+        (s.facultyId || '').toLowerCase().includes(q) ||
         (s.department || '').toLowerCase().includes(q)
     );
   }, [staff, search]);
 
-  const handleCreate = async () => {
-    if (!name.trim() || !email.trim()) {
-      Alert.alert('Validation', 'Name and email are required.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await peopleService.createStaff({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        department: department.trim(),
-        designation: designation.trim(),
-        role: 'faculty',
-      });
-      if (res.success) {
-        setModalOpen(false);
-        setName('');
-        setEmail('');
-        await load(true);
-      } else {
-        Alert.alert('Error', res.message || 'Failed to add staff.');
-      }
-    } catch (err) {
-      Alert.alert('Error', getErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
+  const handleDeleteStaff = (item: StaffRecord) => {
+    Alert.alert('Remove Faculty Member', `Remove ${item.name}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await peopleService.deleteStaff(item._id || item.id || '');
+            await load(true);
+          } catch (err) {
+            Alert.alert('Error', getErrorMessage(err));
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -230,10 +241,9 @@ export const StaffListScreen: React.FC = () => {
       <AppHeader
         title="Staff & Faculty"
         subtitle={`${filtered.length} members`}
-        showBack
       />
       <View style={styles.searchPad}>
-        <SearchBar value={search} onChangeText={setSearch} placeholder="Search faculty name or department..." />
+        <SearchBar value={search} onChangeText={setSearch} placeholder="Search name, faculty ID, department..." />
       </View>
       {loading && staff.length === 0 ? (
         <LoadingState message="Loading faculty..." />
@@ -262,43 +272,38 @@ export const StaffListScreen: React.FC = () => {
               <View style={styles.badgeRow}>
                 {item.facultyId ? <Badge label={item.facultyId} tone="primary" /> : null}
                 <Badge label={item.designation || 'Faculty'} tone="purple" />
+                {item.qualification ? <Badge label={item.qualification} tone="info" /> : null}
                 {item.department ? <Badge label={item.department} tone="neutral" /> : null}
               </View>
+              {canManage && (
+                <TouchableOpacity onPress={() => handleDeleteStaff(item)} style={styles.deleteLink}>
+                  <Trash2 size={14} color={colors.error} />
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.error }}>Delete</Text>
+                </TouchableOpacity>
+              )}
             </Card>
           )}
-          ListEmptyComponent={<EmptyState title="No faculty records" message="Add faculty members to assign project guides." />}
+          ListEmptyComponent={
+            <EmptyState
+              title="No faculty records"
+              message="Add faculty members to assign project guides."
+              actionLabel={canManage ? 'Add Faculty Member' : undefined}
+              onAction={canManage ? () => navigation.navigate('AddFaculty') : undefined}
+            />
+          }
         />
       )}
 
       {canManage && (
         <TouchableOpacity
           activeOpacity={0.85}
-          onPress={() => setModalOpen(true)}
+          onPress={() => navigation.navigate('AddFaculty')}
           style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) }]}
           accessibilityLabel="Add faculty member"
         >
           <Plus size={22} color="#ffffff" strokeWidth={2.4} />
         </TouchableOpacity>
       )}
-
-      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
-            <View style={styles.modalHeader}>
-              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Add Faculty Member</Text>
-              <TouchableOpacity onPress={() => setModalOpen(false)}>
-                <X size={20} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-            <InputField label="Full Name" required value={name} onChangeText={setName} />
-            <InputField label="Email" required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-            <InputField label="Department" value={department} onChangeText={setDepartment} />
-            <InputField label="Designation" value={designation} onChangeText={setDesignation} />
-            <Button title="Create Staff" onPress={handleCreate} loading={saving} />
-          </Pressable>
-        </Pressable>
-      </Modal>
     </ScreenContainer>
   );
 };
@@ -338,9 +343,11 @@ export const UserManagementScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    load(false);
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load(false);
+    }, [load])
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -412,7 +419,6 @@ export const UserManagementScreen: React.FC = () => {
       <AppHeader
         title="User Management"
         subtitle="Admin Account Controls"
-        showBack
       />
       <View style={styles.searchPad}>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search users by name, email, role..." />
@@ -482,9 +488,7 @@ export const UserManagementScreen: React.FC = () => {
       </TouchableOpacity>
 
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) }]} onPress={() => {}}>
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+        <KeyboardModalSheet onClose={() => setModalOpen(false)}>
             <View style={styles.modalHeader}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>Create User Account</Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
@@ -511,8 +515,7 @@ export const UserManagementScreen: React.FC = () => {
               </>
             )}
             <Button title="Create User" onPress={handleCreate} loading={saving} />
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );

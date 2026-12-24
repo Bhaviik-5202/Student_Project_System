@@ -3,6 +3,7 @@ const fs = require('fs');
 const resourceService = require('../services/resource.service');
 const Resource = require('../models/resource.model');
 const sendResponse = require('../utils/response');
+const { validateUploadedFiles } = require('../utils/systemSettings');
 
 /**
  * Resource Controller
@@ -37,6 +38,17 @@ exports.createResource = async (req, res) => {
 
     // Handle file uploads (can be multiple)
     if (req.files && req.files.length > 0) {
+      const limitErr = await validateUploadedFiles(req);
+      if (limitErr) {
+        req.files.forEach((f) => {
+          try { if (f.path && fs.existsSync(f.path)) fs.unlinkSync(f.path); } catch {}
+        });
+        return sendResponse(
+          res,
+          { success: false, message: limitErr, data: null },
+          400
+        );
+      }
       for (const file of req.files) {
         const ext = path
           .extname(file.originalname)

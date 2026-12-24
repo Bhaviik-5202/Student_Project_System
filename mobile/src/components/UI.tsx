@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useSmartSafeInsets } from './ScreenContainer';
+import { useKeyboardInset } from '../hooks/useKeyboard';
 import { formatStatusLabel, getInitials, resolveMediaUrl } from '../utils/formatters';
 import { CircularLogoLoader } from './animations';
 
@@ -167,45 +168,45 @@ interface InputFieldProps extends TextInputProps {
   rightElement?: React.ReactNode;
 }
 
-export const InputField: React.FC<InputFieldProps> = ({
-  label,
-  error,
-  required,
-  rightElement,
-  style,
-  ...rest
-}) => {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.fieldGroup}>
-      {label && (
-        <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-          {label}
-          {required ? <Text style={{ color: colors.error }}> *</Text> : null}
-        </Text>
-      )}
-      <View
-        style={[
-          styles.inputWrapper,
-          {
-            backgroundColor: colors.inputBg,
-            borderColor: error ? colors.error : colors.border,
-          },
-        ]}
-      >
-        <TextInput
-          placeholderTextColor={colors.textMuted}
-          style={[styles.input, { color: colors.text }, style]}
-          {...rest}
-        />
-        {rightElement}
+export type InputFieldRef = React.ComponentRef<typeof TextInput>;
+
+export const InputField = React.forwardRef<InputFieldRef, InputFieldProps>(
+  ({ label, error, required, rightElement, style, ...rest }, ref) => {
+    const { colors } = useTheme();
+    return (
+      <View style={styles.fieldGroup}>
+        {label && (
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+            {label}
+            {required ? <Text style={{ color: colors.error }}> *</Text> : null}
+          </Text>
+        )}
+        <View
+          style={[
+            styles.inputWrapper,
+            {
+              backgroundColor: colors.inputBg,
+              borderColor: error ? colors.error : colors.border,
+            },
+          ]}
+        >
+          <TextInput
+            ref={ref}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.input, { color: colors.text }, style]}
+            {...rest}
+          />
+          {rightElement}
+        </View>
+        {error ? (
+          <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+        ) : null}
       </View>
-      {error ? (
-        <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
-      ) : null}
-    </View>
-  );
-};
+    );
+  }
+);
+
+InputField.displayName = 'InputField';
 
 /* ─── SelectPickerField ─────────────────────────────────────────── */
 export interface SelectOption {
@@ -241,6 +242,7 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
 }) => {
   const { colors } = useTheme();
   const safe = useSmartSafeInsets();
+  const keyboard = useKeyboardInset();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -297,11 +299,23 @@ export const SelectPickerField: React.FC<SelectPickerFieldProps> = ({
       ) : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
+        <Pressable
+          style={[
+            styles.modalBackdrop,
+            { paddingBottom: keyboard.isKeyboardVisible ? keyboard.effectiveInset : 0 },
+          ]}
+          onPress={() => setOpen(false)}
+        >
           <Pressable
             style={[
               styles.modalSheet,
-              { backgroundColor: colors.card, paddingBottom: Math.max(20, safe.bottom + 12) },
+              {
+                backgroundColor: colors.card,
+                maxHeight: keyboard.isKeyboardVisible ? '88%' : '76%',
+                paddingBottom: keyboard.isKeyboardVisible
+                  ? 12
+                  : Math.max(20, safe.bottom + 12),
+              },
             ]}
             onPress={() => {}}
           >

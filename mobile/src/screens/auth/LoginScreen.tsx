@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   Alert,
   BackHandler,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -22,6 +21,7 @@ import {
   UserPlus,
 } from 'lucide-react-native';
 import { useSmartSafeInsets } from '../../components/ScreenContainer';
+import { useAutoScrollToFocusedInput } from '../../hooks/useKeyboard';
 import {
   AnimatedButton,
   AnimatedInput,
@@ -53,6 +53,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const { colors, isDark } = useTheme();
   const { login, sessionMessage, clearSessionMessage } = useAuth();
   const safe = useSmartSafeInsets();
+  const { scrollViewRef, onScroll, keyboard } = useAutoScrollToFocusedInput();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -184,20 +185,25 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <ScrollView
+        ref={scrollViewRef}
+        style={[styles.flex, { backgroundColor: colors.background }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingBottom:
+              Math.max(18, safe.bottom + 10) +
+              (keyboard.isKeyboardVisible ? keyboard.effectiveInset + 28 : 0),
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        overScrollMode="never"
       >
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: Math.max(14, safe.bottom + 8) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-        >
           {/* Compact Top Brand Header (logo positioned higher) */}
           <LinearGradient
             colors={
@@ -364,7 +370,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
           </AnimatedScreenTransition>
         </ScrollView>
-      </KeyboardAvoidingView>
 
       <ExitConfirmModal
         visible={exitModalVisible}

@@ -465,8 +465,10 @@ export const DashboardScreen: React.FC = () => {
         style={[
           styles.header,
           {
-            backgroundColor: colors.card,
-            borderBottomColor: colors.border,
+            backgroundColor: isDark ? '#0f182e' : '#f1f5ff',
+            borderBottomColor: isDark
+              ? 'rgba(129, 140, 248, 0.2)'
+              : 'rgba(37, 99, 235, 0.12)',
           },
         ]}
       >
@@ -496,7 +498,10 @@ export const DashboardScreen: React.FC = () => {
             onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
             style={[
               styles.headerIconBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              {
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.07)' : '#ffffff',
+                borderColor: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(37, 99, 235, 0.12)',
+              },
             ]}
             accessibilityRole="button"
             accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -513,7 +518,10 @@ export const DashboardScreen: React.FC = () => {
             onPress={() => navigation.navigate('Notifications')}
             style={[
               styles.headerIconBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              {
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.07)' : '#ffffff',
+                borderColor: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(37, 99, 235, 0.12)',
+              },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Open notifications screen"
@@ -546,7 +554,7 @@ export const DashboardScreen: React.FC = () => {
           edges={['left', 'right']}
           refreshing={refreshing}
           onRefresh={() => void loadDashboard(true)}
-          contentStyle={{ paddingBottom: 24 }}
+          contentStyle={{ paddingBottom: 108 }}
         >
           {/* 1. Signature Dark-Navy → Royal-Blue Banner (exact match to screenshot) */}
           <AnimatedScreenTransition delay={20} offsetY={10}>

@@ -1,16 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
-  Clock,
+  Calendar,
+  ChevronRight,
   Database,
-  Globe,
   HardDrive,
   RefreshCw,
+  RotateCcw,
   Save,
   Settings as SettingsIcon,
   ShieldCheck,
-  Sparkles,
+  UserCheck,
   Wrench,
 } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
@@ -20,24 +22,26 @@ import settingService from '../../../services/settingService';
 import api from '../../../utils/api';
 import useNotification from '../../../hooks/useNotification';
 
-const BACKUP_OPTIONS = [
-  { value: 'hourly', label: 'Hourly', hint: 'Continuous snapshot protection' },
-  { value: 'daily', label: 'Daily (2:00 AM)', hint: 'Recommended production schedule' },
-  { value: 'weekly', label: 'Weekly (Sundays)', hint: 'Low-storage archival cadence' },
-  { value: 'disabled', label: 'Disabled', hint: 'Manual backups only' },
-];
+const ACADEMIC_YEAR_OPTIONS = [
+  '2024-25',
+  '2025-26',
+  '2026-27',
+  '2027-28',
+  '2028-29',
+].map((y) => ({ value: y, label: y, hint: `Academic session ${y}` }));
+
+const SEMESTER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+  value: `Semester ${n}`,
+  label: `Semester ${n}`,
+}));
 
 const DEFAULT_SYSTEM_SETTINGS = {
-  systemName: 'Student Project Management System',
-  academicYear: '2025-2026',
-  currentSemester: 'Fall 2026',
+  academicYear: '2025-26',
+  currentSemester: 'Semester 7',
   maintenanceMode: false,
   emailNotifications: true,
   fileUploadLimit: 25,
-  allowedFileFormats: 'pdf, docx, pptx, zip',
-  sessionTimeout: 60,
-  backupFrequency: 'daily',
-  autoAssignGuides: false,
+  allowedFileFormats: 'pdf, doc, docx, ppt, pptx, xls, xlsx, txt, zip, png, jpg, jpeg',
 };
 
 const PolicyToggleRow = ({
@@ -98,8 +102,9 @@ const PolicyToggleRow = ({
 );
 
 export const SystemSettings = () => {
+  const navigate = useNavigate();
   const [settings, setSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
-  const [initialSnapshot, setInitialSnapshot] = useState('');
+  const [initialSettings, setInitialSettings] = useState(DEFAULT_SYSTEM_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [apiHealth, setApiHealth] = useState('checking');
@@ -113,20 +118,24 @@ export const SystemSettings = () => {
         api.get('/health'),
       ]);
 
-      let merged = { ...DEFAULT_SYSTEM_SETTINGS };
+      const merged = { ...DEFAULT_SYSTEM_SETTINGS };
       if (res.status === 'fulfilled' && res.value?.success && res.value?.data) {
         const data = res.value.data;
         if (Array.isArray(data)) {
           data.forEach((s) => {
-            merged[s.key] = s.value;
+            if (s.key && Object.prototype.hasOwnProperty.call(DEFAULT_SYSTEM_SETTINGS, s.key)) {
+              merged[s.key] = s.value;
+            }
           });
         } else if (typeof data === 'object') {
-          merged = { ...merged, ...data };
+          Object.keys(DEFAULT_SYSTEM_SETTINGS).forEach((k) => {
+            if (data[k] !== undefined) merged[k] = data[k];
+          });
         }
       }
 
       setSettings(merged);
-      setInitialSnapshot(JSON.stringify(merged));
+      setInitialSettings(merged);
 
       if (healthRes.status === 'fulfilled' && healthRes.value?.success) {
         setApiHealth('online');
@@ -149,8 +158,8 @@ export const SystemSettings = () => {
   }, [fetchSettings]);
 
   const isDirty = useMemo(
-    () => Boolean(initialSnapshot) && JSON.stringify(settings) !== initialSnapshot,
-    [settings, initialSnapshot]
+    () => JSON.stringify(settings) !== JSON.stringify(initialSettings),
+    [settings, initialSettings]
   );
 
   const parsedFormats = useMemo(
@@ -164,17 +173,32 @@ export const SystemSettings = () => {
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
+    const mb = Number(settings.fileUploadLimit);
+    if (!Number.isFinite(mb) || mb < 1 || mb > 50) {
+      showError('Max upload size must be between 1 and 50 MB.');
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await settingService.bulkUpdate(settings);
-      if (res?.success || !res?.error) {
-        setInitialSnapshot(JSON.stringify(settings));
-        showSuccess('System configuration saved successfully.');
+      const payload = {
+        academicYear: settings.academicYear,
+        currentSemester: settings.currentSemester,
+        maintenanceMode: Boolean(settings.maintenanceMode),
+        emailNotifications: Boolean(settings.emailNotifications),
+        fileUploadLimit: Math.round(mb),
+        allowedFileFormats: String(settings.allowedFileFormats || '').trim(),
+      };
+      const res = await settingService.bulkUpdate(payload);
+      if (res?.success) {
+        setSettings(payload);
+        setInitialSettings(payload);
+        showSuccess('System settings saved and applied.');
       } else {
-        showError(res?.message || 'Failed to update system configuration.');
+        showError(res?.message || 'Failed to update system settings.');
       }
     } catch {
-      showError('Error saving system configuration.');
+      showError('Error saving system settings.');
     } finally {
       setSaving(false);
     }
@@ -184,11 +208,19 @@ export const SystemSettings = () => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const yearOptions = ACADEMIC_YEAR_OPTIONS.some((o) => o.value === settings.academicYear)
+    ? ACADEMIC_YEAR_OPTIONS
+    : [{ value: settings.academicYear, label: settings.academicYear }, ...ACADEMIC_YEAR_OPTIONS];
+
+  const semOptions = SEMESTER_OPTIONS.some((o) => o.value === settings.currentSemester)
+    ? SEMESTER_OPTIONS
+    : [{ value: settings.currentSemester, label: settings.currentSemester }, ...SEMESTER_OPTIONS];
+
   if (loading) {
     return (
       <LoadingSpinner
         variant='settings'
-        message='Loading system configuration...'
+        message='Loading system settings...'
       />
     );
   }
@@ -196,12 +228,23 @@ export const SystemSettings = () => {
   return (
     <div className='space-y-4 md:space-y-6 pb-20 md:pb-12 animate-fade-in'>
       <PageHeader
-        title='System Configuration'
-        subtitle='Global platform identity, term settings, upload limits, policies, and automated backups.'
+        title='System Settings'
+        subtitle='Configure active academic term, upload enforcement rules, maintenance mode, and alerts.'
         icon={SettingsIcon}
-        badge={isDirty ? 'Unsaved Changes' : 'Admin Controls'}
+        badge={isDirty ? 'Unsaved Changes' : settings.maintenanceMode ? 'Maintenance' : 'Live Config'}
+        badgeVariant={isDirty || settings.maintenanceMode ? 'warning' : 'success'}
         actions={
           <div className='flex items-center gap-2'>
+            {isDirty && (
+              <button
+                type='button'
+                onClick={() => setSettings(initialSettings)}
+                className='no-touch-target inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              >
+                <RotateCcw className='h-3.5 w-3.5' />
+                <span>Reset</span>
+              </button>
+            )}
             <button
               type='button'
               onClick={fetchSettings}
@@ -260,16 +303,16 @@ export const SystemSettings = () => {
             Active Term
           </p>
           <p className='mt-1 truncate text-sm font-extrabold text-slate-900 dark:text-white sm:text-base'>
-            {settings.currentSemester || '—'}
+            {settings.currentSemester} • {settings.academicYear}
           </p>
         </div>
 
         <div className='rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-4'>
           <p className='text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400'>
-            Max Upload
+            Upload Limit
           </p>
           <p className='mt-1 truncate text-sm font-extrabold text-indigo-600 dark:text-indigo-400 sm:text-base'>
-            {settings.fileUploadLimit || 0} MB
+            {settings.fileUploadLimit} MB
           </p>
         </div>
       </div>
@@ -278,74 +321,59 @@ export const SystemSettings = () => {
         onSubmit={handleSave}
         className='grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6'
       >
-        {/* Main Column */}
         <div className='space-y-4 lg:col-span-2 lg:space-y-6'>
-          {/* 1. Platform Identity & Academic Term */}
+          {/* 1. Academic Term */}
           <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
             <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
               <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'>
-                <Globe className='h-4.5 w-4.5' />
+                <Calendar className='h-4.5 w-4.5' />
               </div>
               <div>
                 <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
-                  Platform Identity &amp; Academic Term
+                  Active Academic Term
                 </h2>
                 <p className='text-xs text-slate-500 dark:text-slate-400'>
-                  Naming and current academic period displayed across the system.
+                  Current academic year and semester exposed via public status.
                 </p>
               </div>
             </div>
 
-            <div className='space-y-4'>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div>
                 <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                  System Title
+                  Academic Year
                 </label>
-                <input
-                  type='text'
-                  value={settings.systemName}
+                <ThemedSelect
+                  name='academicYear'
+                  ariaLabel='Academic Year'
+                  value={settings.academicYear}
                   onChange={(e) =>
-                    setSettings({ ...settings, systemName: e.target.value })
+                    setSettings({ ...settings, academicYear: e.target.value })
                   }
-                  className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
+                  options={yearOptions}
                 />
               </div>
-
-              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                <div>
-                  <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                    Academic Year
-                  </label>
-                  <input
-                    type='text'
-                    value={settings.academicYear}
-                    onChange={(e) =>
-                      setSettings({ ...settings, academicYear: e.target.value })
-                    }
-                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
-                  />
-                </div>
-                <div>
-                  <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                    Current Semester / Term
-                  </label>
-                  <input
-                    type='text'
-                    value={settings.currentSemester}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        currentSemester: e.target.value,
-                      })
-                    }
-                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
-                  />
-                </div>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Current Semester
+                </label>
+                <ThemedSelect
+                  name='currentSemester'
+                  ariaLabel='Current Semester'
+                  value={settings.currentSemester}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      currentSemester: e.target.value,
+                    })
+                  }
+                  options={semOptions}
+                />
               </div>
             </div>
           </section>
 
-          {/* 2. Storage & Session Security */}
+          {/* 2. Upload Enforcement Rules */}
           <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
             <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
               <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'>
@@ -353,53 +381,32 @@ export const SystemSettings = () => {
               </div>
               <div>
                 <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
-                  Storage &amp; Session Security
+                  Upload &amp; Storage Enforcement
                 </h2>
                 <p className='text-xs text-slate-500 dark:text-slate-400'>
-                  Control file attachment constraints and idle session expiration.
+                  Enforced live on project attachments and resource library uploads.
                 </p>
               </div>
             </div>
 
             <div className='space-y-4'>
-              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                <div>
-                  <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                    Max File Upload Size (MB)
-                  </label>
-                  <input
-                    type='number'
-                    min={1}
-                    max={500}
-                    value={settings.fileUploadLimit}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        fileUploadLimit: Number(e.target.value),
-                      })
-                    }
-                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
-                  />
-                </div>
-                <div>
-                  <label className='mb-1.5 flex items-center gap-1.5 sps-inline-label text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                    <Clock className='h-3.5 w-3.5 text-slate-400' />
-                    Session Timeout (Minutes)
-                  </label>
-                  <input
-                    type='number'
-                    min={5}
-                    max={1440}
-                    value={settings.sessionTimeout}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        sessionTimeout: Number(e.target.value),
-                      })
-                    }
-                    className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
-                  />
-                </div>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
+                  Max File Upload Size (1–50 MB)
+                </label>
+                <input
+                  type='number'
+                  min={1}
+                  max={50}
+                  value={settings.fileUploadLimit}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      fileUploadLimit: e.target.value,
+                    })
+                  }
+                  className='w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
+                />
               </div>
 
               <div>
@@ -415,7 +422,7 @@ export const SystemSettings = () => {
                       allowedFileFormats: e.target.value,
                     })
                   }
-                  placeholder='pdf, docx, pptx, zip'
+                  placeholder='pdf, doc, docx, ppt, pptx, zip, png, jpg'
                   className='w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900'
                 />
                 {parsedFormats.length > 0 && (
@@ -423,7 +430,7 @@ export const SystemSettings = () => {
                     {parsedFormats.map((ext) => (
                       <span
                         key={ext}
-                        className='rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        className='rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
                       >
                         .{ext}
                       </span>
@@ -434,7 +441,7 @@ export const SystemSettings = () => {
             </div>
           </section>
 
-          {/* 3. System Policies & Automation */}
+          {/* 3. Security & Availability */}
           <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
             <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
               <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'>
@@ -442,10 +449,10 @@ export const SystemSettings = () => {
               </div>
               <div>
                 <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
-                  Policies &amp; Automation
+                  Security &amp; Availability
                 </h2>
                 <p className='text-xs text-slate-500 dark:text-slate-400'>
-                  Manage maintenance windows, alerts, and automated assignments.
+                  Control write access during maintenance and outbound alerts.
                 </p>
               </div>
             </div>
@@ -455,7 +462,7 @@ export const SystemSettings = () => {
                 icon={Wrench}
                 tint='bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'
                 title='Maintenance Mode'
-                description='Temporarily restrict non-admin access for scheduled maintenance.'
+                description='Blocks non-admin write requests (503) while keeping read access and admin controls online.'
                 checked={settings.maintenanceMode}
                 onToggle={() => toggleField('maintenanceMode')}
                 warning
@@ -464,67 +471,86 @@ export const SystemSettings = () => {
                 icon={Bell}
                 tint='bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
                 title='Email Notifications'
-                description='Send automated status updates, meeting reminders, and submission alerts.'
+                description='Allow automated email alerts for project, guide, and review updates.'
                 checked={settings.emailNotifications}
                 onToggle={() => toggleField('emailNotifications')}
-              />
-              <PolicyToggleRow
-                icon={Sparkles}
-                tint='bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'
-                title='Auto-Assign Faculty Guides'
-                description='Automatically match incoming proposals with guides based on topic tags.'
-                checked={settings.autoAssignGuides}
-                onToggle={() => toggleField('autoAssignGuides')}
               />
             </div>
           </section>
         </div>
 
-        {/* Right Sidebar — Automated Backups */}
-        <div className='space-y-4 lg:space-y-6'>
-          <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6'>
-            <div className='mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800'>
-              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400'>
-                <Database className='h-4.5 w-4.5' />
-              </div>
-              <div>
-                <h2 className='text-sm font-bold text-slate-900 dark:text-white sm:text-base'>
-                  Automated Backups
-                </h2>
-                <p className='text-xs text-slate-500 dark:text-slate-400'>
-                  Database snapshot schedule.
-                </p>
-              </div>
-            </div>
+        {/* Right Sidebar — Direct Links to Live Operational Tools */}
+        <div className='space-y-4'>
+          <section className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5'>
+            <h2 className='mb-1 text-sm font-bold text-slate-900 dark:text-white'>
+              Operational Tools
+            </h2>
+            <p className='mb-3.5 text-xs text-slate-500 dark:text-slate-400'>
+              Manage snapshots and faculty assignments directly.
+            </p>
+            <div className='space-y-2'>
+              <button
+                type='button'
+                onClick={() => navigate('/backup')}
+                className='flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-left transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:bg-slate-800'
+              >
+                <span className='flex items-center gap-2.5'>
+                  <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400'>
+                    <Database className='h-4 w-4' />
+                  </span>
+                  <span>
+                    <span className='block text-xs font-bold text-slate-900 dark:text-white'>
+                      Database Backups
+                    </span>
+                    <span className='block text-[11px] text-slate-500 dark:text-slate-400'>
+                      Capture or restore MongoDB snapshots
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className='h-4 w-4 text-slate-400' />
+              </button>
 
-            <div className='space-y-4'>
-              <div>
-                <label className='mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300'>
-                  Backup Frequency
-                </label>
-                <ThemedSelect
-                  name='backupFrequency'
-                  ariaLabel='Backup Frequency'
-                  value={settings.backupFrequency}
-                  onChange={(e) =>
-                    setSettings({ ...settings, backupFrequency: e.target.value })
-                  }
-                  options={BACKUP_OPTIONS}
-                />
-              </div>
+              <button
+                type='button'
+                onClick={() => navigate('/guide-allocation')}
+                className='flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-left transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:bg-slate-800'
+              >
+                <span className='flex items-center gap-2.5'>
+                  <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400'>
+                    <UserCheck className='h-4 w-4' />
+                  </span>
+                  <span>
+                    <span className='block text-xs font-bold text-slate-900 dark:text-white'>
+                      Guide Allocation
+                    </span>
+                    <span className='block text-[11px] text-slate-500 dark:text-slate-400'>
+                      Assign faculty mentors to teams
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className='h-4 w-4 text-slate-400' />
+              </button>
 
-              <div className='rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-xs dark:border-indigo-900/40 dark:bg-indigo-950/30'>
-                <p className='font-semibold text-indigo-800 dark:text-indigo-300'>
-                  Active Schedule
-                </p>
-                <p className='mt-1 text-slate-600 dark:text-slate-300'>
-                  Snapshots are configured to run{' '}
-                  <strong className='capitalize'>
-                    {settings.backupFrequency}
-                  </strong>
-                  .
-                </p>
-              </div>
+              <button
+                type='button'
+                onClick={() => navigate('/settings')}
+                className='flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-left transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:bg-slate-800'
+              >
+                <span className='flex items-center gap-2.5'>
+                  <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'>
+                    <SettingsIcon className='h-4 w-4' />
+                  </span>
+                  <span>
+                    <span className='block text-xs font-bold text-slate-900 dark:text-white'>
+                      User Preferences
+                    </span>
+                    <span className='block text-[11px] text-slate-500 dark:text-slate-400'>
+                      Appearance, display, alerts &amp; privacy
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className='h-4 w-4 text-slate-400' />
+              </button>
             </div>
           </section>
         </div>
@@ -546,7 +572,7 @@ export const SystemSettings = () => {
               className='no-touch-target flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white shadow-xs disabled:opacity-60'
             >
               <Save className='h-4 w-4' />
-              {saving ? 'Saving...' : 'Save Configuration'}
+              {saving ? 'Saving...' : 'Save Settings'}
             </button>
           </div>
         </div>

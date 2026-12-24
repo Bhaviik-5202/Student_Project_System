@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
 const sendResponse = require('../utils/response');
+const { getSystemSettings } = require('../utils/systemSettings');
 
 module.exports = async function (req, res, next) {
   try {
@@ -83,6 +84,24 @@ module.exports = async function (req, res, next) {
       email: activeUser.email,
       name: activeUser.name,
     };
+
+    const isWriteMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+    const fullPath = `${req.baseUrl || ''}${req.path || ''}`;
+    const isExemptPath = /\/(auth|settings|health|notifications)/.test(fullPath);
+    if (isWriteMethod && !isExemptPath && activeUser.role !== 'admin') {
+      const sys = await getSystemSettings();
+      if (sys.maintenanceMode) {
+        return sendResponse(
+          res,
+          {
+            success: false,
+            message: 'System is currently in maintenance mode. Please try again later.',
+            data: null,
+          },
+          503
+        );
+      }
+    }
 
     next();
   } catch (error) {

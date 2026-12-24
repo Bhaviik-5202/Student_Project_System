@@ -102,6 +102,18 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: 'Faculty',
     },
+    qualification: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [150, 'Qualification cannot exceed 150 characters'],
+    },
+    specialization: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [150, 'Specialization cannot exceed 150 characters'],
+    },
     joiningDate: {
       type: Date,
       default: Date.now,

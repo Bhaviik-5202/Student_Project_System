@@ -349,29 +349,60 @@ exports.getDashboardStats = async () => {
 
 exports.getReportsAnalytics = async () => {
   try {
+    const Project = require('../models/project.model');
+    const Resource = require('../models/resource.model');
     const [
       totalStudents,
       activeStudents,
       totalFaculty,
       activeFaculty,
       totalProjects,
-      planningProjects,
-      inProgressProjects,
-      completedProjects,
-      onHoldProjects,
-      cancelledProjects,
+      statusAgg,
+      deptAgg,
+      progressAgg,
+      totalMeetings,
+      totalResources,
     ] = await Promise.all([
       userRepository.count({ role: 'student' }),
       userRepository.count({ role: 'student', status: 'active' }),
       userRepository.count({ role: 'faculty' }),
       userRepository.count({ role: 'faculty', status: 'active' }),
       projectRepository.count(),
-      projectRepository.count({ status: 'planning' }),
-      projectRepository.count({ status: 'in_progress' }),
-      projectRepository.count({ status: 'completed' }),
-      projectRepository.count({ status: 'on_hold' }),
-      projectRepository.count({ status: 'cancelled' }),
+      Project.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      Project.aggregate([
+        { $group: { _id: { $ifNull: ['$department', 'General'] }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+      Project.aggregate([{ $group: { _id: null, avg: { $avg: '$progress' } } }]),
+      meetingRepository.count(),
+      Resource.countDocuments(),
     ]);
+
+    const statusMap = {};
+    (statusAgg || []).forEach((item) => {
+      if (item._id) statusMap[String(item._id).toLowerCase()] = item.count || 0;
+    });
+
+    const planningProjects = (statusMap.planning || 0) + (statusMap.proposed || 0);
+    const assignedProjects = statusMap.assigned || 0;
+    const inProgressProjects = (statusMap.in_progress || 0) + (statusMap.active || 0);
+    const underReviewProjects = statusMap.under_review || 0;
+    const completedProjects = statusMap.completed || 0;
+    const onHoldProjects = statusMap.on_hold || 0;
+    const cancelledProjects = (statusMap.cancelled || 0) + (statusMap.rejected || 0);
+    const completionRate =
+      totalProjects > 0 ? Math.round((completedProjects / totalProjects) * 100) : 0;
+    const averageProgress =
+      progressAgg && progressAgg[0] && typeof progressAgg[0].avg === 'number'
+        ? Math.round(progressAgg[0].avg)
+        : 0;
+
+    const deptColors = ['#2563eb', '#7c3aed', '#0891b2', '#059669', '#d97706', '#dc2626'];
+    const departmentDistribution = (deptAgg || []).map((d, idx) => ({
+      label: d._id || 'General',
+      count: d.count || 0,
+      color: deptColors[idx % deptColors.length],
+    }));
 
     const reportData = {
       summary: {
@@ -381,18 +412,27 @@ exports.getReportsAnalytics = async () => {
         activeFaculty,
         totalProjects,
         planningProjects,
+        assignedProjects,
         inProgressProjects,
+        underReviewProjects,
         completedProjects,
         onHoldProjects,
         cancelledProjects,
+        completionRate,
+        averageProgress,
+        totalMeetings,
+        totalResources,
       },
       statusDistribution: [
         { label: 'Planning', count: planningProjects, color: '#f59e0b' },
+        { label: 'Assigned', count: assignedProjects, color: '#6366f1' },
         { label: 'In Progress', count: inProgressProjects, color: '#3b82f6' },
+        { label: 'Under Review', count: underReviewProjects, color: '#06b6d4' },
         { label: 'Completed', count: completedProjects, color: '#10b981' },
         { label: 'On Hold', count: onHoldProjects, color: '#8b5cf6' },
         { label: 'Cancelled', count: cancelledProjects, color: '#ef4444' },
       ],
+      departmentDistribution,
       generatedAt: new Date().toISOString(),
     };
 
@@ -479,32 +519,49 @@ exports.getPerformanceMetrics = async () => {
 exports.getGlobalStats = exports.getDashboardStats;
 
 /**
- * Get grade distribution (Mocked for project evaluation levels)
+ * Get grade distribution computed from real Project.reviews records
  */
 exports.getGradeDistribution = async () => {
   try {
-    const distribution = [
-      {
-        id: 1,
-        name: 'UDP (User Defined Projects)',
-        a: 14,
-        b: 15,
-        c: 6,
-        d: 1,
-        f: 0,
-        avgGrade: 86,
-      },
-      {
-        id: 2,
-        name: 'IDP (Industry Defined Projects)',
-        a: 16,
-        b: 12,
-        c: 4,
-        d: 0,
-        f: 0,
-        avgGrade: 89,
-      },
-    ];
+    const Project = require('../models/project.model');
+    const projects = await Project.find({ 'reviews.0': { $exists: true } })
+      .select('projectType reviews')
+      .lean();
+
+    const buckets = new Map();
+    projects.forEach((p) => {
+      const category = p.projectType || 'General Project';
+      if (!buckets.has(category)) {
+        buckets.set(category, { a: 0, b: 0, c: 0, d: 0, f: 0, totalScore: 0, count: 0 });
+      }
+      const entry = buckets.get(category);
+      (p.reviews || []).forEach((rev) => {
+        const rating = Number(rev.rating);
+        if (Number.isNaN(rating)) return;
+        if (rating >= 5) entry.a += 1;
+        else if (rating >= 4) entry.b += 1;
+        else if (rating >= 3) entry.c += 1;
+        else if (rating >= 2) entry.d += 1;
+        else entry.f += 1;
+        entry.totalScore += Math.min(5, Math.max(1, rating)) * 20;
+        entry.count += 1;
+      });
+    });
+
+    const distribution = Array.from(buckets.entries())
+      .filter(([, val]) => val.count > 0)
+      .map(([name, val], idx) => ({
+        id: idx + 1,
+        name,
+        a: val.a,
+        b: val.b,
+        c: val.c,
+        d: val.d,
+        f: val.f,
+        totalReviews: val.count,
+        avgGrade: Math.round(val.totalScore / val.count),
+      }));
+
     return response(
       false,
       distribution,

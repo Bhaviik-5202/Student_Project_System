@@ -74,25 +74,26 @@ exports.getBackups = async (req, res) => {
  */
 exports.createBackup = async (req, res) => {
   try {
-    const backupName =
-      req.body?.name ||
-      `System_Backup_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
-    const newBackup = {
-      id: 'b_' + Date.now(),
-      name: backupName,
-      type: req.body?.type || 'Full',
-      size: `${(Math.random() * 50 + 10).toFixed(1)}MB`,
-      date: new Date().toLocaleString(),
-      status: 'Completed',
-    };
+    const result = await adminService.createBackup({
+      name: req.body?.name,
+      type: req.body?.type,
+      adminId: req.user?._id || req.user?.id || null,
+    });
+    if (!result.success) {
+      return sendResponse(
+        res,
+        { success: false, message: result.message },
+        result.statusCode || 500
+      );
+    }
     sendResponse(
       res,
       {
         success: true,
-        message: 'Backup created successfully',
-        data: newBackup,
+        message: result.message,
+        data: result.data,
       },
-      201
+      result.statusCode || 201
     );
   } catch (error) {
     sendResponse(res, { success: false, message: error.message }, 500);
@@ -107,12 +108,20 @@ exports.createBackup = async (req, res) => {
  */
 exports.restoreBackup = async (req, res) => {
   try {
-    const { id } = req.params;
+    const result = await adminService.restoreBackup(req.params.id, req.user);
+    if (!result.success) {
+      return sendResponse(
+        res,
+        { success: false, message: result.message },
+        result.statusCode || 500
+      );
+    }
     sendResponse(
       res,
       {
         success: true,
-        message: `System successfully restored from backup ${id}`,
+        message: result.message,
+        data: result.data,
       },
       200
     );
@@ -129,12 +138,18 @@ exports.restoreBackup = async (req, res) => {
  */
 exports.deleteBackup = async (req, res) => {
   try {
-    const { id } = req.params;
-    sendResponse(
-      res,
-      { success: true, message: `Backup ${id} deleted successfully` },
-      200
+    const result = await adminService.deleteBackup(
+      req.params.id,
+      req.user?._id || req.user?.id || null
     );
+    if (!result.success) {
+      return sendResponse(
+        res,
+        { success: false, message: result.message },
+        result.statusCode || 500
+      );
+    }
+    sendResponse(res, { success: true, message: result.message }, 200);
   } catch (error) {
     sendResponse(res, { success: false, message: error.message }, 500);
   }

@@ -13,28 +13,43 @@ import {
   View,
 } from 'react-native';
 import {
+  BadgeCheck,
   Bell,
+  Briefcase,
+  Building2,
+  Calendar,
   CalendarClock,
   Check,
   ChevronRight,
+  Compass,
   Eye,
   EyeOff,
+  FileCheck,
+  GraduationCap,
+  Hash,
   HelpCircle,
+  Info,
   KeyRound,
+  Lock,
   LogOut,
   Mail,
+  MessageSquare,
   Monitor,
   Moon,
   Phone,
+  RefreshCw,
+  Server,
   Settings,
+  Star,
   Sun,
   Trash2,
   User as UserIcon,
   X,
 } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
+import { KeyboardModalSheet } from '../../components/KeyboardModalBackdrop';
 import { AppHeader } from '../../components/AppHeader';
 import {
   Avatar,
@@ -44,6 +59,7 @@ import {
   InputField,
   SectionHeader,
   SelectPickerField,
+  StatusBadge,
 } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -54,7 +70,35 @@ import { authService } from '../../services/authService';
 import { ThemeMode } from '../../config/theme';
 import { UserSettings } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
-import { getAdminId } from '../../utils/formatters';
+import { formatDate, getAdminId } from '../../utils/formatters';
+
+const SEMESTER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+  label: `Semester ${n}`,
+  value: `Semester ${n}`,
+}));
+
+const ACADEMIC_YEAR_OPTIONS = ['2024-25', '2025-26', '2026-27', '2027-28'].map((y) => ({
+  label: y,
+  value: y,
+}));
+
+const DEPARTMENT_OPTIONS = [
+  'Computer Engineering',
+  'Computer Science & Engineering',
+  'Information Technology',
+  'Electronics & Communication',
+  'Electrical Engineering',
+  'Mechanical Engineering',
+  'Civil Engineering',
+  'Artificial Intelligence & Data Science',
+].map((d) => ({ label: d, value: d }));
+
+function normalizeSemester(raw?: string): string {
+  if (!raw) return 'Semester 1';
+  const match = raw.match(/(\d)/);
+  if (match) return `Semester ${match[1]}`;
+  return SEMESTER_OPTIONS.some((s) => s.value === raw) ? raw : 'Semester 1';
+}
 
 const DELETE_REASONS = [
   'Graduated / Completed Course',
@@ -89,7 +133,12 @@ export const ProfileScreen: React.FC = () => {
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [bio, setBio] = useState(user?.bio || '');
+  const [designation, setDesignation] = useState(user?.designation || '');
+  const [department, setDepartment] = useState(user?.department || '');
+  const [semester, setSemester] = useState(normalizeSemester(user?.semester));
+  const [academicYear, setAcademicYear] = useState(user?.academicYear || '2025-26');
   const [profileErr, setProfileErr] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [savingSettingKey, setSavingSettingKey] = useState<keyof UserSettings | null>(null);
 
@@ -240,7 +289,19 @@ export const ProfileScreen: React.FC = () => {
     setName(user?.name || '');
     setPhone(user?.phone || '');
     setBio(user?.bio || '');
-  }, [user?.name, user?.phone, user?.bio]);
+    setDesignation(user?.designation || '');
+    setDepartment(user?.department || '');
+    setSemester(normalizeSemester(user?.semester));
+    setAcademicYear(user?.academicYear || '2025-26');
+  }, [
+    user?.name,
+    user?.phone,
+    user?.bio,
+    user?.designation,
+    user?.department,
+    user?.semester,
+    user?.academicYear,
+  ]);
 
   useEffect(() => {
     void loadDeletionStatus();
@@ -300,21 +361,53 @@ export const ProfileScreen: React.FC = () => {
     }
   };
 
+  const resetProfileForm = () => {
+    setName(user?.name || '');
+    setPhone(user?.phone || '');
+    setBio(user?.bio || '');
+    setDesignation(user?.designation || '');
+    setDepartment(user?.department || '');
+    setSemester(normalizeSemester(user?.semester));
+    setAcademicYear(user?.academicYear || '2025-26');
+    setProfileErr(null);
+    setFieldErrors({});
+  };
+
   const handleSaveProfile = async () => {
     setProfileErr(null);
-    if (!name.trim()) {
-      setProfileErr('Full name cannot be empty.');
-      return;
+    const errs: Record<string, string> = {};
+    const cleanName = name.trim();
+    if (!cleanName) errs.name = 'Full name is required.';
+    else if (cleanName.length < 2) errs.name = 'Name must be at least 2 characters.';
+
+    const cleanPhone = phone.trim();
+    if (cleanPhone && !/^[+\d\s()-]{7,20}$/.test(cleanPhone)) {
+      errs.phone = 'Enter a valid phone number.';
     }
-    setSaving(true);
-    const res = await updateProfile({
-      name: name.trim(),
-      phone: phone.trim(),
+    if (bio.trim().length > 300) {
+      errs.bio = 'Bio cannot exceed 300 characters.';
+    }
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
+    const payload: Record<string, string> = {
+      name: cleanName,
+      phone: cleanPhone,
       bio: bio.trim(),
-    });
+    };
+    if (isAdmin) {
+      if (designation.trim()) payload.designation = designation.trim();
+    } else if (user?.role === 'faculty') {
+      if (department) payload.department = department;
+      if (designation.trim()) payload.designation = designation.trim();
+    }
+
+    setSaving(true);
+    const res = await updateProfile(payload);
     setSaving(false);
     if (res.success) {
       setEditing(false);
+      setFieldErrors({});
       Alert.alert('Updated', 'Your profile details have been saved.');
     } else {
       setProfileErr(res.message || 'Could not update profile.');
@@ -432,79 +525,123 @@ export const ProfileScreen: React.FC = () => {
         onRefresh={handleRefresh}
         contentStyle={{ paddingBottom: Math.max(28, safe.bottom + 18) }}
       >
-        {/* Branded Native Profile Hero */}
-        <LinearGradient
-          colors={isDark ? ['#172554', '#1e1b4b'] : ['#2563eb', '#4f46e5']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroCard}
+        {/* Clean Native Profile Header Card */}
+        <View
+          style={[
+            styles.profileHeaderCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <View style={styles.avatarRing}>
-            <Avatar name={user?.name} uri={user?.avatar} role={user?.role} size={62} />
+          <View
+            style={[
+              styles.profileAvatarRing,
+              {
+                borderColor: isDark ? 'rgba(96,165,250,0.35)' : colors.primarySoft,
+                backgroundColor: colors.card,
+              },
+            ]}
+          >
+            <Avatar name={user?.name} uri={user?.avatar} role={user?.role} size={80} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroName} numberOfLines={1}>
-              {user?.name || 'User'}
-            </Text>
-            <Text style={styles.heroEmail} numberOfLines={1}>
-              {user?.email || ''}
-            </Text>
-            <View style={styles.badgeRow}>
-              <View style={styles.heroChip}>
-                <Text style={styles.heroChipText}>
-                  {user ? ROLE_LABELS[user.role] : 'Member'}
-                </Text>
-              </View>
-              {isAdmin ? (
-                <View style={styles.heroChipMuted}>
-                  <Text style={styles.heroChipMutedText} numberOfLines={1}>
+
+          <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
+            {user?.name || 'User'}
+          </Text>
+          <Text style={[styles.profileEmail, { color: colors.textMuted }]} numberOfLines={1}>
+            {user?.email || ''}
+          </Text>
+
+          <View style={styles.profileChipRow}>
+            <Badge label={user ? ROLE_LABELS[user.role] : 'Member'} tone="primary" />
+            {user?.status ? <StatusBadge status={user.status} /> : null}
+          </View>
+
+          <View style={[styles.profileMetaStrip, { borderTopColor: colors.divider, backgroundColor: colors.surface }]}>
+            {isAdmin ? (
+              <>
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Admin ID</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
                     {getAdminId(user)}
                   </Text>
                 </View>
-              ) : user?.department ? (
-                <View style={styles.heroChipMuted}>
-                  <Text style={styles.heroChipMutedText} numberOfLines={1}>
-                    {user.department}
+                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Access</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    Full Control
                   </Text>
                 </View>
-              ) : null}
-            </View>
+                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Joined</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {formatDate(user?.joiningDate || user?.createdAt)}
+                  </Text>
+                </View>
+              </>
+            ) : user?.role === 'faculty' ? (
+              <>
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Faculty ID</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {user?.facultyId || 'N/A'}
+                  </Text>
+                </View>
+                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Department</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {user?.department || 'N/A'}
+                  </Text>
+                </View>
+                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Role</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {user?.designation || 'Faculty'}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Enrollment</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {user?.enrollmentNumber || 'Pending'}
+                  </Text>
+                </View>
+                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Semester</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {user?.semester || 'N/A'}
+                  </Text>
+                </View>
+                <View style={[styles.profileMetaDivider, { backgroundColor: colors.divider }]} />
+                <View style={styles.profileMetaCell}>
+                  <Text style={[styles.profileMetaLabel, { color: colors.textMuted }]}>Year</Text>
+                  <Text style={[styles.profileMetaVal, { color: colors.text }]} numberOfLines={1}>
+                    {user?.academicYear || 'N/A'}
+                  </Text>
+                </View>
+              </>
+            )}
           </View>
-        </LinearGradient>
-
-        {/* Role-Specific ID Card */}
-        {isAdmin ? (
-          <Card style={styles.academicCard}>
-            <View style={styles.badgeRow}>
-              <Badge label={`Admin ID: ${getAdminId(user)}`} tone="primary" />
-            </View>
-          </Card>
-        ) : user?.role === 'faculty' && user?.facultyId ? (
-          <Card style={styles.academicCard}>
-            <View style={styles.badgeRow}>
-              <Badge label={`Faculty ID: ${user.facultyId}`} tone="purple" />
-            </View>
-          </Card>
-        ) : user?.role === 'student' && (user.enrollmentNumber || user.semester || user.academicYear) ? (
-          <Card style={styles.academicCard}>
-            <View style={styles.badgeRow}>
-              {user.enrollmentNumber ? <Badge label={`Enrollment: ${user.enrollmentNumber}`} tone="info" /> : null}
-              {user.semester ? <Badge label={user.semester} tone="primary" /> : null}
-              {user.academicYear ? <Badge label={user.academicYear} tone="neutral" /> : null}
-            </View>
-          </Card>
-        ) : null}
+        </View>
 
         {/* Personal Details */}
         <SectionHeader
           title="Personal Details"
           actionText={editing ? 'Cancel' : 'Edit'}
           onAction={() => {
-            setProfileErr(null);
-            if (editing) {
-              setName(user?.name || '');
-              setPhone(user?.phone || '');
-              setBio(user?.bio || '');
+            if (editing) resetProfileForm();
+            else {
+              setProfileErr(null);
+              setFieldErrors({});
             }
             setEditing((e) => !e);
           }}
@@ -526,36 +663,200 @@ export const ProfileScreen: React.FC = () => {
                 onChangeText={(v) => {
                   setName(v);
                   if (profileErr) setProfileErr(null);
+                  setFieldErrors((p) => { const n = { ...p }; delete n.name; return n; });
                 }}
+                error={fieldErrors.name}
+                placeholder="Enter full name"
               />
               <InputField
-                label="Phone"
+                label="Email Address (Read-only)"
+                value={user?.email || ''}
+                editable={false}
+                style={{ opacity: 0.65 }}
+              />
+              <InputField
+                label="Phone Number"
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(v) => {
+                  setPhone(v);
+                  setFieldErrors((p) => { const n = { ...p }; delete n.phone; return n; });
+                }}
+                error={fieldErrors.phone}
                 keyboardType="phone-pad"
-                placeholder="Optional contact number"
+                placeholder="e.g. +91 98765 43210"
               />
+              {(isAdmin || user?.role === 'faculty') && (
+                <InputField
+                  label="Designation"
+                  value={designation}
+                  onChangeText={setDesignation}
+                  placeholder={isAdmin ? 'e.g. System Administrator' : 'e.g. Assistant Professor'}
+                />
+              )}
+              {user?.role === 'faculty' && (
+                <SelectPickerField
+                  label="Department"
+                  value={department}
+                  onSelect={setDepartment}
+                  options={DEPARTMENT_OPTIONS}
+                />
+              )}
+              {user?.role === 'student' && (
+                <View style={styles.twoColFields}>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Semester (Read-only)"
+                      value={user?.semester || semester}
+                      editable={false}
+                      style={{ opacity: 0.65 }}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Academic Year (Read-only)"
+                      value={user?.academicYear || academicYear}
+                      editable={false}
+                      style={{ opacity: 0.65 }}
+                    />
+                  </View>
+                </View>
+              )}
               <InputField
-                label="Bio"
+                label={`Bio (${bio.trim().length}/300)`}
                 value={bio}
-                onChangeText={setBio}
+                onChangeText={(v) => {
+                  setBio(v);
+                  setFieldErrors((p) => { const n = { ...p }; delete n.bio; return n; });
+                }}
+                error={fieldErrors.bio}
+                maxLength={300}
                 placeholder="Short bio about your academic focus"
                 multiline
-                style={{ minHeight: 68, textAlignVertical: 'top' }}
+                style={{ minHeight: 74, textAlignVertical: 'top' }}
               />
               <Button title="Save Profile" onPress={handleSaveProfile} loading={saving} />
             </>
           ) : (
-            <View style={{ gap: 10 }}>
-              <View style={styles.infoRow}>
-                <Phone size={15} color={colors.textMuted} />
-                <Text style={{ color: colors.textSecondary, fontSize: 13.5, flex: 1 }}>
-                  {user?.phone || 'No phone number added'}
-                </Text>
-              </View>
-              <View style={styles.infoRow}>
-                <UserIcon size={15} color={colors.textMuted} />
-                <Text style={{ color: colors.textSecondary, fontSize: 13.5, flex: 1, lineHeight: 19 }}>
+            <View>
+              {([
+                {
+                  key: 'name',
+                  label: 'Full Name',
+                  value: user?.name || 'Not set',
+                  Icon: UserIcon,
+                },
+                {
+                  key: 'email',
+                  label: 'Email Address',
+                  value: user?.email || 'Not set',
+                  Icon: Mail,
+                },
+                {
+                  key: 'phone',
+                  label: 'Phone Number',
+                  value: user?.phone || 'Not added yet',
+                  Icon: Phone,
+                },
+                ...(isAdmin
+                  ? [
+                    {
+                      key: 'adminId',
+                      label: 'Admin ID',
+                      value: getAdminId(user),
+                      Icon: BadgeCheck,
+                    },
+                    ...(user?.designation
+                      ? [
+                        {
+                          key: 'designation',
+                          label: 'Designation',
+                          value: user.designation,
+                          Icon: Briefcase,
+                        },
+                      ]
+                      : []),
+                  ]
+                  : user?.role === 'faculty'
+                    ? [
+                      {
+                        key: 'facultyId',
+                        label: 'Faculty ID',
+                        value: user?.facultyId || 'Pending Assignment',
+                        Icon: Hash,
+                      },
+                      {
+                        key: 'department',
+                        label: 'Department',
+                        value: user?.department || 'Not assigned',
+                        Icon: Building2,
+                      },
+                      {
+                        key: 'designation',
+                        label: 'Designation',
+                        value: user?.designation || 'Faculty',
+                        Icon: Briefcase,
+                      },
+                    ]
+                    : [
+                      {
+                        key: 'enrollment',
+                        label: 'Enrollment Number',
+                        value: user?.enrollmentNumber || 'Pending Assignment',
+                        Icon: Hash,
+                      },
+                      {
+                        key: 'department',
+                        label: 'Department',
+                        value: user?.department || 'Not assigned',
+                        Icon: Building2,
+                      },
+                      {
+                        key: 'semester',
+                        label: 'Semester & Year',
+                        value: [user?.semester, user?.academicYear].filter(Boolean).join(' • ') || 'Not set',
+                        Icon: GraduationCap,
+                      },
+                    ]),
+                {
+                  key: 'joined',
+                  label: 'Member Since',
+                  value: formatDate(user?.joiningDate || user?.createdAt),
+                  Icon: Calendar,
+                },
+              ]).map((row, idx, arr) => {
+                const RowIcon = row.Icon;
+                return (
+                  <View
+                    key={row.key}
+                    style={[
+                      styles.detailRow,
+                      idx < arr.length && {
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: colors.divider,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.detailIconBox, { backgroundColor: colors.surface }]}>
+                      <RowIcon size={15} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.detailLabel, { color: colors.textMuted }]}>
+                        {row.label}
+                      </Text>
+                      <Text style={[styles.detailValue, { color: colors.text }]} numberOfLines={2}>
+                        {row.value}
+                      </Text>
+                    </View>
+                    {row.key === 'name' && user?.status ? (
+                      <StatusBadge status={user.status} />
+                    ) : null}
+                  </View>
+                );
+              })}
+
+              <View style={styles.bioBlock}>
+                <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Bio / About</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: 13.5, lineHeight: 19, marginTop: 3 }}>
                   {user?.bio || 'No bio added yet. Tap Edit to update your details.'}
                 </Text>
               </View>
@@ -823,16 +1124,7 @@ export const ProfileScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={closePasswordModal}
       >
-        <Pressable style={styles.backdrop} onPress={closePasswordModal}>
-          <Pressable
-            style={[
-              styles.sheet,
-              { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) },
-            ]}
-            onPress={() => {}}
-          >
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardModalSheet onClose={closePasswordModal}>
               <View style={styles.rowBetween}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>
                   Change Password
@@ -942,9 +1234,7 @@ export const ProfileScreen: React.FC = () => {
                 loading={pwSaving}
                 disabled={!canChangePassword}
               />
-            </ScrollView>
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
 
       {/* Delete Account Modal (non-admin only) */}
@@ -954,16 +1244,7 @@ export const ProfileScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={closeDeleteModal}
       >
-        <Pressable style={styles.backdrop} onPress={closeDeleteModal}>
-          <Pressable
-            style={[
-              styles.sheet,
-              { backgroundColor: colors.card, paddingBottom: Math.max(24, safe.bottom + 14) },
-            ]}
-            onPress={() => {}}
-          >
-            <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardModalSheet onClose={closeDeleteModal}>
               <View style={styles.rowBetween}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: colors.error }}>
                   Delete Account
@@ -1060,27 +1341,142 @@ export const ProfileScreen: React.FC = () => {
                 loading={deleteBusy}
                 disabled={!canSubmitDeletion}
               />
-            </ScrollView>
-          </Pressable>
-        </Pressable>
+        </KeyboardModalSheet>
       </Modal>
     </ScreenContainer>
   );
 };
 
-/* ─── Help, FAQs, Contact & Privacy Policy Screen ───────────────── */
+/* ─── Help, FAQs, Guide, Feedback, Status, Contact, About & Legal ─ */
+type HelpSectionKey =
+  | 'help'
+  | 'faqs'
+  | 'guide'
+  | 'feedback'
+  | 'status'
+  | 'contact'
+  | 'about'
+  | 'privacy'
+  | 'terms';
+
+const HELP_SECTIONS: Array<{
+  key: HelpSectionKey;
+  label: string;
+  Icon: React.ComponentType<{ size?: number; color?: string }>;
+}> = [
+  { key: 'help', label: 'Help', Icon: HelpCircle },
+  { key: 'faqs', label: 'FAQs', Icon: HelpCircle },
+  { key: 'guide', label: 'Guide', Icon: Compass },
+  { key: 'feedback', label: 'Feedback', Icon: MessageSquare },
+  { key: 'status', label: 'Status', Icon: Server },
+  { key: 'contact', label: 'Contact', Icon: Mail },
+  { key: 'about', label: 'About', Icon: Info },
+  { key: 'privacy', label: 'Privacy', Icon: Lock },
+  { key: 'terms', label: 'Terms', Icon: FileCheck },
+];
+
+const HELP_TITLES: Record<HelpSectionKey, string> = {
+  help: 'Help Center',
+  faqs: 'FAQs',
+  guide: 'User Guide',
+  feedback: 'Send Feedback',
+  status: 'System Status',
+  contact: 'Contact Us',
+  about: 'About Us',
+  privacy: 'Privacy Policy',
+  terms: 'Terms & Conditions',
+};
+
+const FEEDBACK_CATEGORIES = [
+  { label: 'General Experience', value: 'General' },
+  { label: 'Feature Suggestion', value: 'Feature Request' },
+  { label: 'Bug Report', value: 'Bug Report' },
+  { label: 'UI / Usability', value: 'Usability' },
+];
+
 export const HelpAndLegalScreen: React.FC = () => {
+  const { user } = useAuth();
   const { colors } = useTheme();
-  const [faqs, setFaqs] = useState<Array<{ question: string; answer: string }>>([]);
+  const safe = useSmartSafeInsets();
+  const route = useRoute<any>();
+  const initialSection: HelpSectionKey =
+    (route.params?.section as HelpSectionKey) || 'help';
+
+  const [section, setSection] = useState<HelpSectionKey>(initialSection);
+  const [faqs, setFaqs] = useState<Array<{ question: string; answer: string; category?: string }>>([]);
+  const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
+  const [guide, setGuide] = useState<
+    Array<{ id: number; title: string; sections: Array<{ title: string; content: string }> }>
+  >([]);
+  const [supportContact, setSupportContact] = useState<{
+    email?: string;
+    phone?: string;
+    hours?: string;
+  }>({});
+  const [health, setHealth] = useState<{ ok: boolean; latencyMs: number; message: string } | null>(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
+  // Contact form
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState(user?.name || '');
+  const [email, setEmail] = useState(user?.email || '');
   const [sending, setSending] = useState(false);
 
+  // Feedback form
+  const [rating, setRating] = useState(5);
+  const [fbCategory, setFbCategory] = useState('General');
+  const [fbMessage, setFbMessage] = useState('');
+  const [sendingFb, setSendingFb] = useState(false);
+
   useEffect(() => {
-    adminService.getHelpFaqs().then(setFaqs).catch(() => {});
+    if (route.params?.section && HELP_TITLES[route.params.section as HelpSectionKey]) {
+      setSection(route.params.section as HelpSectionKey);
+    }
+  }, [route.params?.section]);
+
+  const runHealthCheck = useCallback(async () => {
+    setCheckingHealth(true);
+    try {
+      const res = await adminService.checkHealth();
+      setHealth(res);
+    } finally {
+      setCheckingHealth(false);
+    }
   }, []);
+
+  useEffect(() => {
+    adminService.getHelpFaqs().then((list) => {
+      const isStudent = user?.role === 'student';
+      const filtered = isStudent
+        ? list.filter(
+            (f) =>
+              !/admin dashboard|audit|database|system config|permissions/i.test(
+                `${f.question} ${f.category || ''}`
+              )
+          )
+        : list;
+      setFaqs(filtered);
+    }).catch(() => {});
+    adminService.getHelpOverview().then((ov) => {
+      if (ov && typeof ov === 'object' && ov.supportContact) {
+        setSupportContact(ov.supportContact as { email?: string; phone?: string; hours?: string });
+      }
+    }).catch(() => {});
+    adminService.getHelpGuide().then((chapters) => {
+      const isStudent = user?.role === 'student';
+      const filtered = isStudent
+        ? chapters.filter((c) => !/guide allocation|reports & export/i.test(c.title))
+        : chapters;
+      setGuide(filtered);
+    }).catch(() => {});
+  }, [user?.role]);
+
+  useEffect(() => {
+    if (section === 'status' && !health) {
+      void runHealthCheck();
+    }
+  }, [section, health, runHealthCheck]);
 
   const handleInquiry = async () => {
     if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
@@ -1105,102 +1501,483 @@ export const HelpAndLegalScreen: React.FC = () => {
     }
   };
 
+  const handleFeedback = async () => {
+    if (!name.trim() || !email.trim() || !fbMessage.trim()) {
+      Alert.alert('Validation', 'Please provide your name, email, and feedback message.');
+      return;
+    }
+    setSendingFb(true);
+    try {
+      await adminService.submitFeedback({
+        name: name.trim(),
+        email: email.trim(),
+        rating,
+        category: fbCategory,
+        message: fbMessage.trim(),
+      });
+      setFbMessage('');
+      setRating(5);
+      Alert.alert('Thank You', 'Your feedback has been submitted.');
+    } catch (err) {
+      Alert.alert('Error', getErrorMessage(err));
+    } finally {
+      setSendingFb(false);
+    }
+  };
+
   return (
     <ScreenContainer scroll={false}>
-      <AppHeader title="Help & Privacy" showBack showBell={false} />
-      <ScreenContainer edges={['left', 'right', 'bottom']}>
-        <Card style={{ gap: 10, marginBottom: 16 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
-            Data Privacy & Policies
-          </Text>
-          <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
-            SPS Academic connects directly over HTTPS to the official Student Project System API. Authentication tokens are encrypted on-device using Android Keystore / EncryptedSharedPreferences.
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button
-              title="Privacy Policy"
-              variant="outline"
-              onPress={() => Linking.openURL(APP_CONFIG.PRIVACY_POLICY_URL)}
-              style={{ flex: 1 }}
-            />
-            <Button
-              title="Terms"
-              variant="outline"
-              onPress={() => Linking.openURL(APP_CONFIG.TERMS_URL)}
-              style={{ flex: 1 }}
-            />
-          </View>
-        </Card>
+      <AppHeader title={HELP_TITLES[section]} showBell={false} />
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }}
+        >
+          {HELP_SECTIONS.map(({ key, label, Icon }) => {
+            const active = section === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setSection(key)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  borderWidth: 1,
+                  borderRadius: 999,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  backgroundColor: active ? colors.primary : colors.surface,
+                  borderColor: active ? colors.primary : colors.border,
+                }}
+              >
+                <Icon size={13} color={active ? '#ffffff' : colors.textSecondary} />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '700',
+                    color: active ? '#ffffff' : colors.textSecondary,
+                  }}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
 
-        {faqs.length > 0 && (
-          <>
-            <SectionHeader title="Frequently Asked Questions" />
-            <View style={{ gap: 10, marginBottom: 16 }}>
-              {faqs.slice(0, 8).map((f, idx) => (
-                <Card key={idx} style={{ gap: 4 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>{f.question}</Text>
-                  <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>{f.answer}</Text>
-                </Card>
+      <ScreenContainer
+        edges={['left', 'right', 'bottom']}
+        contentStyle={{ paddingBottom: Math.max(28, safe.bottom + 16) }}
+      >
+        {section === 'help' && (
+          <View style={{ gap: 12 }}>
+            <Card style={{ gap: 8 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+                How can we help?
+              </Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
+                {user?.role === 'admin'
+                  ? 'Access governance guides, system health checks, user management tips, and support channels.'
+                  : user?.role === 'faculty'
+                    ? 'Guidance for mentoring projects, reviewing milestones, and scheduling review meetings.'
+                    : 'Guides for tracking your assigned project, team collaboration, milestones, and resources.'}
+              </Text>
+            </Card>
+            <Card style={{ padding: 0, overflow: 'hidden' }}>
+              {([
+                { target: 'faqs' as HelpSectionKey, title: 'Frequently Asked Questions', sub: `${faqs.length || 6}+ helpful answers` },
+                { target: 'guide' as HelpSectionKey, title: 'User Guide', sub: 'Step-by-step system walkthrough' },
+                { target: 'status' as HelpSectionKey, title: 'System Status', sub: 'Live API health & latency check' },
+                { target: 'feedback' as HelpSectionKey, title: 'Submit Feedback', sub: 'Suggest improvements or report bugs' },
+                { target: 'contact' as HelpSectionKey, title: 'Contact Support', sub: supportContact.email || 'Reach institutional support' },
+              ]).map((row, idx, arr) => (
+                <TouchableOpacity
+                  key={row.target}
+                  onPress={() => setSection(row.target)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 14,
+                    paddingVertical: 13,
+                    borderBottomWidth: idx < arr.length - 1 ? StyleSheet.hairlineWidth : 0,
+                    borderBottomColor: colors.divider,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{row.title}</Text>
+                    <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 1 }}>{row.sub}</Text>
+                  </View>
+                  <ChevronRight size={17} color={colors.textMuted} />
+                </TouchableOpacity>
               ))}
-            </View>
-          </>
+            </Card>
+          </View>
         )}
 
-        <SectionHeader title="Contact Support" />
-        <Card>
-          <InputField label="Your Name" value={name} onChangeText={setName} />
-          <InputField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-          <InputField label="Subject" value={subject} onChangeText={setSubject} />
-          <InputField
-            label="Message"
-            value={message}
-            onChangeText={setMessage}
-            multiline
-            style={{ minHeight: 75, textAlignVertical: 'top' }}
-          />
-          <Button title="Submit Inquiry" onPress={handleInquiry} loading={sending} />
-        </Card>
+        {section === 'faqs' && (
+          <View style={{ gap: 10 }}>
+            <SectionHeader title={`Frequently Asked Questions (${faqs.length})`} />
+            {faqs.length === 0 ? (
+              <Card>
+                <Text style={{ fontSize: 13, color: colors.textMuted }}>Loading FAQs...</Text>
+              </Card>
+            ) : (
+              faqs.map((f, idx) => {
+                const open = expandedFaq === idx;
+                return (
+                  <Card
+                    key={idx}
+                    style={{ gap: 6 }}
+                    onPress={() => setExpandedFaq(open ? null : idx)}
+                  >
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text, flex: 1 }}>
+                        {f.question}
+                      </Text>
+                      <Badge label={open ? 'Hide' : 'View'} tone="primary" />
+                    </View>
+                    {f.category ? (
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>
+                        {f.category}
+                      </Text>
+                    ) : null}
+                    {open && (
+                      <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginTop: 4 }}>
+                        {f.answer}
+                      </Text>
+                    )}
+                  </Card>
+                );
+              })
+            )}
+          </View>
+        )}
+
+        {section === 'guide' && (
+          <View style={{ gap: 10 }}>
+            <SectionHeader title="User Guide" />
+            {guide.length === 0 ? (
+              <Card>
+                <Text style={{ fontSize: 13, color: colors.textMuted }}>Loading guide chapters...</Text>
+              </Card>
+            ) : (
+              guide.map((ch) => (
+                <Card key={ch.id} style={{ gap: 8 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>
+                    {ch.title}
+                  </Text>
+                  {ch.sections.map((s, sIdx) => (
+                    <View key={sIdx} style={{ gap: 3 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
+                        {s.title}
+                      </Text>
+                      <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
+                        {s.content}
+                      </Text>
+                    </View>
+                  ))}
+                </Card>
+              ))
+            )}
+          </View>
+        )}
+
+        {section === 'feedback' && (
+          <Card>
+            <Text style={{ fontSize: 15.5, fontWeight: '800', color: colors.text, marginBottom: 4 }}>
+              Share Your Feedback
+            </Text>
+            <Text style={{ fontSize: 12.5, color: colors.textMuted, marginBottom: 12 }}>
+              Rate your experience and help us improve SPS Academic.
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <TouchableOpacity
+                  key={n}
+                  onPress={() => setRating(n)}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: n <= rating ? colors.warningSoft : colors.surface,
+                    borderWidth: 1,
+                    borderColor: n <= rating ? colors.warning : colors.border,
+                  }}
+                >
+                  <Star
+                    size={18}
+                    color={n <= rating ? colors.warning : colors.textMuted}
+                    fill={n <= rating ? colors.warning : 'transparent'}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+            <InputField label="Your Name" required value={name} onChangeText={setName} />
+            <InputField label="Email" required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+            <SelectPickerField
+              label="Category"
+              value={fbCategory}
+              onSelect={setFbCategory}
+              options={FEEDBACK_CATEGORIES}
+            />
+            <InputField
+              label="Feedback Message"
+              required
+              value={fbMessage}
+              onChangeText={setFbMessage}
+              multiline
+              placeholder="Tell us what works well or what could be better..."
+              style={{ minHeight: 90, textAlignVertical: 'top' }}
+            />
+            <Button title="Submit Feedback" onPress={handleFeedback} loading={sendingFb} />
+          </Card>
+        )}
+
+        {section === 'status' && (
+          <View style={{ gap: 12 }}>
+            <Card
+              style={{
+                gap: 10,
+                borderColor: health ? (health.ok ? colors.success : colors.error) : colors.border,
+                backgroundColor: health
+                  ? health.ok
+                    ? colors.successSoft
+                    : colors.errorSoft
+                  : colors.card,
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+                  {checkingHealth
+                    ? 'Checking Services...'
+                    : health?.ok
+                      ? 'Core API Operational'
+                      : 'Connectivity Issue'}
+                </Text>
+                <Badge
+                  label={health ? (health.ok ? (health.latencyMs > 800 ? 'Slow' : 'Healthy') : 'Down') : 'Idle'}
+                  tone={health ? (health.ok ? (health.latencyMs > 800 ? 'warning' : 'success') : 'error') : 'neutral'}
+                />
+              </View>
+              <Text style={{ fontSize: 13, color: colors.textSecondary }}>
+                {health?.message || 'Tap refresh to run a live connectivity check.'}
+              </Text>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
+                Latency: {health ? `${health.latencyMs} ms` : '—'}
+              </Text>
+              <Button
+                title="Refresh Health Check"
+                variant="outline"
+                loading={checkingHealth}
+                onPress={runHealthCheck}
+                icon={<RefreshCw size={15} color={colors.primary} />}
+              />
+            </Card>
+            <Card style={{ gap: 8 }}>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+                Connection Details
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>
+                Transport: Encrypted HTTPS / TLS
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>
+                Token Storage: Android Keystore / SecureStore
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>
+                App Version: {APP_CONFIG.VERSION}
+              </Text>
+            </Card>
+          </View>
+        )}
+
+        {section === 'contact' && (
+          <View style={{ gap: 12 }}>
+            {(supportContact.email || supportContact.phone || supportContact.hours) && (
+              <Card style={{ gap: 4 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+                  Support Desk
+                </Text>
+                {supportContact.email ? (
+                  <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>Email: {supportContact.email}</Text>
+                ) : null}
+                {supportContact.phone ? (
+                  <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>Phone: {supportContact.phone}</Text>
+                ) : null}
+                {supportContact.hours ? (
+                  <Text style={{ fontSize: 12.5, color: colors.textMuted }}>Hours: {supportContact.hours}</Text>
+                ) : null}
+              </Card>
+            )}
+            <Card>
+              <InputField label="Your Name" required value={name} onChangeText={setName} />
+              <InputField label="Email" required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+              <InputField label="Subject" required value={subject} onChangeText={setSubject} />
+              <InputField
+                label="Message"
+                required
+                value={message}
+                onChangeText={setMessage}
+                multiline
+                style={{ minHeight: 85, textAlignVertical: 'top' }}
+              />
+              <Button title="Submit Inquiry" onPress={handleInquiry} loading={sending} />
+            </Card>
+          </View>
+        )}
+
+        {section === 'about' && (
+          <Card style={{ gap: 10 }}>
+            <Text style={{ fontSize: 17, fontWeight: '900', color: colors.text }}>
+              {APP_CONFIG.NAME}
+            </Text>
+            <Badge label={`Version ${APP_CONFIG.VERSION}`} tone="primary" />
+            <Text style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 20 }}>
+              A unified academic project management platform connecting Administrators, Faculty Guides, and Students for project proposals, team formation, guide allocation, milestone tracking, meeting scheduling, document sharing, and real-time analytics.
+            </Text>
+          </Card>
+        )}
+
+        {section === 'privacy' && (
+          <Card style={{ gap: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+              Data Privacy & Account Deletion
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
+              SPS Academic communicates directly over HTTPS with the official backend API. Authentication tokens are encrypted on-device using Android Keystore / SecureStore. Users can request permanent account deletion anytime from Profile → Delete Account or on the web portal, with automatic completion within 7 days unless cancelled.
+            </Text>
+            <Button
+              title="Open Full Privacy Policy"
+              variant="outline"
+              onPress={() => Linking.openURL(APP_CONFIG.PRIVACY_POLICY_URL)}
+            />
+          </Card>
+        )}
+
+        {section === 'terms' && (
+          <Card style={{ gap: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+              Terms & Conditions
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
+              Access to institutional project records, enrollment data, evaluation reviews, and administrative controls is governed by your assigned role (Admin, Faculty, or Student) and institutional academic policies.
+            </Text>
+            <Button
+              title="Open Full Terms & Conditions"
+              variant="outline"
+              onPress={() => Linking.openURL(APP_CONFIG.TERMS_URL)}
+            />
+          </Card>
+        )}
       </ScreenContainer>
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  heroCard: {
+  profileHeaderCard: {
+    alignItems: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingTop: 22,
+    marginBottom: 14,
+    overflow: 'hidden',
+  },
+  profileAvatarRing: {
+    padding: 4,
+    borderRadius: 48,
+    borderWidth: 3,
+    marginBottom: 11,
+  },
+  profileName: {
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: -0.2,
+    paddingHorizontal: 18,
+  },
+  profileEmail: {
+    fontSize: 13,
+    marginTop: 2,
+    paddingHorizontal: 18,
+  },
+  profileChipRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 22,
-    marginBottom: 12,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+    marginBottom: 16,
   },
-  avatarRing: {
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.45)',
-    borderRadius: 34,
-    padding: 1,
+  profileMetaStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
   },
-  heroName: { fontSize: 19, fontWeight: '900', color: '#ffffff' },
-  heroEmail: { fontSize: 12.5, color: 'rgba(255,255,255,0.82)', marginTop: 2 },
-  heroChip: {
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+  profileMetaCell: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
   },
-  heroChipText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
-  heroChipMuted: {
-    backgroundColor: 'rgba(255,255,255,0.13)',
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    maxWidth: 160,
+  profileMetaDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
   },
-  heroChipMutedText: { color: 'rgba(255,255,255,0.9)', fontSize: 11, fontWeight: '600' },
-  academicCard: { marginBottom: 12 },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  profileMetaLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.35,
+  },
+  profileMetaVal: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    marginTop: 2,
+  },
   cardGap: { marginBottom: 14 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  twoColFields: { flexDirection: 'row', gap: 10 },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingVertical: 10,
+  },
+  detailIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detailLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  detailValue: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  bioBlock: {
+    paddingTop: 11,
+  },
   inlineErrBox: { borderRadius: 10, paddingHorizontal: 11, paddingVertical: 8, marginBottom: 10 },
   segmentTrack: { flexDirection: 'row', gap: 6, padding: 5, borderRadius: 13 },
   segmentPill: {

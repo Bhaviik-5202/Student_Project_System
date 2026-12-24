@@ -120,9 +120,13 @@ export const projectService = {
 
   async addProjectFile(
     idOrSlug: string,
-    fileData: { name: string; url: string; fileType?: string; size?: string }
+    fileData: FormData | { name: string; url: string; fileType?: string; size?: string }
   ): Promise<Project> {
-    const res = await apiPost<ApiResponse<Project>>(`/projects/${idOrSlug}/files`, fileData);
+    const isFormData = typeof FormData !== 'undefined' && fileData instanceof FormData;
+    const res = await apiPost<ApiResponse<Project>>(`/projects/${idOrSlug}/files`, fileData, {
+      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
+      timeout: isFormData ? 60000 : undefined,
+    });
     return res.data;
   },
 

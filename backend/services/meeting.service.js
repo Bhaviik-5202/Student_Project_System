@@ -22,15 +22,27 @@ const response = (error, data, message) => ({ error, data, message });
 exports.create = async (data, user) => {
   try {
     const meetingData = { ...data };
+    if (!String(meetingData.title || '').trim()) {
+      return response(true, null, 'Meeting title is required.');
+    }
+    const meetingDate = new Date(meetingData.date);
+    if (Number.isNaN(meetingDate.getTime())) {
+      return response(true, null, 'Please provide a valid meeting date and time.');
+    }
+    if (
+      meetingData.status !== 'completed' &&
+      meetingDate.getTime() < Date.now() - 60 * 1000
+    ) {
+      return response(true, null, 'Meeting date and time cannot be in the past.');
+    }
     if (!meetingData.organizer && user) {
       meetingData.organizer = user.id || user._id;
     }
     if (!meetingData.status) {
-      const now = new Date();
-      const meetingDate = new Date(meetingData.date);
-      if (meetingDate < now - 60 * 60 * 1000) {
+      const now = Date.now();
+      if (meetingDate.getTime() < now - 60 * 60 * 1000) {
         meetingData.status = 'completed';
-      } else if (Math.abs(meetingDate - now) <= 60 * 60 * 1000) {
+      } else if (Math.abs(meetingDate.getTime() - now) <= 60 * 60 * 1000) {
         meetingData.status = 'ongoing';
       } else {
         meetingData.status = 'scheduled';
