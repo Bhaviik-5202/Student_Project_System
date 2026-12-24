@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Building2,
   Edit2,
+  Eye,
   Mail,
   Phone,
   RefreshCw,
@@ -51,7 +52,7 @@ const StaffAvatar = ({ src, name, size = 'md' }) => {
   );
 };
 
-const MobileStaffCard = memo(({ staff, isAdmin, onEdit, onDelete }) => (
+const MobileStaffCard = memo(({ staff, isAdmin, onView, onEdit, onDelete }) => (
   <div className='rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900'>
     <div className='flex items-start justify-between gap-2.5'>
       <div className='flex min-w-0 items-center gap-3'>
@@ -98,32 +99,43 @@ const MobileStaffCard = memo(({ staff, isAdmin, onEdit, onDelete }) => (
       )}
     </div>
 
-    {isAdmin && (
-      <div className='mt-3 flex items-center justify-end gap-1.5'>
-        <button
-          type='button'
-          onClick={() => onEdit(staff)}
-          className='no-touch-target inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 active:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300'
-        >
-          <Edit2 className='h-3.5 w-3.5' />
-          Edit
-        </button>
-        <button
-          type='button'
-          onClick={() => onDelete(staff.dbId || staff.id)}
-          aria-label={`Delete ${staff.name}`}
-          className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-400'
-        >
-          <Trash2 className='h-4 w-4' />
-        </button>
-      </div>
-    )}
+    <div className='mt-3 flex items-center justify-end gap-1.5'>
+      <button
+        type='button'
+        onClick={() => onView(staff)}
+        aria-label={`View ${staff.name}`}
+        className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
+      >
+        <Eye className='h-4 w-4' />
+      </button>
+      {isAdmin && (
+        <>
+          <button
+            type='button'
+            onClick={() => onEdit(staff)}
+            className='no-touch-target inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 active:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300'
+          >
+            <Edit2 className='h-3.5 w-3.5' />
+            Edit
+          </button>
+          <button
+            type='button'
+            onClick={() => onDelete(staff.dbId || staff.id)}
+            aria-label={`Delete ${staff.name}`}
+            className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-400'
+          >
+            <Trash2 className='h-4 w-4' />
+          </button>
+        </>
+      )}
+    </div>
   </div>
 ));
 
 MobileStaffCard.propTypes = {
   staff: PropTypes.object.isRequired,
   isAdmin: PropTypes.bool,
+  onView: PropTypes.func.isRequired,
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
 };
@@ -140,6 +152,9 @@ const Staff = memo(() => {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('name_asc');
+  const [viewingStaff, setViewingStaff] = useState(null);
 
   const fetchStaff = useCallback(async () => {
     setLoading(true);
@@ -209,8 +224,9 @@ const Staff = memo(() => {
 
   const filteredStaff = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return staffMembers.filter((s) => {
+    const list = staffMembers.filter((s) => {
       if (departmentFilter && s.department !== departmentFilter) return false;
+      if (statusFilter && String(s.status || 'active').toLowerCase() !== statusFilter) return false;
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
@@ -220,7 +236,14 @@ const Staff = memo(() => {
         s.designation.toLowerCase().includes(q)
       );
     });
-  }, [staffMembers, searchQuery, departmentFilter]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name_desc') return b.name.localeCompare(a.name);
+      if (sortBy === 'faculty_id') return (a.staffId || a.id).localeCompare(b.staffId || b.id);
+      if (sortBy === 'department') return (a.department || '').localeCompare(b.department || '');
+      if (sortBy === 'designation') return (a.designation || '').localeCompare(b.designation || '');
+      return a.name.localeCompare(b.name);
+    });
+  }, [staffMembers, searchQuery, departmentFilter, statusFilter, sortBy]);
 
   const handleEditStaff = useCallback(
     (staff) => {
@@ -353,12 +376,37 @@ const Staff = memo(() => {
             ))}
           </select>
 
-          {(searchQuery || departmentFilter) && (
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label='Filter by status'
+            className='min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-36'
+          >
+            <option value=''>All Status</option>
+            <option value='active'>Active</option>
+            <option value='inactive'>Inactive</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label='Sort staff'
+            className='min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-44'
+          >
+            <option value='name_asc'>Sort: Name A–Z</option>
+            <option value='name_desc'>Sort: Name Z–A</option>
+            <option value='faculty_id'>Sort: Faculty ID</option>
+            <option value='department'>Sort: Department</option>
+            <option value='designation'>Sort: Designation</option>
+          </select>
+
+          {(searchQuery || departmentFilter || statusFilter) && (
             <button
               type='button'
               onClick={() => {
                 setSearchQuery('');
                 setDepartmentFilter('');
+                setStatusFilter('');
               }}
               className='no-touch-target inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
             >
@@ -382,13 +430,13 @@ const Staff = memo(() => {
                 <th className='px-5 py-3.5'>Contact</th>
                 <th className='px-5 py-3.5'>Status</th>
                 <th className='px-5 py-3.5'>Joined</th>
-                {isAdmin && <th className='px-5 py-3.5 text-right'>Actions</th>}
+                <th className='px-5 py-3.5 text-right'>Actions</th>
               </tr>
             </thead>
             <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 7} className='px-6 py-16 text-center'>
+                  <td colSpan={8} className='px-6 py-16 text-center'>
                     <div className='flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400'>
                       <RefreshCw className='h-5 w-5 animate-spin text-indigo-600' />
                       <span className='text-sm font-medium'>Loading staff directory...</span>
@@ -397,7 +445,7 @@ const Staff = memo(() => {
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 7} className='px-6 py-14 text-center'>
+                  <td colSpan={8} className='px-6 py-14 text-center'>
                     <div className='flex flex-col items-center gap-2.5 text-rose-600 dark:text-rose-400'>
                       <AlertCircle className='h-6 w-6' />
                       <p className='text-sm font-semibold'>{error}</p>
@@ -467,28 +515,38 @@ const Staff = memo(() => {
                     <td className='whitespace-nowrap px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400'>
                       {formatDateWithPreferences(staff.joiningDate)}
                     </td>
-                    {isAdmin && (
-                      <td className='whitespace-nowrap px-5 py-3.5 text-right'>
-                        <div className='inline-flex items-center gap-1.5'>
-                          <button
-                            type='button'
-                            onClick={() => handleEditStaff(staff)}
-                            aria-label={`Edit ${staff.name}`}
-                            className='rounded-lg p-2 text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15'
-                          >
-                            <Edit2 className='h-4 w-4' />
-                          </button>
-                          <button
-                            type='button'
-                            onClick={() => handleDeleteStaff(staff.dbId || staff.id)}
-                            aria-label={`Delete ${staff.name}`}
-                            className='rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15'
-                          >
-                            <Trash2 className='h-4 w-4' />
-                          </button>
-                        </div>
-                      </td>
-                    )}
+                    <td className='whitespace-nowrap px-5 py-3.5 text-right'>
+                      <div className='inline-flex items-center gap-1'>
+                        <button
+                          type='button'
+                          onClick={() => setViewingStaff(staff)}
+                          aria-label={`View ${staff.name}`}
+                          className='rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        >
+                          <Eye className='h-4 w-4' />
+                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              type='button'
+                              onClick={() => handleEditStaff(staff)}
+                              aria-label={`Edit ${staff.name}`}
+                              className='rounded-lg p-2 text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15'
+                            >
+                              <Edit2 className='h-4 w-4' />
+                            </button>
+                            <button
+                              type='button'
+                              onClick={() => handleDeleteStaff(staff.dbId || staff.id)}
+                              aria-label={`Delete ${staff.name}`}
+                              className='rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15'
+                            >
+                              <Trash2 className='h-4 w-4' />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}
@@ -532,12 +590,88 @@ const Staff = memo(() => {
               key={staff.dbId}
               staff={staff}
               isAdmin={isAdmin}
+              onView={setViewingStaff}
               onEdit={handleEditStaff}
               onDelete={handleDeleteStaff}
             />
           ))
         )}
       </div>
+
+      {/* Staff Details Modal */}
+      {viewingStaff && (
+        <div
+          className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs'
+          onClick={() => setViewingStaff(null)}
+        >
+          <div
+            className='w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900'
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className='flex items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800'>
+              <div className='flex items-center gap-3 min-w-0'>
+                <StaffAvatar src={viewingStaff.avatar} name={viewingStaff.name} size='lg' />
+                <div className='min-w-0'>
+                  <h3 className='truncate text-base font-extrabold text-slate-900 dark:text-white'>
+                    {viewingStaff.name}
+                  </h3>
+                  <p className='truncate font-mono text-xs font-bold text-purple-600 dark:text-purple-400'>
+                    {viewingStaff.staffId || viewingStaff.id}
+                  </p>
+                </div>
+              </div>
+              <button
+                type='button'
+                onClick={() => setViewingStaff(null)}
+                aria-label='Close details'
+                className='rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              >
+                <X className='h-4 w-4' />
+              </button>
+            </div>
+
+            <div className='mt-4 space-y-2.5 text-xs'>
+              {[
+                ['Email', viewingStaff.email || '—'],
+                ['Phone', viewingStaff.phone && viewingStaff.phone !== 'N/A' ? viewingStaff.phone : '—'],
+                ['Department', viewingStaff.department || '—'],
+                ['Designation', viewingStaff.designation || 'Faculty'],
+                ['Status', viewingStaff.status || 'Active'],
+                ['Joined', formatDateWithPreferences(viewingStaff.joiningDate)],
+              ].map(([k, v]) => (
+                <div key={k} className='flex items-center justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800/70'>
+                  <span className='font-semibold text-slate-500 dark:text-slate-400'>{k}</span>
+                  <span className='truncate font-bold text-slate-900 dark:text-white'>{v}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className='mt-5 flex justify-end gap-2'>
+              {isAdmin && (
+                <button
+                  type='button'
+                  onClick={() => {
+                    const st = viewingStaff;
+                    setViewingStaff(null);
+                    handleEditStaff(st);
+                  }}
+                  className='inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700'
+                >
+                  <Edit2 className='h-3.5 w-3.5' />
+                  Edit Faculty
+                </button>
+              )}
+              <button
+                type='button'
+                onClick={() => setViewingStaff(null)}
+                className='rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 });

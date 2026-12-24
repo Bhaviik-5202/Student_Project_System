@@ -514,7 +514,6 @@ export const ProfileScreen: React.FC = () => {
       <AppHeader
         title="Profile"
         subtitle={user ? ROLE_LABELS[user.role] : 'Account & Settings'}
-        showBack
         showBell
         showProfile={false}
       />
@@ -1804,22 +1803,37 @@ export const HelpAndLegalScreen: React.FC = () => {
 
         {section === 'contact' && (
           <View style={{ gap: 12 }}>
-            {(supportContact.email || supportContact.phone || supportContact.hours) && (
-              <Card style={{ gap: 4 }}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
-                  Support Desk
+            <Card style={{ gap: 10 }}>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>
+                Support Desk
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textSecondary, lineHeight: 18 }}>
+                Reach out for account access, enrollment numbers, or technical assistance.
+              </Text>
+              <TouchableOpacity
+                onPress={() => Linking.openURL('mailto:er.bhavik5202@gmail.com')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 }}
+                accessibilityRole="link"
+              >
+                <Mail size={16} color={colors.primary} />
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
+                  {supportContact.email || 'er.bhavik5202@gmail.com'}
                 </Text>
-                {supportContact.email ? (
-                  <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>Email: {supportContact.email}</Text>
-                ) : null}
-                {supportContact.phone ? (
-                  <Text style={{ fontSize: 12.5, color: colors.textSecondary }}>Phone: {supportContact.phone}</Text>
-                ) : null}
-                {supportContact.hours ? (
-                  <Text style={{ fontSize: 12.5, color: colors.textMuted }}>Hours: {supportContact.hours}</Text>
-                ) : null}
-              </Card>
-            )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => Linking.openURL('tel:1234567890')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 }}
+                accessibilityRole="link"
+              >
+                <Phone size={16} color={colors.primary} />
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
+                  {supportContact.phone || '1234567890'}
+                </Text>
+              </TouchableOpacity>
+              <Text style={{ fontSize: 12, color: colors.textMuted }}>
+                Hours: {supportContact.hours || 'Mon - Fri, 9:00 AM - 5:00 PM'}
+              </Text>
+            </Card>
             <Card>
               <InputField label="Your Name" required value={name} onChangeText={setName} />
               <InputField label="Email" required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
@@ -1838,47 +1852,88 @@ export const HelpAndLegalScreen: React.FC = () => {
         )}
 
         {section === 'about' && (
-          <Card style={{ gap: 10 }}>
-            <Text style={{ fontSize: 17, fontWeight: '900', color: colors.text }}>
-              {APP_CONFIG.NAME}
-            </Text>
-            <Badge label={`Version ${APP_CONFIG.VERSION}`} tone="primary" />
-            <Text style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 20 }}>
-              A unified academic project management platform connecting Administrators, Faculty Guides, and Students for project proposals, team formation, guide allocation, milestone tracking, meeting scheduling, document sharing, and real-time analytics.
-            </Text>
-          </Card>
+          <View style={{ gap: 12 }}>
+            <Card style={{ gap: 10 }}>
+              <Text style={{ fontSize: 17, fontWeight: '900', color: colors.text }}>
+                {APP_CONFIG.NAME}
+              </Text>
+              <Badge label={`Version ${APP_CONFIG.VERSION}`} tone="primary" />
+              <Text style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 20 }}>
+                The Student Project Management System (SPS) unifies Administrators, Faculty Guides, and Students in one structured academic workflow for project proposals, team formation, guide allocation, milestone tracking, meeting calendars, resource sharing, and authorized reporting.
+              </Text>
+            </Card>
+            <Card style={{ gap: 8 }}>
+              {[
+                ['Project Management', 'Submit proposals, track codes, categories, teams, and statuses from planning through completion.'],
+                ['Student–Faculty Collaboration', 'Assign faculty guides, exchange evaluation reviews, and coordinate team progress with role-based permissions.'],
+                ['Tracking, Meetings & Resources', 'Follow timelines and milestones, browse Month/Week/Day calendars, record notes and outcomes, and share templates.'],
+              ].map(([t, d]) => (
+                <View key={t} style={{ gap: 2 }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.text }}>{t}</Text>
+                  <Text style={{ fontSize: 12.5, color: colors.textSecondary, lineHeight: 18 }}>{d}</Text>
+                </View>
+              ))}
+            </Card>
+          </View>
         )}
 
         {section === 'privacy' && (
-          <Card style={{ gap: 10 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
-              Data Privacy & Account Deletion
-            </Text>
-            <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
-              SPS Academic communicates directly over HTTPS with the official backend API. Authentication tokens are encrypted on-device using Android Keystore / SecureStore. Users can request permanent account deletion anytime from Profile → Delete Account or on the web portal, with automatic completion within 7 days unless cancelled.
-            </Text>
-            <Button
-              title="Open Full Privacy Policy"
-              variant="outline"
-              onPress={() => Linking.openURL(APP_CONFIG.PRIVACY_POLICY_URL)}
-            />
-          </Card>
+          <View style={{ gap: 12 }}>
+            <Card style={{ gap: 10 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+                Privacy Policy
+              </Text>
+              {[
+                ['Information Collected', 'Collects name, email, phone, department, semester, academic year, enrollment number (students), faculty ID/designation (faculty), admin identifiers, project records, meetings, and uploaded files.'],
+                ['Account & Academic Data', 'Enrollment numbers and faculty IDs are generated securely on the backend; students cannot modify locked academic fields.'],
+                ['Storage & Usage', 'Records are stored in MongoDB and configured server storage solely for academic project workflows, meetings, resources, notifications, and authorized reporting.'],
+                ['Authentication & Security', 'Passwords use salted cryptographic hashes; sessions use signed JWT tokens stored in secure device storage, with RBAC enforced on backend APIs.'],
+                ['Sharing & Access', 'Data is never sold. Access is scoped by role across Student, Faculty, and Admin views.'],
+                ['Account Deletion', 'Students and Faculty can request permanent deletion from Profile → Delete Account or /delete-account. Pending requests can be cancelled and complete automatically after 7 days unless reviewed sooner. Collaborative records remain anonymized.'],
+                ['Privacy Rights', 'Users can view profile records, update editable fields, change passwords, manage notification settings, and contact support for corrections.'],
+              ].map(([t, d]) => (
+                <View key={t} style={{ gap: 2 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{t}</Text>
+                  <Text style={{ fontSize: 12.5, color: colors.textSecondary, lineHeight: 18 }}>{d}</Text>
+                </View>
+              ))}
+              <Button
+                title="Open Full Privacy Policy"
+                variant="outline"
+                onPress={() => Linking.openURL(APP_CONFIG.PRIVACY_POLICY_URL)}
+              />
+            </Card>
+          </View>
         )}
 
         {section === 'terms' && (
-          <Card style={{ gap: 10 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
-              Terms & Conditions
-            </Text>
-            <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 19 }}>
-              Access to institutional project records, enrollment data, evaluation reviews, and administrative controls is governed by your assigned role (Admin, Faculty, or Student) and institutional academic policies.
-            </Text>
-            <Button
-              title="Open Full Terms & Conditions"
-              variant="outline"
-              onPress={() => Linking.openURL(APP_CONFIG.TERMS_URL)}
-            />
-          </Card>
+          <View style={{ gap: 12 }}>
+            <Card style={{ gap: 10 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+                Terms &amp; Conditions
+              </Text>
+              {[
+                ['User Responsibilities', 'Provide accurate details and use only the features permitted for your assigned role.'],
+                ['Account Security', 'Keep credentials and OTP codes confidential. Only Administrators may register Faculty accounts.'],
+                ['Acceptable Usage', 'Do not bypass role permissions, probe restricted endpoints, upload prohibited files, or disrupt the system.'],
+                ['Project Submissions', 'Submit authentic team work following configured file size and format rules.'],
+                ['Faculty & Student Roles', 'Students track milestones, attend meetings, and review assigned projects; Faculty manage notes, outcomes, milestones, and evaluations.'],
+                ['Intellectual Property', 'Students retain ownership of original work subject to institutional policies, with proper attribution for third-party content.'],
+                ['Suspension & Termination', 'Admins may deactivate violating accounts. Non-admin users may request permanent self-deletion.'],
+                ['Availability & Limitations', 'Provided on a best-effort basis; write actions may pause during scheduled maintenance windows. Keep personal copies of critical submissions.'],
+              ].map(([t, d]) => (
+                <View key={t} style={{ gap: 2 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{t}</Text>
+                  <Text style={{ fontSize: 12.5, color: colors.textSecondary, lineHeight: 18 }}>{d}</Text>
+                </View>
+              ))}
+              <Button
+                title="Open Full Terms & Conditions"
+                variant="outline"
+                onPress={() => Linking.openURL(APP_CONFIG.TERMS_URL)}
+              />
+            </Card>
+          </View>
         )}
       </ScreenContainer>
     </ScreenContainer>

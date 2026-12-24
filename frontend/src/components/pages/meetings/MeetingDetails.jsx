@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import Mobile3DLoader from '../../common/Mobile3DLoader';
 import {
-  ArrowLeft,
   Calendar,
   Clock,
   MapPin,
@@ -114,11 +113,11 @@ const MeetingDetails = memo(() => {
   );
 
   const status = useMemo(
-    () => getMeetingStatus(meeting?.date),
-    [meeting?.date]
+    () => (meeting?.status ? String(meeting.status).toLowerCase() : getMeetingStatus(meeting?.date)),
+    [meeting?.date, meeting?.status]
   );
 
-  const canManage = user?.role === 'admin';
+  const canManage = user?.role === 'admin' || user?.role === 'faculty';
 
   const canJoin = useMemo(() => {
     if (!user || !meeting) return false;
@@ -224,14 +223,6 @@ const MeetingDetails = memo(() => {
           badge={status.replace('_', ' ')}
           actions={
             <div className='flex flex-wrap items-center gap-2'>
-              <button
-                type='button'
-                onClick={() => navigate('/meetings')}
-                className='no-touch-target flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 shadow-xs hover:bg-gray-50 dark:hover:bg-slate-800 dark:border-slate-700 transition-all'
-              >
-                <ArrowLeft size={15} />
-                <span>Meetings</span>
-              </button>
               {meetingLink && (user?.role === 'student' || isReviewMeeting(meeting.type)) && (
                 <button
                   type='button'
@@ -367,13 +358,21 @@ const MeetingDetails = memo(() => {
               </div>
             )}
 
-            <div className='meeting-card'>
-              <div className='meeting-card-body'>
-                <h2 className='meeting-subtitle mb-4'>Notes</h2>
-                <div className='flex items-start gap-3'>
-                  <FileText className='mt-0.5 h-5 w-5 text-gray-400' />
-                  <p className='text-sm text-gray-600 dark:text-gray-400'>
-                    {meeting.notes || meeting.description || 'No notes added.'}
+            <div className='meeting-card !rounded-2xl md:!rounded-lg'>
+              <div className='meeting-card-body !p-4 md:!p-6 space-y-4'>
+                <div>
+                  <h2 className='meeting-subtitle mb-2'>Meeting Notes</h2>
+                  <div className='flex items-start gap-3'>
+                    <FileText className='mt-0.5 h-5 w-5 shrink-0 text-indigo-500' />
+                    <p className='text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line'>
+                      {meeting.notes || 'No meeting notes recorded yet.'}
+                    </p>
+                  </div>
+                </div>
+                <div className='border-t border-slate-100 pt-4 dark:border-slate-800'>
+                  <h2 className='meeting-subtitle mb-2'>Outcomes &amp; Action Items</h2>
+                  <p className='text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line'>
+                    {meeting.outcomes || 'No outcomes recorded yet.'}
                   </p>
                 </div>
               </div>
@@ -426,18 +425,18 @@ const MeetingDetails = memo(() => {
                       Status
                     </span>
                     <span
-                      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${STATUS_STYLES[status]}`}
+                      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${STATUS_STYLES[status] || STATUS_STYLES.scheduled}`}
                     >
                       {status.replace('_', ' ')}
                     </span>
                   </div>
                   <div>
                     <span className='mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400'>
-                      Organizer
+                      Faculty / Guide
                     </span>
                     <p className='text-sm font-bold text-gray-900 dark:text-white'>
-                      {meeting.organizer?.name ||
-                        guide?.name ||
+                      {guide?.name ||
+                        meeting.organizer?.name ||
                         'Faculty Member'}
                     </p>
                   </div>

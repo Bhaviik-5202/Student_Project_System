@@ -295,7 +295,6 @@ export const ProjectFormScreen: React.FC<Props> = ({ route, navigation }) => {
       <AppHeader
         title={isEditing ? 'Edit Project' : 'Create Project'}
         subtitle={isEditing ? 'Update details & schedule' : 'Verify all fields before saving'}
-        showBack
         showBell={false}
       />
       {loading ? (

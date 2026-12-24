@@ -1,7 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ChevronLeft, ChevronRight, Clock, MapPin, Plus } from 'lucide-react-native';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FolderKanban,
+  MapPin,
+  Plus,
+} from 'lucide-react-native';
 import { ScreenContainer, useSmartSafeInsets } from '../../components/ScreenContainer';
 import { AppHeader } from '../../components/AppHeader';
 import {
@@ -43,10 +50,9 @@ export const MeetingsCalendarScreen: React.FC = () => {
   const today = useMemo(() => new Date(), []);
   const todayKey = toKey(today);
 
-  const [cursor, setCursor] = useState(
-    () => new Date(today.getFullYear(), today.getMonth(), 1)
-  );
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'month' | 'week' | 'day'>('month');
+  const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selectedDay, setSelectedDay] = useState<string>(todayKey);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -92,36 +98,81 @@ export const MeetingsCalendarScreen: React.FC = () => {
     const firstDay = new Date(y, m, 1).getDay();
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const cells: Array<{ key: string; day: number | null }> = [];
-    for (let i = 0; i < firstDay; i += 1) {
-      cells.push({ key: `blank-${i}`, day: null });
-    }
-    for (let d = 1; d <= daysInMonth; d += 1) {
-      cells.push({ key: toKey(new Date(y, m, d)), day: d });
-    }
+    for (let i = 0; i < firstDay; i += 1) cells.push({ key: `blank-${i}`, day: null });
+    for (let d = 1; d <= daysInMonth; d += 1) cells.push({ key: toKey(new Date(y, m, d)), day: d });
     return cells;
   }, [cursor]);
 
-  const displayedMeetings = useMemo(() => {
-    if (selectedDay) return meetingsByDay[selectedDay] || [];
-    const prefix = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`;
-    return meetings
-      .filter((m) => {
-        const d = new Date(m.date);
-        return !Number.isNaN(d.getTime()) && toKey(d).startsWith(prefix);
-      })
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [selectedDay, meetingsByDay, meetings, cursor]);
+  const selectedDateObj = useMemo(() => {
+    const [y, m, d] = selectedDay.split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }, [selectedDay]);
 
-  const shiftMonth = (delta: number) => {
-    setSelectedDay(null);
-    setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+  const weekDates = useMemo(() => {
+    const start = new Date(
+      selectedDateObj.getFullYear(),
+      selectedDateObj.getMonth(),
+      selectedDateObj.getDate() - selectedDateObj.getDay()
+    );
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d;
+    });
+  }, [selectedDateObj]);
+
+  const displayedMeetings = useMemo(() => {
+    if (viewMode === 'day') return meetingsByDay[selectedDay] || [];
+    if (viewMode === 'week') {
+      const keys = new Set(weekDates.map(toKey));
+      return meetings
+        .filter((m) => keys.has(toKey(new Date(m.date))))
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    }
+    return meetingsByDay[selectedDay] || [];
+  }, [viewMode, selectedDay, meetingsByDay, weekDates, meetings]);
+
+  const statusDotColor = (status?: string) => {
+    const s = String(status || '').toLowerCase();
+    if (s === 'completed') return colors.success;
+    if (s === 'ongoing') return colors.warning;
+    if (s === 'cancelled') return colors.error;
+    return colors.primary;
   };
+
+  const shift = (delta: number) => {
+    if (viewMode === 'month') {
+      setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    } else if (viewMode === 'week') {
+      const next = new Date(selectedDateObj);
+      next.setDate(next.getDate() + delta * 7);
+      setSelectedDay(toKey(next));
+      setCursor(new Date(next.getFullYear(), next.getMonth(), 1));
+    } else {
+      const next = new Date(selectedDateObj);
+      next.setDate(next.getDate() + delta);
+      setSelectedDay(toKey(next));
+      setCursor(new Date(next.getFullYear(), next.getMonth(), 1));
+    }
+  };
+
+  const jumpToday = () => {
+    setCursor(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedDay(todayKey);
+  };
+
+  const headerTitle =
+    viewMode === 'month'
+      ? `${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`
+      : viewMode === 'week'
+        ? `${weekDates[0].getDate()} – ${weekDates[6].getDate()} ${MONTHS[weekDates[6].getMonth()].slice(0, 3)}`
+        : formatDate(selectedDateObj.toISOString());
 
   return (
     <ScreenContainer scroll={false}>
       <AppHeader
         title="Meeting Calendar"
-        subtitle={`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`}
+        subtitle={headerTitle}
       />
       {loading && meetings.length === 0 ? (
         <LoadingState message="Loading calendar..." />
@@ -134,142 +185,178 @@ export const MeetingsCalendarScreen: React.FC = () => {
           edges={['left', 'right', 'bottom']}
           refreshing={refreshing}
           onRefresh={() => loadMeetings(true)}
-          contentStyle={{ paddingBottom: canSchedule ? 88 : Math.max(28, safe.bottom + 16) }}
+          contentStyle={{ paddingBottom: canSchedule ? Math.max(96, safe.bottom + 84) : Math.max(28, safe.bottom + 16) }}
         >
+          {/* Month / Week / Day Toggle */}
+          <View style={[styles.modeBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {(['month', 'week', 'day'] as const).map((m) => {
+              const active = viewMode === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() => setViewMode(m)}
+                  style={[styles.modePill, active && { backgroundColor: colors.primary }]}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: active ? '#fff' : colors.textSecondary, textTransform: 'capitalize' }}>
+                    {m}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           <Card style={styles.calCard}>
             <View style={styles.calHeader}>
-              <TouchableOpacity
-                onPress={() => shiftMonth(-1)}
-                style={[styles.navBtn, { backgroundColor: colors.surface }]}
-              >
+              <TouchableOpacity onPress={() => shift(-1)} style={[styles.navBtn, { backgroundColor: colors.surface }]}>
                 <ChevronLeft size={18} color={colors.text} />
               </TouchableOpacity>
-              <Text style={{ fontSize: 15.5, fontWeight: '800', color: colors.text }}>
-                {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
-              </Text>
-              <TouchableOpacity
-                onPress={() => shiftMonth(1)}
-                style={[styles.navBtn, { backgroundColor: colors.surface }]}
-              >
+              <TouchableOpacity onPress={jumpToday} style={styles.centerTitle}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{headerTitle}</Text>
+                <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.primary }}>Tap for Today</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => shift(1)} style={[styles.navBtn, { backgroundColor: colors.surface }]}>
                 <ChevronRight size={18} color={colors.text} />
               </TouchableOpacity>
             </View>
 
-            <View style={styles.weekRow}>
-              {WEEKDAYS.map((wd) => (
-                <Text key={wd} style={[styles.weekCell, { color: colors.textMuted }]}>
-                  {wd}
-                </Text>
-              ))}
-            </View>
-
-            <View style={styles.grid}>
-              {monthCells.map((cell) => {
-                if (cell.day === null) {
-                  return <View key={cell.key} style={styles.dayCell} />;
-                }
-                const count = (meetingsByDay[cell.key] || []).length;
-                const isSelected = selectedDay === cell.key;
-                const isToday = cell.key === todayKey;
-                return (
-                  <TouchableOpacity
-                    key={cell.key}
-                    onPress={() =>
-                      setSelectedDay((prev) => (prev === cell.key ? null : cell.key))
-                    }
-                    style={[
-                      styles.dayCell,
-                      isToday && !isSelected && {
-                        borderWidth: 1,
-                        borderColor: colors.primary,
-                      },
-                      isSelected && { backgroundColor: colors.primary },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: isSelected || isToday ? '800' : '600',
-                        color: isSelected
-                          ? '#ffffff'
-                          : isToday
-                            ? colors.primary
-                            : colors.text,
-                      }}
-                    >
-                      {cell.day}
-                    </Text>
-                    {count > 0 && (
-                      <View
+            {viewMode === 'month' && (
+              <>
+                <View style={styles.weekRow}>
+                  {WEEKDAYS.map((wd) => (
+                    <Text key={wd} style={[styles.weekCell, { color: colors.textMuted }]}>{wd}</Text>
+                  ))}
+                </View>
+                <View style={styles.grid}>
+                  {monthCells.map((cell) => {
+                    if (cell.day === null) return <View key={cell.key} style={styles.dayCell} />;
+                    const dayList = meetingsByDay[cell.key] || [];
+                    const isSelected = selectedDay === cell.key;
+                    const isToday = cell.key === todayKey;
+                    return (
+                      <TouchableOpacity
+                        key={cell.key}
+                        onPress={() => setSelectedDay(cell.key)}
                         style={[
-                          styles.dot,
-                          { backgroundColor: isSelected ? '#ffffff' : colors.primary },
+                          styles.dayCell,
+                          isToday && !isSelected && { borderWidth: 1.5, borderColor: colors.primary },
+                          isSelected && { backgroundColor: colors.primary },
                         ]}
-                      />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                      >
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: isSelected || isToday ? '800' : '600',
+                            color: isSelected ? '#ffffff' : isToday ? colors.primary : colors.text,
+                          }}
+                        >
+                          {cell.day}
+                        </Text>
+                        {dayList.length > 0 && (
+                          <View style={styles.dotRow}>
+                            {dayList.slice(0, 3).map((dm, idx) => (
+                              <View
+                                key={dm._id || idx}
+                                style={[
+                                  styles.dot,
+                                  { backgroundColor: isSelected ? '#ffffff' : statusDotColor(dm.status) },
+                                ]}
+                              />
+                            ))}
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+
+            {viewMode === 'week' && (
+              <View style={styles.weekStrip}>
+                {weekDates.map((d) => {
+                  const key = toKey(d);
+                  const count = (meetingsByDay[key] || []).length;
+                  const isToday = key === todayKey;
+                  const isSelected = key === selectedDay;
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      onPress={() => setSelectedDay(key)}
+                      style={[
+                        styles.weekDayBox,
+                        isToday && !isSelected && { borderColor: colors.primary, borderWidth: 1.5 },
+                        isSelected && { backgroundColor: colors.primary },
+                      ]}
+                    >
+                      <Text style={{ fontSize: 10, fontWeight: '700', color: isSelected ? '#fff' : colors.textMuted }}>
+                        {WEEKDAYS[d.getDay()]}
+                      </Text>
+                      <Text style={{ fontSize: 14, fontWeight: '800', color: isSelected ? '#fff' : colors.text }}>
+                        {d.getDate()}
+                      </Text>
+                      {count > 0 && (
+                        <View style={[styles.dot, { backgroundColor: isSelected ? '#fff' : colors.primary }]} />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
           </Card>
 
           <View style={styles.listHeader}>
             <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
-              {selectedDay
-                ? `Meetings on ${selectedDay}`
-                : `All ${MONTHS[cursor.getMonth()]} Meetings (${displayedMeetings.length})`}
+              {viewMode === 'week'
+                ? `This Week (${displayedMeetings.length})`
+                : `Meetings on ${selectedDay} (${displayedMeetings.length})`}
             </Text>
-            {selectedDay && (
-              <TouchableOpacity onPress={() => setSelectedDay(null)}>
-                <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.primary }}>
-                  Show month
-                </Text>
-              </TouchableOpacity>
-            )}
           </View>
 
           {displayedMeetings.length === 0 ? (
             <EmptyState
               title="No meetings scheduled"
-              message={
-                selectedDay
-                  ? 'No sessions scheduled for this date.'
-                  : 'No meetings found for this month.'
-              }
+              message="No meetings match this selected date range."
               actionLabel={canSchedule ? 'Schedule Meeting' : undefined}
               onAction={canSchedule ? () => navigation.navigate('MeetingForm') : undefined}
             />
           ) : (
             <View style={{ gap: 10 }}>
-              {displayedMeetings.map((m) => (
-                <Card
-                  key={m._id || m.id}
-                  style={{ gap: 8 }}
-                  onPress={() =>
-                    navigation.navigate('MeetingDetails', { id: m._id || m.id })
-                  }
-                >
-                  <View style={styles.rowBetween}>
-                    <Badge label={m.type || 'meeting'} tone="info" />
-                    <StatusBadge status={m.status} />
-                  </View>
-                  <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>
-                    {m.title}
-                  </Text>
-                  <View style={styles.metaRow}>
-                    <Clock size={13} color={colors.textMuted} />
-                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-                      {formatDate(m.date)} {m.time ? `• ${m.time}` : ''}
-                    </Text>
-                  </View>
-                  <View style={styles.metaRow}>
-                    <MapPin size={13} color={colors.textMuted} />
-                    <Text style={{ fontSize: 12, color: colors.textSecondary }} numberOfLines={1}>
-                      {m.location || 'Online'}
-                    </Text>
-                  </View>
-                </Card>
-              ))}
+              {displayedMeetings.map((m) => {
+                const projTitle = m.project && typeof m.project === 'object' ? m.project.title : null;
+                return (
+                  <Card
+                    key={m._id || m.id}
+                    style={{ gap: 8 }}
+                    onPress={() => navigation.navigate('MeetingDetails', { id: m._id || m.id })}
+                  >
+                    <View style={styles.rowBetween}>
+                      <Badge label={m.type || 'meeting'} tone="info" />
+                      <StatusBadge status={m.status} />
+                    </View>
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{m.title}</Text>
+                    {projTitle ? (
+                      <View style={styles.metaRow}>
+                        <FolderKanban size={13} color={colors.purple} />
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.purple }} numberOfLines={1}>
+                          {projTitle}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.metaRow}>
+                      <Clock size={13} color={colors.textMuted} />
+                      <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                        {formatDate(m.date)} {m.time ? `• ${m.time}` : ''}
+                      </Text>
+                    </View>
+                    <View style={styles.metaRow}>
+                      <MapPin size={13} color={colors.textMuted} />
+                      <Text style={{ fontSize: 12, color: colors.textSecondary }} numberOfLines={1}>
+                        {m.location || 'Online'}
+                      </Text>
+                    </View>
+                  </Card>
+                );
+              })}
             </View>
           )}
         </ScreenContainer>
@@ -279,10 +366,7 @@ export const MeetingsCalendarScreen: React.FC = () => {
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => navigation.navigate('MeetingForm')}
-          style={[
-            styles.fab,
-            { backgroundColor: colors.primary, bottom: Math.max(16, safe.bottom + 12) },
-          ]}
+          style={[styles.fab, { backgroundColor: colors.primary, bottom: Math.max(18, safe.bottom + 14) }]}
           accessibilityLabel="Schedule meeting"
         >
           <Plus size={22} color="#ffffff" strokeWidth={2.4} />
@@ -293,8 +377,18 @@ export const MeetingsCalendarScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  modeBar: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 4,
+    gap: 4,
+    marginBottom: 12,
+  },
+  modePill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, borderRadius: 9 },
   calCard: { marginBottom: 14, gap: 10 },
   calHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  centerTitle: { alignItems: 'center' },
   navBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   weekRow: { flexDirection: 'row' },
   weekCell: { flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: '700' },
@@ -305,15 +399,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
-    gap: 2,
+    gap: 3,
   },
+  dotRow: { flexDirection: 'row', gap: 2 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  weekStrip: { flexDirection: 'row', gap: 4 },
+  weekDayBox: {
+    flex: 1,
     alignItems: 'center',
-    marginBottom: 10,
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 3,
   },
+  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   fab: {

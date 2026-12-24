@@ -6,7 +6,6 @@ import {
   Clock,
   MapPin,
   Save,
-  ArrowLeft,
   Loader2,
   FileText,
   Tag,
@@ -38,6 +37,8 @@ const MeetingForm = memo(() => {
     time: '',
     location: '',
     description: '',
+    notes: '',
+    outcomes: '',
     project: '',
     organizer: '',
     participants: [],
@@ -290,16 +291,6 @@ const MeetingForm = memo(() => {
         }
         subtitle='Project synchronization and academic review session'
         icon={CalendarIcon}
-        actions={
-          <button
-            type='button'
-            onClick={handleClose}
-            className='flex items-center gap-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 dark:border-slate-700   transition-all'
-          >
-            <ArrowLeft size={16} />
-            <span>Back</span>
-          </button>
-        }
       />
 
       {initialLoading ? (
@@ -461,6 +452,37 @@ const MeetingForm = memo(() => {
                 onChange={handleChange}
                 readOnly={isViewing}
               />
+            </div>
+
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Meeting Notes (Optional)
+                </label>
+                <textarea
+                  name='notes'
+                  rows={3}
+                  className='w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-50'
+                  placeholder='Discussion summary or preparation notes...'
+                  value={formData.notes || ''}
+                  onChange={handleChange}
+                  readOnly={isViewing}
+                />
+              </div>
+              <div>
+                <label className='mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300'>
+                  Outcomes &amp; Action Items (Optional)
+                </label>
+                <textarea
+                  name='outcomes'
+                  rows={3}
+                  className='w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-50'
+                  placeholder='Decisions made and follow-up tasks...'
+                  value={formData.outcomes || ''}
+                  onChange={handleChange}
+                  readOnly={isViewing}
+                />
+              </div>
             </div>
 
             {/* Student Participants Selection (shared StudentSelector) */}

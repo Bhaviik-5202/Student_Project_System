@@ -51,6 +51,8 @@ export const MeetingFormScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [notes, setNotes] = useState('');
+  const [outcomes, setOutcomes] = useState('');
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [time, setTime] = useState(() => getNextAvailableSlot());
   const [type, setType] = useState('review');
@@ -78,6 +80,8 @@ export const MeetingFormScreen: React.FC<Props> = ({ route, navigation }) => {
           const m = await meetingService.getMeetingById(editId);
           setTitle(m.title || '');
           setDescription(m.description || '');
+          setNotes(m.notes || '');
+          setOutcomes(m.outcomes || '');
           setDate(m.date ? toISODate(new Date(m.date)) : toISODate(new Date()));
           setTime(m.time || extractTimeFromDate(m.date));
           setType(m.type || 'review');
@@ -159,6 +163,8 @@ export const MeetingFormScreen: React.FC<Props> = ({ route, navigation }) => {
     const payload = {
       title: cleanTitle,
       description: description.trim() || undefined,
+      notes: notes.trim() || undefined,
+      outcomes: outcomes.trim() || undefined,
       date: combinedDateTime.toISOString(),
       time: time.trim(),
       type: type as any,
@@ -190,7 +196,6 @@ export const MeetingFormScreen: React.FC<Props> = ({ route, navigation }) => {
       <AppHeader
         title={isEditing ? 'Edit Meeting' : 'Schedule Meeting'}
         subtitle={isEditing ? 'Update schedule & venue' : 'Pick a future date and time'}
-        showBack
         showBell={false}
       />
       {loading ? (
@@ -285,6 +290,22 @@ export const MeetingFormScreen: React.FC<Props> = ({ route, navigation }) => {
               placeholder="Topics to cover..."
               multiline
               style={{ minHeight: 80, textAlignVertical: 'top' }}
+            />
+            <InputField
+              label="Meeting Notes (optional)"
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Preparation or discussion notes..."
+              multiline
+              style={{ minHeight: 70, textAlignVertical: 'top' }}
+            />
+            <InputField
+              label="Outcomes & Action Items (optional)"
+              value={outcomes}
+              onChangeText={setOutcomes}
+              placeholder="Decisions made and follow-up items..."
+              multiline
+              style={{ minHeight: 70, textAlignVertical: 'top' }}
             />
             <Button
               title={isEditing ? 'Update Meeting' : 'Schedule Meeting'}

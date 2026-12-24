@@ -1,172 +1,135 @@
 import { memo } from 'react';
 import PageHeader from '../../common/PageHeader';
-
 import {
   Info,
   Target,
   Users,
-  ShieldCheck,
-  Award,
-  FileCheck2,
   FolderKanban,
-  BarChart3,
+  CalendarDays,
   BookOpen,
+  ShieldCheck,
+  BarChart3,
+  Mail,
+  Phone,
 } from 'lucide-react';
 
-/**
- * AboutUs Component
- *
- * Official institutional information page for Student Project System.
- */
+const WORKFLOW_HIGHLIGHTS = [
+  {
+    title: 'Project Management',
+    description:
+      'Submit proposals, organize project codes and categories, assign student teams, and manage lifecycles from planning through completion.',
+    icon: FolderKanban,
+    color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/50 dark:text-blue-400',
+  },
+  {
+    title: 'Student–Faculty Collaboration',
+    description:
+      'Assign faculty guides, exchange structured evaluation reviews, and coordinate team progress with clear role-based responsibilities.',
+    icon: Users,
+    color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400',
+  },
+  {
+    title: 'Project Tracking & Milestones',
+    description:
+      'Track project timelines, milestones, deadlines, and completion percentages accurately across each academic semester.',
+    icon: Target,
+    color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 dark:text-indigo-400',
+  },
+  {
+    title: 'Meetings & Schedules',
+    description:
+      'Schedule reviews, browse Month/Week/Day calendars, record notes and outcomes, and confirm student attendance.',
+    icon: CalendarDays,
+    color: 'text-purple-600 bg-purple-50 dark:bg-purple-950/50 dark:text-purple-400',
+  },
+  {
+    title: 'Resource Library',
+    description:
+      'Centralized academic templates, documentation guidelines, reference files, and project attachments with configurable upload limits.',
+    icon: BookOpen,
+    color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400',
+  },
+  {
+    title: 'Reports & Role Security',
+    description:
+      'Role-scoped dashboards, audit logs, real database snapshots, and live CSV/summary reporting for authorized faculty and administrators.',
+    icon: BarChart3,
+    color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-400',
+  },
+];
+
 const AboutUs = memo(() => {
-
-  const FEATURES = [
-    {
-      title: 'Real-Time Milestone Tracking',
-      description:
-        'Live milestone tracking and sprint progress bars for student teams and project guides.',
-      icon: FolderKanban,
-      color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/50 dark:text-blue-400',
-    },
-    {
-      title: 'Faculty Allocation Engine',
-      description:
-        'Automated and manual guide allocation to balance guide workload and project domains.',
-      icon: Users,
-      color:
-        'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400',
-    },
-    {
-      title: 'Evaluation & Rubrics',
-      description:
-        'Standardized grading rubrics, evaluation reviews, and feedback history logs.',
-      icon: FileCheck2,
-      color:
-        'text-purple-600 bg-purple-50 dark:bg-purple-950/50 dark:text-purple-400',
-    },
-    {
-      title: 'Centralized Resource Repository',
-      description:
-        'Institutional templates, documentation guidelines, project guidelines, and sample reports.',
-      icon: BookOpen,
-      color:
-        'text-amber-600 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400',
-    },
-    {
-      title: 'Institutional Audit & Security',
-      description:
-        'Role-based access control, activity audit trails, and strict data governance compliance.',
-      icon: ShieldCheck,
-      color:
-        'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 dark:text-indigo-400',
-    },
-    {
-      title: 'Analytics & Reporting',
-      description:
-        'Exportable CSV & PDF reports, live performance telemetry, and grade distribution charts.',
-      icon: BarChart3,
-      color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-400',
-    },
-  ];
-
   return (
-    <div className='sps-public-page w-full space-y-8 animate-fade-in pt-0 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-      {/* Page Header */}
+    <div className='sps-public-page w-full space-y-6 animate-fade-in pt-0 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
       <PageHeader
-        title='About Student Project System'
-        subtitle='Empowering higher education institutions with unified project governance, guide allocation, and real-time collaboration.'
+        title='About Student Project Management System'
+        subtitle='Unified academic workflow for proposals, team collaboration, guide allocation, meetings, and project tracking.'
         icon={Info}
       />
 
-      {/* Institutional Pillars */}
-      <div className='grid grid-cols-1 md:grid-cols-3 gap-5'>
-        <div className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3 shadow-xs transition-all hover:shadow-md'>
-          <div className='h-11 w-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400'>
-            <Target className='h-5 w-5' />
-          </div>
-          <h3 className='text-base font-bold text-slate-900 dark:text-white'>
-            Institutional Mission
-          </h3>
-          <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-400'>
-            To provide universities and colleges with robust digital
-            infrastructure that standardizes project management, eliminates
-            administrative bottlenecks, and ensures timely project completion.
-          </p>
-        </div>
+      <section className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-3 shadow-xs'>
+        <h2 className='text-lg font-extrabold text-slate-900 dark:text-white'>
+          Purpose of SPS
+        </h2>
+        <p className='text-sm leading-relaxed text-slate-600 dark:text-slate-300'>
+          The Student Project Management System (SPS) brings together Administrators, Faculty Guides,
+          and Students inside one structured workspace for academic project delivery. Rather than
+          scattering proposals, team rosters, meeting notes, templates, and evaluation feedback
+          across disconnected spreadsheets and chat groups, SPS keeps every stage connected to the
+          correct academic term, enrollment record, and role.
+        </p>
+      </section>
 
-        <div className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3 shadow-xs transition-all hover:shadow-md'>
-          <div className='h-11 w-11 rounded-xl bg-purple-50 dark:bg-purple-950/60 flex items-center justify-center text-purple-600 dark:text-purple-400'>
-            <Users className='h-5 w-5' />
-          </div>
-          <h3 className='text-base font-bold text-slate-900 dark:text-white'>
-            Role-Based Workflows
-          </h3>
-          <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-400'>
-            Tailored dashboards for System Administrators, Faculty Guides, and
-            Student Groups ensure every user accesses exact tools and insights
-            relevant to their role.
-          </p>
-        </div>
-
-        <div className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3 shadow-xs transition-all hover:shadow-md'>
-          <div className='h-11 w-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400'>
-            <ShieldCheck className='h-5 w-5' />
-          </div>
-          <h3 className='text-base font-bold text-slate-900 dark:text-white'>
-            Compliance & Security
-          </h3>
-          <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-400'>
-            Strict educational data protection standards with automated activity
-            logging, role permissions enforcement, and secure repository
-            management.
-          </p>
-        </div>
-      </div>
-
-      {/* Platform Features Grid */}
-      <div className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6 shadow-xs'>
-        <div className='flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4'>
-          <div>
-            <h2 className='text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2'>
-              <Award className='text-blue-600 dark:text-blue-400 h-5 w-5' />
-              <span>Core Institutional Capabilities</span>
-            </h2>
-            <p className='text-xs text-slate-500 dark:text-slate-400 mt-1'>
-              Comprehensive features designed for modern academic management
-            </p>
-          </div>
-        </div>
-
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-          {FEATURES.map((feature, idx) => {
-            const Icon = feature.icon;
-            return (
-              <div
-                key={idx}
-                className='flex flex-col justify-between rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-800/40 p-4 space-y-2'
-              >
-                <div className='flex items-center gap-3'>
-                  <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl ${feature.color}`}
-                  >
-                    <Icon className='h-4.5 w-4.5' />
-                  </div>
-                  <h4 className='text-xs font-bold text-slate-900 dark:text-white'>
-                    {feature.title}
-                  </h4>
-                </div>
-                <p className='text-[11px] leading-relaxed text-slate-600 dark:text-slate-400'>
-                  {feature.description}
-                </p>
+      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
+        {WORKFLOW_HIGHLIGHTS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 shadow-xs'
+            >
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.color}`}>
+                <Icon className='h-5 w-5' aria-hidden='true' />
               </div>
-            );
-          })}
-        </div>
+              <h3 className='text-base font-bold text-slate-900 dark:text-white'>
+                {item.title}
+              </h3>
+              <p className='text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-400'>
+                {item.description}
+              </p>
+            </div>
+          );
+        })}
       </div>
+
+      <section className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3 shadow-xs'>
+        <div className='flex items-center gap-2 text-indigo-600 dark:text-indigo-400'>
+          <ShieldCheck className='h-5 w-5' />
+          <h2 className='text-base font-bold text-slate-900 dark:text-white'>
+            Support Desk
+          </h2>
+        </div>
+        <p className='text-xs sm:text-sm text-slate-600 dark:text-slate-400'>
+          Need assistance with your account, enrollment number, or academic workflow? Reach out directly:
+        </p>
+        <div className='flex flex-wrap gap-4 text-xs sm:text-sm font-bold'>
+          <a
+            href='mailto:er.bhavik5202@gmail.com'
+            className='inline-flex items-center gap-1.5 text-indigo-600 hover:underline dark:text-indigo-400'
+          >
+            <Mail className='h-4 w-4' /> er.bhavik5202@gmail.com
+          </a>
+          <a
+            href='tel:1234567890'
+            className='inline-flex items-center gap-1.5 text-indigo-600 hover:underline dark:text-indigo-400'
+          >
+            <Phone className='h-4 w-4' /> 1234567890
+          </a>
+        </div>
+      </section>
     </div>
   );
 });
 
 AboutUs.displayName = 'AboutUs';
-
 export default AboutUs;

@@ -112,10 +112,10 @@ const ContactUs = () => {
                     Helpline
                   </p>
                   <a
-                    href='tel:6353712057'
+                    href='tel:1234567890'
                     className='text-slate-900 dark:text-white font-bold hover:text-indigo-600 transition-colors'
                   >
-                    6353712057
+                    1234567890
                   </a>
                 </div>
               </div>

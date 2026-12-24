@@ -7,7 +7,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
-  ChevronLeft,
   Edit,
   UserCheck,
   Award,
@@ -115,24 +114,16 @@ const ProjectDetails = () => {
         badge={`${project.progress || 0}% Complete`}
         variant='compact'
         actions={
-          <>
-            <SecondaryButton
-              icon={ChevronLeft}
-              onClick={() => navigate('/projects')}
+          user?.role === 'admin' ? (
+            <PrimaryButton
+              icon={Edit}
+              onClick={() =>
+                navigate(`/projects/${project._id || project.id}/edit`)
+              }
             >
-              Back to Catalog
-            </SecondaryButton>
-            {user?.role === 'admin' && (
-              <PrimaryButton
-                icon={Edit}
-                onClick={() =>
-                  navigate(`/projects/${project._id || project.id}/edit`)
-                }
-              >
-                Edit Project
-              </PrimaryButton>
-            )}
-          </>
+              Edit Project
+            </PrimaryButton>
+          ) : null
         }
       />
 

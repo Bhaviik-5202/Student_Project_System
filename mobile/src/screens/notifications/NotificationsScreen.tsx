@@ -317,7 +317,6 @@ export const NotificationsScreen: React.FC = () => {
       <AppHeader
         title="Notifications"
         subtitle={unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
-        showBack
         showBell={false}
         showProfile
         rightAction={

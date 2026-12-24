@@ -63,6 +63,16 @@ const meetingSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    notes: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    outcomes: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,

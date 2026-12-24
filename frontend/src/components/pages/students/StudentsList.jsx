@@ -5,6 +5,7 @@ import {
   AlertCircle,
   Building2,
   Edit2,
+  Eye,
   Filter,
   Mail,
   Phone,
@@ -73,7 +74,16 @@ const StatusPill = ({ status }) => {
   );
 };
 
-const MobileStudentCard = memo(({ student, onEdit, onDelete, isAdmin }) => {
+const getAdmissionYear = (student) => {
+  const enr = String(student?.enrollmentNumber || '').trim();
+  const match = enr.match(/^(\d{2})[A-Z]/i);
+  if (match) return `20${match[1]}`;
+  const ay = String(student?.academicYear || '').trim();
+  const ayMatch = ay.match(/^(\d{4})/);
+  return ayMatch ? ayMatch[1] : '—';
+};
+
+const MobileStudentCard = memo(({ student, onView, onEdit, onDelete, isAdmin }) => {
   const sem = formatSemester(student.semester);
   return (
     <div className='rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900'>
@@ -123,27 +133,37 @@ const MobileStudentCard = memo(({ student, onEdit, onDelete, isAdmin }) => {
           )}
         </div>
 
-        {isAdmin && (
-          <div className='flex items-center gap-1.5'>
-            <button
-              type='button'
-              onClick={() => onEdit(student.id)}
-              aria-label={`Edit ${student.name}`}
-              className='no-touch-target inline-flex h-9 items-center gap-1 rounded-xl bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 active:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300'
-            >
-              <Edit2 className='h-3.5 w-3.5' />
-              Edit
-            </button>
-            <button
-              type='button'
-              onClick={() => onDelete(student.id)}
-              aria-label={`Delete ${student.name}`}
-              className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-400'
-            >
-              <Trash2 className='h-4 w-4' />
-            </button>
-          </div>
-        )}
+        <div className='flex items-center gap-1.5'>
+          <button
+            type='button'
+            onClick={() => onView(student)}
+            aria-label={`View ${student.name}`}
+            className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
+          >
+            <Eye className='h-4 w-4' />
+          </button>
+          {isAdmin && (
+            <>
+              <button
+                type='button'
+                onClick={() => onEdit(student.id)}
+                aria-label={`Edit ${student.name}`}
+                className='no-touch-target inline-flex h-9 items-center gap-1 rounded-xl bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 active:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300'
+              >
+                <Edit2 className='h-3.5 w-3.5' />
+                Edit
+              </button>
+              <button
+                type='button'
+                onClick={() => onDelete(student.id)}
+                aria-label={`Delete ${student.name}`}
+                className='no-touch-target flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-400'
+              >
+                <Trash2 className='h-4 w-4' />
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -163,6 +183,8 @@ const StudentsList = memo(() => {
   const [department, setDepartment] = useState('');
   const [year, setYear] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('name_asc');
+  const [viewingStudent, setViewingStudent] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
 
   const fetchStudents = useCallback(async () => {
@@ -224,7 +246,7 @@ const StudentsList = memo(() => {
 
   const filteredStudents = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return students.filter((student) => {
+    const list = students.filter((student) => {
       const matchesSearch =
         !q ||
         student.name.toLowerCase().includes(q) ||
@@ -240,7 +262,15 @@ const StudentsList = memo(() => {
           : !isActiveStatus(student.status));
       return matchesSearch && matchesDept && matchesYear && matchesStatus;
     });
-  }, [students, search, department, year, statusFilter]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name_desc') return b.name.localeCompare(a.name);
+      if (sortBy === 'enrollment') return (a.enrollmentNumber || '').localeCompare(b.enrollmentNumber || '');
+      if (sortBy === 'department') return (a.department || '').localeCompare(b.department || '');
+      if (sortBy === 'admission') return getAdmissionYear(b).localeCompare(getAdmissionYear(a));
+      return a.name.localeCompare(b.name);
+    });
+  }, [students, search, department, year, statusFilter, sortBy]);
 
   const stats = useMemo(() => {
     const active = students.filter((s) => isActiveStatus(s.status)).length;
@@ -423,6 +453,19 @@ const StudentsList = memo(() => {
               <option value='inactive'>Inactive</option>
             </select>
 
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label='Sort students'
+              className='min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white lg:w-40'
+            >
+              <option value='name_asc'>Sort: Name A–Z</option>
+              <option value='name_desc'>Sort: Name Z–A</option>
+              <option value='enrollment'>Sort: Enrollment</option>
+              <option value='department'>Sort: Department</option>
+              <option value='admission'>Sort: Admission Yr</option>
+            </select>
+
             {(search || activeFilterCount > 0) && (
               <button
                 type='button'
@@ -446,17 +489,15 @@ const StudentsList = memo(() => {
                 <th className='px-5 py-3.5'>Student</th>
                 <th className='px-5 py-3.5'>Enrollment No.</th>
                 <th className='px-5 py-3.5'>Department</th>
-                <th className='px-5 py-3.5'>Term</th>
-                <th className='px-5 py-3.5'>Contact</th>
+                <th className='px-5 py-3.5'>Admission Yr</th>
                 <th className='px-5 py-3.5'>Status</th>
-                <th className='px-5 py-3.5'>Registered</th>
-                {isAdmin && <th className='px-5 py-3.5 text-right'>Actions</th>}
+                <th className='px-5 py-3.5 text-right'>Actions</th>
               </tr>
             </thead>
             <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 7} className='px-6 py-16 text-center'>
+                  <td colSpan={6} className='px-6 py-16 text-center'>
                     <div className='flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400'>
                       <RefreshCw className='h-5 w-5 animate-spin text-indigo-600' />
                       <span className='text-sm font-medium'>Loading student directory...</span>
@@ -465,7 +506,7 @@ const StudentsList = memo(() => {
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 7} className='px-6 py-14 text-center'>
+                  <td colSpan={6} className='px-6 py-14 text-center'>
                     <div className='flex flex-col items-center gap-2.5 text-rose-600 dark:text-rose-400'>
                       <AlertCircle className='h-6 w-6' />
                       <p className='text-sm font-semibold'>{error}</p>
@@ -482,63 +523,64 @@ const StudentsList = memo(() => {
               ) : filteredStudents.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={isAdmin ? 8 : 7}
+                    colSpan={6}
                     className='px-6 py-16 text-center text-sm text-slate-500 dark:text-slate-400'
                   >
                     No students match the current search or filters.
                   </td>
                 </tr>
               ) : (
-                filteredStudents.map((student) => {
-                  const sem = formatSemester(student.semester);
-                  return (
-                    <tr
-                      key={student.id}
-                      className='transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
-                    >
-                      <td className='px-5 py-3.5'>
-                        <div className='flex items-center gap-3'>
-                          <AvatarBox src={student.avatar} name={student.name} />
-                          <div className='min-w-0'>
-                            <p className='truncate font-bold text-slate-900 dark:text-white'>
-                              {student.name || 'Unnamed Student'}
-                            </p>
-                            <p className='truncate text-xs text-slate-500 dark:text-slate-400'>
-                              {student.email || '—'}
-                            </p>
-                          </div>
+                filteredStudents.map((student) => (
+                  <tr
+                    key={student.id}
+                    className='transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                  >
+                    <td className='px-5 py-3.5'>
+                      <div className='flex items-center gap-3'>
+                        <AvatarBox src={student.avatar} name={student.name} />
+                        <div className='min-w-0'>
+                          <p className='truncate font-bold text-slate-900 dark:text-white'>
+                            {student.name || 'Unnamed Student'}
+                          </p>
+                          <p className='truncate text-xs text-slate-500 dark:text-slate-400'>
+                            {student.email || '—'}
+                          </p>
                         </div>
-                      </td>
-                      <td className='whitespace-nowrap px-5 py-3.5 font-mono text-xs'>
-                        <div className='font-bold text-indigo-600 dark:text-indigo-400'>
-                          {student.enrollmentNumber || '—'}
+                      </div>
+                    </td>
+                    <td className='whitespace-nowrap px-5 py-3.5 font-mono text-xs'>
+                      <div className='font-bold text-indigo-600 dark:text-indigo-400'>
+                        {student.enrollmentNumber || '—'}
+                      </div>
+                    </td>
+                    <td className='whitespace-nowrap px-5 py-3.5 font-medium text-slate-700 dark:text-slate-300'>
+                      {student.department || '—'}
+                    </td>
+                    <td className='whitespace-nowrap px-5 py-3.5 text-xs'>
+                      <div className='font-semibold text-slate-800 dark:text-slate-200'>
+                        {getAdmissionYear(student)}
+                      </div>
+                      {formatSemester(student.semester) && (
+                        <div className='text-[11px] text-slate-500 dark:text-slate-400'>
+                          {formatSemester(student.semester)}
                         </div>
-                      </td>
-                      <td className='whitespace-nowrap px-5 py-3.5 font-medium text-slate-700 dark:text-slate-300'>
-                        {student.department || '—'}
-                      </td>
-                      <td className='whitespace-nowrap px-5 py-3.5 text-xs'>
-                        <div className='font-semibold text-slate-800 dark:text-slate-200'>
-                          {sem || '—'}
-                        </div>
-                        {student.academicYear && (
-                          <div className='text-[11px] text-slate-500 dark:text-slate-400'>
-                            {student.academicYear}
-                          </div>
-                        )}
-                      </td>
-                      <td className='whitespace-nowrap px-5 py-3.5 text-xs text-slate-600 dark:text-slate-400'>
-                        {student.phone && student.phone !== 'N/A' ? student.phone : '—'}
-                      </td>
-                      <td className='whitespace-nowrap px-5 py-3.5'>
-                        <StatusPill status={student.status} />
-                      </td>
-                      <td className='whitespace-nowrap px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400'>
-                        {formatDateWithPreferences(student.registrationDate)}
-                      </td>
-                      {isAdmin && (
-                        <td className='whitespace-nowrap px-5 py-3.5 text-right'>
-                          <div className='inline-flex items-center gap-1.5'>
+                      )}
+                    </td>
+                    <td className='whitespace-nowrap px-5 py-3.5'>
+                      <StatusPill status={student.status} />
+                    </td>
+                    <td className='whitespace-nowrap px-5 py-3.5 text-right'>
+                      <div className='inline-flex items-center gap-1'>
+                        <button
+                          type='button'
+                          onClick={() => setViewingStudent(student)}
+                          aria-label={`View ${student.name}`}
+                          className='rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        >
+                          <Eye className='h-4 w-4' />
+                        </button>
+                        {isAdmin && (
+                          <>
                             <button
                               type='button'
                               onClick={() => handleEdit(student.id)}
@@ -555,12 +597,12 @@ const StudentsList = memo(() => {
                             >
                               <Trash2 className='h-4 w-4' />
                             </button>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
@@ -601,6 +643,7 @@ const StudentsList = memo(() => {
             <MobileStudentCard
               key={student.id}
               student={student}
+              onView={setViewingStudent}
               onEdit={handleEdit}
               onDelete={handleDelete}
               isAdmin={isAdmin}
@@ -608,6 +651,83 @@ const StudentsList = memo(() => {
           ))
         )}
       </div>
+
+      {/* Student Details Modal */}
+      {viewingStudent && (
+        <div
+          className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs'
+          onClick={() => setViewingStudent(null)}
+        >
+          <div
+            className='w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900'
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className='flex items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800'>
+              <div className='flex items-center gap-3 min-w-0'>
+                <AvatarBox src={viewingStudent.avatar} name={viewingStudent.name} size='lg' />
+                <div className='min-w-0'>
+                  <h3 className='truncate text-base font-extrabold text-slate-900 dark:text-white'>
+                    {viewingStudent.name}
+                  </h3>
+                  <p className='truncate font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400'>
+                    {viewingStudent.enrollmentNumber || 'Pending assignment'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type='button'
+                onClick={() => setViewingStudent(null)}
+                aria-label='Close details'
+                className='rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              >
+                <X className='h-4 w-4' />
+              </button>
+            </div>
+
+            <div className='mt-4 space-y-2.5 text-xs'>
+              {[
+                ['Email', viewingStudent.email || '—'],
+                ['Phone', viewingStudent.phone && viewingStudent.phone !== 'N/A' ? viewingStudent.phone : '—'],
+                ['Department', viewingStudent.department || '—'],
+                ['Admission Year', getAdmissionYear(viewingStudent)],
+                ['Semester', formatSemester(viewingStudent.semester) || '—'],
+                ['Academic Year', viewingStudent.academicYear || '—'],
+                ['Status', viewingStudent.status || 'Active'],
+                ['Registered', formatDateWithPreferences(viewingStudent.registrationDate)],
+              ].map(([k, v]) => (
+                <div key={k} className='flex items-center justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800/70'>
+                  <span className='font-semibold text-slate-500 dark:text-slate-400'>{k}</span>
+                  <span className='truncate font-bold text-slate-900 dark:text-white'>{v}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className='mt-5 flex justify-end gap-2'>
+              {isAdmin && (
+                <button
+                  type='button'
+                  onClick={() => {
+                    const id = viewingStudent.id;
+                    setViewingStudent(null);
+                    handleEdit(id);
+                  }}
+                  className='inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700'
+                >
+                  <Edit2 className='h-3.5 w-3.5' />
+                  Edit Student
+                </button>
+              )}
+              <button
+                type='button'
+                onClick={() => setViewingStudent(null)}
+                className='rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Outlet />
     </div>

@@ -458,7 +458,6 @@ export const ProjectDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
       <AppHeader
         title="Project Details"
         subtitle={project?.code}
-        showBack
         rightAction={
           canEdit && project ? (
             <TouchableOpacity

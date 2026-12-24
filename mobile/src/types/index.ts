@@ -207,6 +207,8 @@ export interface Meeting {
   location?: string;
   status: MeetingStatus;
   isActive?: boolean;
+  notes?: string;
+  outcomes?: string;
   organizer?: User | string;
   participants?: Array<User | string>;
   project?: Project | string | null;

@@ -9,7 +9,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
   FolderPlus,
-  ChevronLeft,
   Save,
   Users,
   Layers,
@@ -568,15 +567,6 @@ const ProjectProposal = () => {
           }
           subtitle='Unable to initialize proposal form'
           icon={FolderPlus}
-          actions={
-            <button
-              type='button'
-              onClick={() => navigate('/projects')}
-              className='no-touch-target inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-            >
-              <ChevronLeft size={15} /> Back
-            </button>
-          }
         />
         <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-10 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
           <AlertCircle className='h-8 w-8 text-rose-500' />
@@ -608,16 +598,6 @@ const ProjectProposal = () => {
         }
         icon={FolderPlus}
         badge={`${requiredDone}/4 Required`}
-        actions={
-          <button
-            type='button'
-            onClick={() => navigate('/projects')}
-            className='no-touch-target inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors'
-          >
-            <ChevronLeft size={15} />
-            <span>Back to Catalog</span>
-          </button>
-        }
       />
 
       {/* Readiness & Quick-Jump Bar */}

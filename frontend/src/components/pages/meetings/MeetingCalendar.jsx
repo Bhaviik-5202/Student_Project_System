@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Calendar as CalendarIcon,
   Clock,
+  FolderKanban,
   MapPin,
   Plus,
   List,
@@ -17,10 +18,76 @@ import { useAuth } from '../../../hooks/useAuth';
 import PageHeader from '../../common/PageHeader';
 import '../../../assets/styles/meetings.css';
 
+const STATUS_META = {
+  upcoming: {
+    dot: 'bg-blue-500',
+    pill: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
+  },
+  scheduled: {
+    dot: 'bg-indigo-500',
+    pill: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
+  },
+  ongoing: {
+    dot: 'bg-amber-500',
+    pill: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+  },
+  completed: {
+    dot: 'bg-emerald-500',
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+  },
+  cancelled: {
+    dot: 'bg-rose-500',
+    pill: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+  },
+};
+
+function statusStyle(status) {
+  return STATUS_META[String(status || 'scheduled').toLowerCase()] || STATUS_META.scheduled;
+}
+
+const MeetingCardItem = ({ m, onOpen }) => {
+  const st = statusStyle(m.status);
+  const projTitle =
+    m.project && typeof m.project === 'object' ? m.project.title : null;
+  return (
+    <button
+      type='button'
+      onClick={() => onOpen(m._id || m.id)}
+      className='no-touch-target w-full rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-indigo-500/40 space-y-1.5'
+    >
+      <div className='flex items-start justify-between gap-2'>
+        <p className='text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug'>
+          {m.title}
+        </p>
+        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase ${st.pill}`}>
+          {m.status || 'Scheduled'}
+        </span>
+      </div>
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300'>
+        <span className='inline-flex items-center gap-1'>
+          <Clock size={12} className='text-indigo-500' /> {m.time || 'TBD'}
+        </span>
+        {m.location && (
+          <span className='inline-flex items-center gap-1 truncate max-w-[220px]'>
+            <MapPin size={12} className='text-indigo-500' /> {m.location}
+          </span>
+        )}
+        {projTitle && (
+          <span className='inline-flex items-center gap-1 truncate max-w-[220px] font-semibold text-purple-700 dark:text-purple-300'>
+            <FolderKanban size={12} /> {projTitle}
+          </span>
+        )}
+      </div>
+    </button>
+  );
+};
+
 const MeetingCalendar = memo(() => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const canSchedule = user?.role === 'admin' || user?.role === 'faculty';
+
+  const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [meetings, setMeetings] = useState([]);
@@ -48,12 +115,22 @@ const MeetingCalendar = memo(() => {
     fetchMeetings();
   }, [fetchMeetings]);
 
+  const getMeetingsForDate = useCallback(
+    (date) => {
+      const key = date.toDateString();
+      return meetings.filter((m) => {
+        if (!m.date) return false;
+        return new Date(m.date).toDateString() === key;
+      });
+    },
+    [meetings]
+  );
+
   const daysInMonth = useMemo(() => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     const firstDay = new Date(year, month, 1).getDay();
     const days = [];
-
     const prevMonthLastDay = new Date(year, month, 0).getDate();
     for (let i = firstDay - 1; i >= 0; i--) {
       days.push({
@@ -62,43 +139,46 @@ const MeetingCalendar = memo(() => {
         date: new Date(year, month - 1, prevMonthLastDay - i),
       });
     }
-
     const lastDay = new Date(year, month + 1, 0).getDate();
     for (let i = 1; i <= lastDay; i++) {
       days.push({ day: i, month: 'curr', date: new Date(year, month, i) });
     }
-
     const remainingDays = 42 - days.length;
     for (let i = 1; i <= remainingDays; i++) {
       days.push({ day: i, month: 'next', date: new Date(year, month + 1, i) });
     }
-
     return days;
   }, [currentDate]);
 
-  const monthName = currentDate.toLocaleString('default', { month: 'long' });
-  const year = currentDate.getFullYear();
-
-  const getMeetingsForDate = useCallback(
-    (date) => {
-      return meetings.filter((m) => {
-        if (!m.date) return false;
-        const mDate = new Date(m.date);
-        return mDate.toDateString() === date.toDateString();
-      });
-    },
-    [meetings]
-  );
+  const weekDays = useMemo(() => {
+    const base = new Date(selectedDate);
+    const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - base.getDay());
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d;
+    });
+  }, [selectedDate]);
 
   const selectedDayMeetings = useMemo(
     () => getMeetingsForDate(selectedDate),
     [getMeetingsForDate, selectedDate]
   );
 
-  const changeMonth = (offset) => {
-    setCurrentDate(
-      new Date(currentDate.getFullYear(), currentDate.getMonth() + offset, 1)
-    );
+  const shiftPeriod = (offset) => {
+    if (viewMode === 'month') {
+      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + offset, 1));
+    } else if (viewMode === 'week') {
+      const next = new Date(selectedDate);
+      next.setDate(next.getDate() + offset * 7);
+      setSelectedDate(next);
+      setCurrentDate(new Date(next.getFullYear(), next.getMonth(), 1));
+    } else {
+      const next = new Date(selectedDate);
+      next.setDate(next.getDate() + offset);
+      setSelectedDate(next);
+      setCurrentDate(new Date(next.getFullYear(), next.getMonth(), 1));
+    }
   };
 
   const handleGoToday = () => {
@@ -107,12 +187,22 @@ const MeetingCalendar = memo(() => {
     setSelectedDate(now);
   };
 
+  const headingLabel =
+    viewMode === 'month'
+      ? `${currentDate.toLocaleString('default', { month: 'long' })} ${currentDate.getFullYear()}`
+      : viewMode === 'week'
+        ? `${weekDays[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${weekDays[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+        : selectedDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+  const todayStr = new Date().toDateString();
+
   return (
     <div className='space-y-4 md:space-y-6 animate-fade-in pt-0 pb-6'>
       <PageHeader
         title='Meeting Calendar'
-        subtitle='Track and schedule project review sessions'
+        subtitle='Browse scheduled meetings across Month, Week, and Day views.'
         icon={CalendarIcon}
+        badge={`${meetings.length} Meetings`}
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             <button
@@ -123,7 +213,7 @@ const MeetingCalendar = memo(() => {
               <List className='h-4 w-4' />
               <span>List View</span>
             </button>
-            {isAdmin && (
+            {canSchedule && (
               <button
                 type='button'
                 onClick={() => navigate('/meetings/new')}
@@ -140,9 +230,7 @@ const MeetingCalendar = memo(() => {
       {error ? (
         <div className='flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-10 text-center dark:border-rose-900/40 dark:bg-rose-950/20'>
           <AlertCircle className='h-7 w-7 text-rose-500' />
-          <p className='text-sm font-semibold text-rose-700 dark:text-rose-300'>
-            {error}
-          </p>
+          <p className='text-sm font-semibold text-rose-700 dark:text-rose-300'>{error}</p>
           <button
             type='button'
             onClick={fetchMeetings}
@@ -153,182 +241,248 @@ const MeetingCalendar = memo(() => {
         </div>
       ) : (
         <>
-          <div className='meeting-card !rounded-2xl md:!rounded-lg'>
-            {/* Calendar Controls */}
-            <div className='meeting-card-header !p-3.5 md:!p-6 flex-wrap gap-2'>
-              <h2 className='text-base md:text-xl font-bold text-gray-900 dark:text-white'>
-                {monthName} <span className='text-indigo-600'>{year}</span>
-              </h2>
-              <div className='flex items-center gap-1.5 md:gap-2'>
-                <button
-                  type='button'
-                  aria-label='Previous month'
-                  onClick={() => changeMonth(-1)}
-                  className='no-touch-target meeting-btn meeting-btn-secondary !p-2'
-                >
-                  <ChevronLeft className='h-4 w-4 md:h-5 md:w-5' />
-                </button>
-                <button
-                  type='button'
-                  onClick={handleGoToday}
-                  className='no-touch-target meeting-btn meeting-btn-secondary !px-3 !py-1.5 text-[11px] md:text-xs font-bold uppercase tracking-wider'
-                >
-                  Today
-                </button>
-                <button
-                  type='button'
-                  aria-label='Next month'
-                  onClick={() => changeMonth(1)}
-                  className='no-touch-target meeting-btn meeting-btn-secondary !p-2'
-                >
-                  <ChevronRight className='h-4 w-4 md:h-5 md:w-5' />
-                </button>
+          <div className='meeting-card !rounded-2xl md:!rounded-xl'>
+            {/* Controls + View Switcher */}
+            <div className='meeting-card-header !p-3.5 md:!p-5 flex-wrap gap-3'>
+              <div className='min-w-0'>
+                <h2 className='truncate text-base md:text-lg font-extrabold text-slate-900 dark:text-white'>
+                  {headingLabel}
+                </h2>
+                <div className='mt-1.5 flex flex-wrap items-center gap-3 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400'>
+                  {['upcoming', 'ongoing', 'completed', 'cancelled'].map((s) => (
+                    <span key={s} className='inline-flex items-center gap-1 capitalize'>
+                      <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} />
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className='flex flex-wrap items-center gap-2'>
+                <div className='inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800'>
+                  {['month', 'week', 'day'].map((m) => (
+                    <button
+                      key={m}
+                      type='button'
+                      onClick={() => setViewMode(m)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition-colors ${
+                        viewMode === m
+                          ? 'bg-white text-indigo-600 shadow-xs dark:bg-slate-900 dark:text-indigo-400'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <div className='flex items-center gap-1'>
+                  <button
+                    type='button'
+                    aria-label='Previous period'
+                    onClick={() => shiftPeriod(-1)}
+                    className='no-touch-target meeting-btn meeting-btn-secondary !p-2'
+                  >
+                    <ChevronLeft className='h-4 w-4' />
+                  </button>
+                  <button
+                    type='button'
+                    onClick={handleGoToday}
+                    className='no-touch-target meeting-btn meeting-btn-secondary !px-3 !py-1.5 text-[11px] font-bold uppercase tracking-wider'
+                  >
+                    Today
+                  </button>
+                  <button
+                    type='button'
+                    aria-label='Next period'
+                    onClick={() => shiftPeriod(1)}
+                    className='no-touch-target meeting-btn meeting-btn-secondary !p-2'
+                  >
+                    <ChevronRight className='h-4 w-4' />
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Calendar Grid */}
-            <div className='meeting-calendar-grid-wrapper no-scrollbar'>
-              <div className='meeting-calendar-grid'>
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                  <div
-                    key={day}
-                    className='bg-gray-50 p-2 sm:p-4 text-center dark:bg-slate-900/50'
-                  >
-                    <span className='text-[10px] font-bold uppercase tracking-wider text-gray-400'>
-                      {day}
-                    </span>
-                  </div>
-                ))}
+            {viewMode === 'month' && (
+              <div className='meeting-calendar-grid-wrapper no-scrollbar'>
+                <div className='meeting-calendar-grid'>
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                    <div key={day} className='bg-slate-50 p-2 sm:p-3 text-center dark:bg-slate-900/60'>
+                      <span className='text-[10px] font-bold uppercase tracking-wider text-slate-400'>{day}</span>
+                    </div>
+                  ))}
+                  {daysInMonth.map((item, index) => {
+                    const dayMeetings = getMeetingsForDate(item.date);
+                    const isToday = item.date.toDateString() === todayStr;
+                    const isSelected = item.date.toDateString() === selectedDate.toDateString();
+                    return (
+                      <div
+                        key={index}
+                        onClick={() => setSelectedDate(item.date)}
+                        className={`meeting-calendar-day cursor-pointer transition-colors ${item.month !== 'curr' ? 'inactive' : ''} ${isSelected ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10' : ''}`}
+                      >
+                        <div className='mb-1 flex items-center justify-between'>
+                          <span
+                            className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                              isToday
+                                ? 'bg-indigo-600 text-white'
+                                : isSelected
+                                  ? 'text-indigo-600 dark:text-indigo-400'
+                                  : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {item.day}
+                          </span>
+                          {dayMeetings.length > 0 && (
+                            <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9px] font-bold text-white sm:hidden'>
+                              {dayMeetings.length}
+                            </span>
+                          )}
+                        </div>
+                        <div className='space-y-1 hidden sm:block'>
+                          {dayMeetings.slice(0, 2).map((m, i) => {
+                            const st = statusStyle(m.status);
+                            return (
+                              <div
+                                key={i}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/meetings/${m._id || m.id}`);
+                                }}
+                                className={`cursor-pointer truncate rounded border px-1.5 py-0.5 text-[9.5px] font-bold transition-opacity hover:opacity-85 ${st.pill}`}
+                              >
+                                {m.time ? `${m.time} ` : ''}{m.title}
+                              </div>
+                            );
+                          })}
+                          {dayMeetings.length > 2 && (
+                            <div className='pl-1 text-[9px] font-bold text-slate-400'>
+                              +{dayMeetings.length - 2} more
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-                {daysInMonth.map((item, index) => {
-                  const dayMeetings = getMeetingsForDate(item.date);
-                  const isToday =
-                    item.date.toDateString() === new Date().toDateString();
-                  const isSelected =
-                    item.date.toDateString() === selectedDate.toDateString();
-
+            {viewMode === 'week' && (
+              <div className='grid grid-cols-1 divide-y divide-slate-100 dark:divide-slate-800 md:grid-cols-7 md:divide-x md:divide-y-0'>
+                {weekDays.map((d) => {
+                  const list = getMeetingsForDate(d);
+                  const isToday = d.toDateString() === todayStr;
                   return (
-                    <div
-                      key={index}
-                      onClick={() => setSelectedDate(item.date)}
-                      className={`meeting-calendar-day cursor-pointer transition-colors ${item.month !== 'curr' ? 'inactive' : ''} ${isToday ? 'selected' : ''} ${isSelected ? 'ring-2 ring-inset ring-indigo-500 sm:ring-0' : ''}`}
-                    >
-                      <div className='mb-1 sm:mb-2 flex items-start justify-between'>
+                    <div key={d.toISOString()} className='p-3 min-h-[140px] space-y-2'>
+                      <div className='flex items-center justify-between md:flex-col md:items-start md:gap-1'>
+                        <span className='text-[10.5px] font-bold uppercase text-slate-400'>
+                          {d.toLocaleDateString(undefined, { weekday: 'short' })}
+                        </span>
                         <span
-                          className={`text-xs sm:text-sm font-bold ${
-                            isSelected
-                              ? 'text-indigo-600 dark:text-indigo-400 sm:text-inherit'
-                              : isToday
-                                ? 'text-indigo-600'
-                                : 'text-gray-500 dark:text-gray-400'
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
+                            isToday ? 'bg-indigo-600 text-white' : 'text-slate-800 dark:text-slate-200'
                           }`}
                         >
-                          {item.day}
+                          {d.getDate()}
                         </span>
-                        {dayMeetings.length > 0 && (
-                          <span className='inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[9px] font-bold text-white sm:hidden'>
-                            {dayMeetings.length}
-                          </span>
-                        )}
                       </div>
-
-                      <div className='space-y-1 hidden sm:block'>
-                        {dayMeetings.slice(0, 2).map((m, i) => (
-                          <div
-                            key={i}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/meetings/${m._id || m.id}`);
-                            }}
-                            className='cursor-pointer truncate rounded border border-indigo-100 bg-indigo-50 p-1 text-[9px] font-bold text-indigo-600 transition-colors hover:bg-indigo-100 dark:border-indigo-800/30 dark:bg-indigo-900/20 dark:text-indigo-400'
-                          >
-                            {m.time ? `${m.time} ${m.title}` : m.title}
-                          </div>
-                        ))}
-                        {dayMeetings.length > 2 && (
-                          <div className='pl-1 text-[9px] font-bold text-gray-400'>
-                            +{dayMeetings.length - 2} more
-                          </div>
-                        )}
-                      </div>
+                      {list.length === 0 ? (
+                        <p className='text-[11px] italic text-slate-400'>No meetings</p>
+                      ) : (
+                        <div className='space-y-1.5'>
+                          {list.map((m) => {
+                            const st = statusStyle(m.status);
+                            return (
+                              <button
+                                key={m._id || m.id}
+                                type='button'
+                                onClick={() => navigate(`/meetings/${m._id || m.id}`)}
+                                className={`w-full rounded-lg border p-2 text-left text-[10.5px] font-bold ${st.pill}`}
+                              >
+                                <div className='truncate'>{m.title}</div>
+                                <div className='mt-0.5 text-[9.5px] opacity-80'>{m.time || 'TBD'}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
-            </div>
-          </div>
+            )}
 
-          {/* Mobile Selected Day Agenda Panel */}
-          <div className='md:hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-3'>
-            <div className='flex items-center justify-between gap-2'>
-              <div>
-                <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                  {selectedDate.toLocaleDateString(undefined, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </h3>
-                <p className='text-[11px] text-slate-500 dark:text-slate-400'>
-                  {loading
-                    ? 'Loading schedule...'
-                    : `${selectedDayMeetings.length} meeting${selectedDayMeetings.length === 1 ? '' : 's'} scheduled`}
-                </p>
-              </div>
-              {isAdmin && (
-                <button
-                  type='button'
-                  onClick={() => navigate('/meetings/new')}
-                  className='no-touch-target inline-flex items-center gap-1 rounded-xl bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300'
-                >
-                  <Plus size={13} /> Add
-                </button>
-              )}
-            </div>
-
-            {loading ? (
-              <Mobile3DLoader
-                variant='meetings'
-                message='Loading day schedule...'
-                compact
-              />
-            ) : selectedDayMeetings.length === 0 ? (
-              <div className='rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400'>
-                No meetings scheduled for this day.
-              </div>
-            ) : (
-              <div className='space-y-2'>
-                {selectedDayMeetings.map((m) => (
-                  <button
-                    key={m._id || m.id}
-                    type='button'
-                    onClick={() => navigate(`/meetings/${m._id || m.id}`)}
-                    className='no-touch-target w-full rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-left transition-colors active:bg-indigo-50/70 dark:border-slate-800 dark:bg-slate-800/50 space-y-1'
-                  >
-                    <div className='flex items-start justify-between gap-2'>
-                      <p className='text-xs font-bold text-slate-900 dark:text-white leading-snug'>
-                        {m.title}
-                      </p>
-                      <span className='shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[9.5px] font-bold uppercase text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'>
-                        {m.status || 'Scheduled'}
-                      </span>
-                    </div>
-                    <div className='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400'>
-                      <span className='inline-flex items-center gap-1'>
-                        <Clock size={11} /> {m.time || 'TBD'}
-                      </span>
-                      {m.location && (
-                        <span className='inline-flex items-center gap-1 truncate max-w-[190px]'>
-                          <MapPin size={11} /> {m.location}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                ))}
+            {viewMode === 'day' && (
+              <div className='p-4 sm:p-6 space-y-3'>
+                {loading ? (
+                  <Mobile3DLoader variant='meetings' message='Loading day schedule...' compact />
+                ) : selectedDayMeetings.length === 0 ? (
+                  <div className='rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-10 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400'>
+                    No meetings scheduled for this day.
+                  </div>
+                ) : (
+                  selectedDayMeetings.map((m) => (
+                    <MeetingCardItem
+                      key={m._id || m.id}
+                      m={m}
+                      onOpen={(mid) => navigate(`/meetings/${mid}`)}
+                    />
+                  ))
+                )}
               </div>
             )}
           </div>
+
+          {/* Selected Day Agenda below Month grid */}
+          {viewMode === 'month' && (
+            <div className='rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-3'>
+              <div className='flex items-center justify-between gap-2'>
+                <div>
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                    {selectedDate.toLocaleDateString(undefined, {
+                      weekday: 'long',
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                  </h3>
+                  <p className='text-[11px] text-slate-500 dark:text-slate-400'>
+                    {loading
+                      ? 'Loading schedule...'
+                      : `${selectedDayMeetings.length} meeting${selectedDayMeetings.length === 1 ? '' : 's'} scheduled`}
+                  </p>
+                </div>
+                {canSchedule && (
+                  <button
+                    type='button'
+                    onClick={() => navigate('/meetings/new')}
+                    className='no-touch-target inline-flex items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300'
+                  >
+                    <Plus size={13} /> Schedule
+                  </button>
+                )}
+              </div>
+
+              {loading ? (
+                <Mobile3DLoader variant='meetings' message='Loading day schedule...' compact />
+              ) : selectedDayMeetings.length === 0 ? (
+                <div className='rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400'>
+                  No meetings scheduled for this day.
+                </div>
+              ) : (
+                <div className='grid grid-cols-1 gap-2 md:grid-cols-2'>
+                  {selectedDayMeetings.map((m) => (
+                    <MeetingCardItem
+                      key={m._id || m.id}
+                      m={m}
+                      onOpen={(mid) => navigate(`/meetings/${mid}`)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>
