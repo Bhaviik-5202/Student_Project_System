@@ -8,211 +8,115 @@
 ![Swagger](https://img.shields.io/badge/Swagger-OpenAPI_3.0-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
 ![Mocha/Chai](https://img.shields.io/badge/Testing-Mocha_%26_Chai-8D6748?style=for-the-badge&logo=mocha&logoColor=white)
 
-RESTful API service for the **Student Project Management System**, built with **Node.js**, **Express 5**, **MongoDB**, and **Mongoose 9**. Supports both standalone Node servers (local / Render) and serverless deployment (`vercel.json`).
+RESTful API service for the **Student Project Management System (SPS)**, built with **Node.js**, **Express 5**, **MongoDB**, and **Mongoose 9**. Powers both the React web app and the Expo Android mobile app.
 
 - **Live API Base**: https://student-project-system-py2b.onrender.com/api/v1
 
 ---
 
-## ⚡ Architecture & Performance
+## Architecture & Highlights
 
-- **Layered Clean Architecture**: `Routes → Middleware → Controllers → Services → Repositories → Models`.
-- **Singleton SMTP Pool & Async OTP Dispatch**: Persists the 6-digit OTP in MongoDB before returning HTTP response and dispatches email concurrently via a pooled Nodemailer transporter (`utils/email.js`).
-- **MongoDB Indexing & Projections**: Compound indexes and paginated list queries keep dashboard and directory responses fast.
-- **Startup Initialization**: `server.js` ensures DB connection readiness, runs `seedAdmin()`, and executes `backfillMissingIdentifiers()` once per cold start.
-- **Production Hardening**: `helmet`, `compression`, `cors`, `express-rate-limit` (`RATE_LIMIT_MAX`), `express-validator`, Winston logging, and graceful shutdown (`SIGINT` / `SIGTERM`).
+- **Layered Architecture**: `Routes → Middleware → Controllers (20) → Services (16) → Repositories (12) → Models (19)`.
+- **Atomic Identifiers (`utils/idGenerator.js`)**: Non-reusable Enrollment Numbers (`YY + DEPT + SEQ`, via `enrollmentCounter.model.js`) and unique backend-generated Faculty IDs.
+- **Email Delivery (`utils/email.js`)**: Supports **Brevo v3 HTTPS API** (`xkeysib-`), **Resend HTTPS API**, and pooled **Nodemailer SMTP** with async OTP dispatch and development console fallback.
+- **Dynamic Project Options**: `GET /api/v1/projects/options` aggregates all normalized distinct departments across `Project`, `ProjectType`, `User`, `Student`, and `Staff`, plus `meta` (`departments`, `categories`, `projectTypes`, `semesters`, `academicYears`, `statuses`).
+- **Permanent Account Deletion**: Authenticated and public OTP-verified deletion requests, Admin review queue, real-time notifications, 7-day auto-deletion fallback, and safe cleanup/anonymization via `cascadeCleanup.js`.
+- **Production Hardening**: `helmet`, `compression`, `cors`, `express-rate-limit`, `express-validator`, Winston logging, and mandatory `JWT_SECRET` + `SUPER_ADMIN_PASSWORD` startup checks in `NODE_ENV=production`.
 
 ---
 
-## 📁 Directory Structure
+## Directory Structure
 
 ```text
 backend/
-├── config/
-│   ├── db.js                   # MongoDB connection setup
-│   ├── swagger.js              # OpenAPI / Swagger UI setup (/api-docs)
-│   └── validateEnv.js          # Env defaults & production JWT_SECRET check
-├── controllers/                # 19 HTTP request handlers
-│   ├── activity.controller.js
-│   ├── admin.controller.js
-│   ├── analytics.controller.js
-│   ├── auditlog.controller.js
-│   ├── auth.controller.js
-│   ├── contact.controller.js
-│   ├── faq.controller.js
-│   ├── help.controller.js
-│   ├── meeting.controller.js
-│   ├── notification.controller.js
-│   ├── project.controller.js
-│   ├── projectType.controller.js
-│   ├── report.controller.js
-│   ├── resource.controller.js
-│   ├── setting.controller.js
-│   ├── staff.controller.js
-│   ├── student.controller.js
-│   ├── timeline.controller.js
-│   └── user.controller.js
-├── middleware/
-│   ├── adminGuard.js           # Prevents unauthorized admin account creation
-│   ├── auth.middleware.js      # JWT Bearer token verification
-│   ├── errorHandler.js         # Global error handler
-│   ├── logger.js               # HTTP request logger
-│   ├── roleMiddleware.js       # RBAC role authorization guard
-│   └── validateRequest.js      # express-validator error formatter
-├── models/                     # 16 Mongoose schemas
-│   ├── activity.model.js
-│   ├── auditlog.model.js
-│   ├── faq.model.js
-│   ├── inquiry.model.js
-│   ├── meeting.model.js
-│   ├── notification.model.js
-│   ├── otp.model.js
-│   ├── project.model.js
-│   ├── projectType.model.js
-│   ├── report.model.js
-│   ├── resource.model.js
-│   ├── setting.model.js
-│   ├── staff.model.js
-│   ├── student.model.js
-│   ├── timeline.model.js
-│   └── user.model.js
-├── repositories/               # 12 Data access repositories
-│   ├── activity.repository.js
-│   ├── auditlog.repository.js
-│   ├── faq.repository.js
-│   ├── meeting.repository.js
-│   ├── notification.repository.js
-│   ├── project.repository.js
-│   ├── resource.repository.js
-│   ├── setting.repository.js
-│   ├── staff.repository.js
-│   ├── student.repository.js
-│   ├── timeline.repository.js
-│   └── user.repository.js
-├── routes/                     # Central loader (index.js) + 19 route modules
-│   └── index.js                # Mounts all routes under /api/v1
-├── scripts/                    # Maintenance & diagnostic scripts
-├── services/                   # 15 Business logic services
-├── tests/                      # Mocha / Chai / Supertest integration suites
-│   ├── setup.js
-│   ├── activity.test.js
-│   ├── auth.test.js
-│   ├── health.test.js
-│   ├── notification.test.js
-│   ├── project.test.js
-│   ├── resource.test.js
-│   ├── student.test.js
-│   └── user.test.js
-├── utils/                      # Shared utilities
-│   ├── ApiError.js
-│   ├── cascadeCleanup.js
-│   ├── email.js
-│   ├── emailTemplates.js
-│   ├── idGenerator.js
-│   ├── jwt.js
-│   ├── logger.js
-│   ├── parseQueryParams.js
-│   ├── password.js
-│   ├── response.js
-│   ├── seedAdmin.js
-│   ├── slugify.js
-│   └── upload.js
-├── server.js                   # Express entry point & serverless export
-├── vercel.json                 # Vercel serverless config
-└── package.json                # Dependencies & npm scripts
+├── config/          # db.js, swagger.js, validateEnv.js (3 files)
+├── controllers/     # 20 HTTP controllers (incl. accountDeletion)
+├── middleware/      # auth, roleMiddleware, adminGuard, errorHandler, logger, validateRequest (6 files)
+├── models/          # 19 Mongoose schemas (incl. backup, deletionRequest, enrollmentCounter)
+├── repositories/    # 12 Data access repositories
+├── routes/          # index.js + 19 route modules (20 files)
+├── scripts/         # 6 maintenance & migration scripts (incl. migrateEnrollmentNumbers.js)
+├── services/        # 16 Business logic services (incl. accountDeletion)
+├── tests/           # 11 Mocha / Chai / Supertest files (setup + 10 suites)
+├── utils/           # 14 shared utilities (incl. systemSettings.js, idGenerator.js, cascadeCleanup.js)
+├── .env.example     # Placeholder environment variable template
+├── server.js        # Express entry point & serverless export
+├── vercel.json      # Vercel serverless config
+└── package.json
 ```
 
+See [STRUCTURE.md](STRUCTURE.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for full details.
+
 ---
 
-## 🛠️ API Reference Summary (`/api/v1`)
+## Key API Endpoints (`/api/v1`)
 
-All modules mounted in `routes/index.js`:
-
+Modules mounted in `routes/index.js`:
 `/activities` • `/auditlogs` • `/auth` • `/projects` • `/resources` • `/staff` • `/students` • `/timelines` • `/notifications` • `/users` • `/health` • `/analytics` • `/admin` • `/meetings` • `/settings` • `/faqs` • `/help` • `/reports` • `/contact`
 
-*(A fallback alias `/auth` is also mounted at the root for direct auth requests.)*
-
-### 🔐 Auth & Profile (`/api/v1/auth`)
+### Auth, Profile & Account Deletion (`/api/v1/auth`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/register` | Public | Register `student` or `faculty` (`adminGuard` blocks admin signup) |
+| `POST` | `/register` | Public | Student self-registration (`adminGuard` blocks admin signup) |
 | `GET` | `/academic-options` | Public | Dynamic departments, semesters, and academic years |
 | `POST` | `/validate-email` | Public | Check email availability and MX records |
-| `POST` | `/verify-otp` | Public | Verify 6-digit OTP & activate account |
-| `POST` | `/resend-otp` | Public | Resend OTP with rate limit |
-| `POST` | `/login` | Public | Authenticate user & return JWT token |
-| `POST` | `/forgot-password` | Public | Send password reset email |
-| `POST` | `/reset-password` | Public | Reset password with token |
-| `POST` | `/logout` | Authenticated | Stateless logout |
-| `GET` / `PUT` | `/profile` | Authenticated | Fetch / update profile (`avatar` multipart upload supported) |
-| `POST` | `/change-password` | Authenticated | Change account password |
-| `PATCH` | `/settings` | Authenticated | Update user preferences |
-| `DELETE` | `/account` | Authenticated | Delete current user account |
+| `POST` | `/verify-otp`, `/resend-otp` | Public | 6-digit email OTP verification & resend |
+| `POST` | `/login`, `/logout` | Public / Auth | Authenticate (returns JWT) / logout |
+| `POST` | `/forgot-password`, `/reset-password` | Public | Token-based password reset |
+| `GET` / `PUT` | `/profile` | Authenticated | Fetch or update profile details |
+| `POST` | `/verify-password`, `/change-password` | Authenticated | Live password check & update |
+| `PATCH` | `/settings` | Authenticated | Persist user theme/notification/display preferences |
+| `GET` / `POST` / `DELETE` | `/deletion-request` | Authenticated | View, submit, or cancel permanent account deletion request |
+| `POST` | `/deletion-request/public*` | Public | Public web deletion portal (`send-otp`, submit, `status`, `cancel`) |
 
-### 📁 Projects & Types (`/api/v1/projects`)
+### Projects & RBAC (`/api/v1/projects`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` / `POST` | `/` | Auth / Admin | List projects / create project |
-| `GET` / `PUT` / `DELETE` | `/:id` | Auth / Admin | View, update, or delete project |
-| `PATCH` | `/:id/archive`, `/:id/restore` | Admin | Archive or restore project |
-| `PUT` | `/:id/students`, `/:id/guide` | Admin | Assign students or faculty guide |
-| `PATCH` | `/:id/progress` | Admin / Faculty | Update project progress & status |
-| `POST` / `DELETE` | `/:id/files`, `/:id/files/:fileId` | Auth / Admin+Faculty | Attach or remove project file links |
-| `POST` | `/:id/reviews` | Admin / Faculty | Submit faculty evaluation review |
-| `GET` | `/groups`, `/stats`, `/options` | Authenticated | Groups, dashboard stats, and options |
-| `GET` / `POST` / `PUT` / `DELETE` | `/types`, `/types/:id` | Auth / Admin | Manage project types & categories |
+| `GET` | `/` | Auth | List projects (Admin: all; Faculty: assigned only; Student: assigned only) |
+| `POST` | `/` | Admin | Create project |
+| `GET` | `/:id` | Auth | Project details (`403` for unassigned Faculty or Student) |
+| `PUT` / `DELETE` | `/:id` | Admin | Edit or delete project |
+| `PATCH` | `/:id/archive`, `/:id/restore`, `/:id/progress` | Admin | Archive, restore, or update progress/status |
+| `PUT` | `/:id/students`, `/:id/guide` | Admin | Assign student team or faculty guide |
+| `POST` | `/:id/files` | Admin / Assigned Faculty | Attach project file or link |
+| `DELETE` | `/:id/files/:fileId` | Admin | Remove project file |
+| `POST` | `/:id/reviews` | Admin / Assigned Faculty / Assigned Student | Submit evaluation review |
+| `GET` | `/options`, `/groups`, `/stats` | Auth | Dynamic DB hierarchy + `meta`, groups, stats |
+| `GET` / `POST` / `PUT` / `DELETE` | `/types`, `/types/:id` | Auth / Admin | Project type blueprints |
 
-### 🛠️ Admin Operations (`/api/v1/admin` — Admin Only)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/users` | List users (supports pagination & filters) |
-| `GET` | `/roles`, `/permissions/:role` | Inspect system roles & permissions |
-| `GET` / `POST` | `/backups` | List or create backups |
-| `POST` | `/backups/:id/restore` | Restore a backup snapshot |
-| `DELETE` | `/backups/:id` | Delete a backup snapshot |
-| `POST` | `/batch-operation` | Execute bulk notification, email, or export operations |
+### People, Meetings & Admin Operations
+- **Students (`/api/v1/students`)**: `GET` (`admin`, `faculty` — returns **all** students read-only for faculty); `POST` / `PUT` / `DELETE` (`admin` only).
+- **Staff (`/api/v1/staff`)**: `GET`, `POST`, `PUT`, `DELETE` (`admin` only — faculty receive `403`).
+- **Meetings (`/api/v1/meetings`)**: `GET` & `POST /:id/join` (Auth); `POST`, `PUT`, `DELETE` (`admin` only — faculty receive `403`).
+- **Activities (`/api/v1/activities`)**: `GET`, `POST`, `PUT` (`admin`, `faculty`); `DELETE` (`admin` only); students receive `403`.
+- **Admin (`/api/v1/admin` — Admin Only)**: `/users`, `/roles`, `/permissions/:role`, `/backups`, `/batch-operation`, `/deletion-requests`, `/deletion-requests/:id/confirm`, `/deletion-requests/:id/reject`.
 
-*(See Swagger UI at `/api-docs` for full endpoint schemas across meetings, resources, timelines, students, staff, analytics, reports, auditlogs, settings, FAQs, help, contact, and health.)*
+*(Full interactive OpenAPI schemas available at `/api-docs`.)*
 
 ---
 
-## 🚦 Getting Started
+## Getting Started
 
 ```bash
 cd backend
 npm install
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
 ```
 
-Create `backend/.env`:
+Edit `backend/.env` with your `MONGO_URI`, `JWT_SECRET`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and email provider credentials (`BREVO_API_KEY`, `RESEND_API_KEY`, or SMTP).
 
-```env
-PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/student_projects_db
-JWT_SECRET=replace_with_a_strong_secret
-JWT_EXPIRES_IN=1d
-CORS_ORIGIN=http://localhost:5173
-FRONTEND_URL=http://localhost:5173
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=465
-EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_app_password
-FROM_EMAIL=no-reply@studentproject.edu
-FROM_NAME=Student Project System
-```
-
-*(Note: Backend expects **`MONGO_URI`**, not `MONGODB_URI`. In `production`, a custom `JWT_SECRET` is enforced by `config/validateEnv.js`.)*
-
-Run server & tests:
 ```bash
 npm run dev     # Start dev server with nodemon on http://localhost:5000
 npm start       # Start production server
-npm test        # Run Mocha/Chai/Supertest suites (tests/**/*.test.js)
-npm run format  # Format code with Prettier
+npm test        # Run Mocha/Chai/Supertest suites (Windows script)
+node --check server.js
+npm run format  # Format with Prettier
 ```
+
+> On Linux/macOS CI runners, set `NODE_ENV=test` and run `npx mocha --file tests/setup.js "tests/**/*.test.js" --exit` (see `.github/workflows/ci.yml`).
 
 ---
 
-## 📝 License
+## License
 
 Distributed under the MIT License. See [LICENSE](../LICENSE) for details.

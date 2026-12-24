@@ -1,122 +1,114 @@
-# 📦 Local Development & Installation Guide
+# Local Development & Installation Guide
 
-Step-by-step instructions to set up and run the **Student Project Management System** locally.
+Step-by-step instructions to set up and run the **Student Project Management System (SPS)** locally across Backend, Web Frontend, and Expo Mobile App.
 
 ---
 
-## 📋 Prerequisites
+## Prerequisites
 
-- **Node.js**: `v18.0.0` or higher (LTS recommended)
+- **Node.js**: `v18.0.0` or higher (Node 22 LTS recommended)
 - **npm**: `v9.0.0` or higher
-- **MongoDB**: Local MongoDB server (`mongodb://127.0.0.1:27017`) or MongoDB Atlas connection string *(if unset in dev, tests use `mongodb-memory-server`)*
+- **MongoDB**: Local MongoDB server (`mongodb://127.0.0.1:27017`) or MongoDB Atlas connection string
 - **Git**
+- **Expo Go** (optional, for testing the mobile app on Android)
 
 ---
 
-## 🛠️ Step-by-Step Setup
+## Step-by-Step Setup
 
 ### 1. Clone the Repository
-
 ```bash
 git clone https://github.com/Bhaviik-5202/Student_Project_System.git
 cd Student_Project_System
 ```
 
----
-
-### 2. Backend API Setup
-
+### 2. Backend API Setup (`backend/`)
 ```bash
 cd backend
 npm install
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
 ```
 
-Create `backend/.env` manually (no `.env.example` template is currently committed):
+Edit `backend/.env` using the placeholders from [backend/.env.example](backend/.env.example):
+- `MONGO_URI` (note: **not** `MONGODB_URI`)
+- `JWT_SECRET` (random string; mandatory in `NODE_ENV=production`)
+- `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` (mandatory in `NODE_ENV=production` to seed the Super Admin account)
+- `CORS_ORIGIN=http://localhost:5173` and `FRONTEND_URL=http://localhost:5173`
+- At least one email provider: `BREVO_API_KEY` (HTTPS API, recommended on cloud hosts), `RESEND_API_KEY`, or SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`)
 
-```env
-PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/student_projects_db
-JWT_SECRET=replace_with_a_strong_local_secret
-JWT_EXPIRES_IN=1d
-CORS_ORIGIN=http://localhost:5173
-FRONTEND_URL=http://localhost:5173
-
-# Optional: Initial Super Admin seeding overrides
-SUPER_ADMIN_EMAIL=admin@example.com
-SUPER_ADMIN_PASSWORD=replace_with_strong_password
-
-# Email Transport (Nodemailer SMTP)
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=465
-EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_app_password
-FROM_EMAIL=no-reply@studentproject.edu
-FROM_NAME=Student Project System
-```
-
-> **Note**: The backend reads **`MONGO_URI`** (not `MONGODB_URI`). If `FRONTEND_URL` is omitted or points to `localhost`, `backend/config/validateEnv.js` falls back password-reset links to `https://student-project-system-beta.vercel.app`.
-
----
-
-### 3. Frontend SPA Setup
-
-In a new terminal:
-
+### 3. Web Frontend Setup (`frontend/`)
 ```bash
 cd frontend
 npm install
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
 ```
 
-Create `frontend/.env`:
-
+Ensure `frontend/.env` defines:
 ```env
 VITE_API_URL=http://localhost:5000/api/v1
 VITE_APP_NAME=Student Project System
 ```
 
+### 4. Mobile App Setup (`mobile/`)
+```bash
+cd mobile
+npm install
+cp .env.example .env   # Optional — only needed to point Expo Go at your local backend
+```
+
+If testing against your **local** backend on a physical Android phone over Wi-Fi, set your computer's LAN IP (not `localhost`):
+```env
+EXPO_PUBLIC_API_URL=http://192.168.x.x:5000/api/v1
+EXPO_PUBLIC_WEB_APP_URL=https://student-project-system-beta.vercel.app
+```
+Leave `EXPO_PUBLIC_API_URL` unset to connect to the deployed Render API.
+
 ---
 
-### 4. Running Both Servers Locally
+## Running Locally
 
-#### Start Backend (port `5000`):
+### Start Backend (port `5000`)
 ```bash
 cd backend
 npm run dev
 ```
 *API base: `http://localhost:5000/api/v1` • Swagger docs: `http://localhost:5000/api-docs`*
 
-#### Start Frontend (port `5173`):
+### Start Web Frontend (port `5173`)
 ```bash
 cd frontend
 npm run dev -- --port 5173
 ```
-> **Important**: `frontend/vite.config.js` defaults to `port: 5000` with `strictPort: true`, which conflicts with the backend server on port `5000`. Always pass `-- --port 5173` when running both locally (and match `CORS_ORIGIN=http://localhost:5173`).
+> **Important**: `frontend/vite.config.js` defaults to port `5000`, which conflicts with the backend server. Always pass `-- --port 5173` when running both locally.
+
+### Start Mobile App (Expo Go)
+```bash
+cd mobile
+npx expo start
+```
+Scan the QR code in Expo Go on Android.
 
 ---
 
-## 🧪 Verification & Build Commands
+## Verification & Build Commands
 
-### Backend Integration Tests (Mocha / Chai / Supertest)
 ```bash
-cd backend
-npm test
-```
+# Backend syntax & Mocha tests (Linux/macOS; Windows uses backend package.json script)
+cd backend && node --check server.js && npm test
 
-### Frontend ESLint & Production Build
-```bash
-cd frontend
-npm run lint
-npm run build
-npm run preview
+# Frontend lint & production build
+cd frontend && npm run lint && npm run build && npm run preview
+
+# Mobile TypeScript check & Jest unit tests
+cd mobile && npm run typecheck && npm test -- --ci
 ```
 
 ---
 
-## ❓ Troubleshooting Common Issues
+## Troubleshooting
 
-- **Frontend shows `Failed to fetch dynamically imported module` on port `5000`**: Both Vite and Express defaulted to port `5000`; start the frontend with `npm run dev -- --port 5173`.
-- **`api/v1/auth/login: 404 (Not Found)` in browser**: `frontend/.env` is missing `VITE_API_URL=http://localhost:5000/api/v1`, so requests hit Vite instead of Express.
-- **`MongoMemoryServer` startup timeout**: Ensure `backend/.env` defines a reachable `MONGO_URI` (local `mongod` running or Atlas cluster IP whitelisted).
-- **SMTP Authentication Failed**: For Gmail, generate an App Password rather than using your account password. In development, OTP dispatch falls back to console logging if SMTP fails.
-- **Mobile View Preview**: Open Chrome DevTools (`F12`), toggle Device Toolbar (`Ctrl+Shift+M`), and select a viewport `< 768px` to preview the mobile header, floating dock, and **All Menus** pop animation.
+- **Port `5000` conflict / module fetch error**: Pass `-- --port 5173` when starting `frontend`.
+- **`api/v1/auth/login: 404`**: Check that `frontend/.env` has `VITE_API_URL=http://localhost:5000/api/v1`.
+- **Render backend returning old errors in Expo Go**: Ensure the latest `backend/` changes are deployed to Render, or point `mobile/.env` to your local backend LAN IP.
+- **Email OTP fallback**: In development, if no email provider credentials are valid, OTP codes fall back to backend console logs so local testing is not blocked.
+- **Backend tests on Windows sandbox**: `MongoMemoryServer` may fail with `spawn EFTYPE` in restricted sandboxes; start a local `mongod` and set `MONGO_URI` when running tests manually.

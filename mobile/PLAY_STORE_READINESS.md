@@ -51,9 +51,9 @@ Key Features:
 - **Support Email**: `er.bhavik5202@gmail.com`
 
 ### Google Play Data Safety Summary
-- **Does your app collect or share user data?** Yes — collects Account Info (Name, Institutional Email, Phone optional), Academic Profile (Department, Semester, Academic Year, Roll/Faculty ID), and User-Submitted Content (Project descriptions, links, uploaded documents).
+- **Does your app collect or share user data?** Yes — collects Account Info (Name, Institutional Email, Phone optional), Academic Profile (Department, Semester, Academic Year, **Enrollment Number / Faculty ID**), and User-Submitted Content (Project descriptions, links, uploaded documents).
 - **Is data encrypted in transit?** Yes (HTTPS/TLS enforced; cleartext HTTP disabled in release builds).
-- **Can users request data deletion?** Yes — both in-app (**Application Settings → Account → Delete Account**, requiring password verification and typing `DELETE`) and on the web without installing the app (`https://student-project-system-beta.vercel.app/delete-account`, verified via password or 6-digit email OTP). Requests notify Administrators in real time, can be cancelled while pending, and are **automatically and permanently deleted after 7 days** if not confirmed earlier. Active login sessions are immediately invalidated upon deletion.
+- **Can users request data deletion?** Yes — both in-app (**Profile → Delete Account**, requiring live password verification, reason selection, and typing `DELETE`) and on the web without installing the app (`https://student-project-system-beta.vercel.app/delete-account`, verified via password or 6-digit email OTP). Requests notify Administrators in real time, can be cancelled while pending, and are **automatically and permanently deleted after 7 days** if not confirmed earlier. Active login sessions are immediately invalidated upon deletion.
 - **Data retention exceptions?** Collaborative team projects, active shared academic resources, and institutional reports are retained with the deleted user's identity unlinked/anonymized. Anonymized security audit log entries (plaintext email replaced by a non-reversible SHA-256 reference) are retained for security and compliance.
 - **Is data shared with third parties or used for ads?** No.
 

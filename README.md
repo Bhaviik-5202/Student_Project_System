@@ -113,6 +113,22 @@ cd mobile && npm run typecheck && npm test -- --ci
 
 ---
 
+## Documentation
+
+- [Installation Guide](INSTALL.md)
+- [Deployment Guide](DEPLOYMENT.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Frontend README](frontend/README.md)
+- [Backend README](backend/README.md)
+- [Backend Architecture](backend/ARCHITECTURE.md)
+- [Backend Structure](backend/STRUCTURE.md)
+- [Mobile README](mobile/README.md)
+- [Play Store Readiness Checklist](mobile/PLAY_STORE_READINESS.md)
+- [Mobile Agent Guide](mobile/AGENTS.md)
+
+---
+
 ## Security Notes
 
 - Never commit `.env` files, API keys, SMTP passwords, database URIs, keystores, or build binaries (`.aab`/`.apk`).
