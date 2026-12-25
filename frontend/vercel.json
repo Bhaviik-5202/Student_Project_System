@@ -1,8 +1,37 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|manifest\\.json|favicon\\.ico|favicon\\.png|og-image\\.png|assets/).*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/robots.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/(login|register|verify-otp|forgot-password|reset-password|super-admin|admin|admin-dashboard|dashboard|students|staff|user-management|permissions|system-settings|backup|audit-log|batch-operations|projects|project-proposal|project-types|project-groups|guide-allocation|meetings|resources|documents|resource-upload|templates|analytics|grade|timeline|project-timeline|project-timelines|notifications|gantt|milestones|roadmap|sprint-planner|timeline-editor|reports|export|profile|profile-settings|settings|teams|help|faq|user-guide)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
     }
   ]
 }

@@ -3,37 +3,98 @@
   <head>
     <meta charset="UTF-8" />
 
-    <!-- ── Favicon & Icons ──────────────────────────────────── -->
+    <!-- ── Favicon & App Icons ─────────────────────────────── -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- ── Viewport & Theme ─────────────────────────────────── -->
+    <!-- ── Viewport & Theme ────────────────────────────────── -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#2563eb" />
+    <meta name="application-name" content="Student Project System" />
 
-    <!-- ── Primary SEO ──────────────────────────────────────── -->
-    <title>Student Project System</title>
+    <!-- ── Search Engine Verification ──────────────────────── -->
+    <!-- Set VITE_GOOGLE_SITE_VERIFICATION & VITE_BING_SITE_VERIFICATION in Vercel/env to auto-inject verification meta tags at build time -->
+
+    <!-- ── Primary SEO ─────────────────────────────────────── -->
+    <title>Student Project Management System (SPS)</title>
     <meta
       name="description"
-      content="Student Project System — A comprehensive platform for managing academic projects, collaborations, and evaluations for students and faculty."
+      content="Student Project Management System (SPS) helps academic departments coordinate student projects, faculty guides, meetings, milestones, and shared resources across Web and Android."
     />
-    <meta name="author" content="Bhavik Parmar" />
+    <meta name="robots" content="index, follow" />
     <meta
       name="keywords"
-      content="Student Project System — A comprehensive platform for managing academic projects, collaborations, and evaluations."
+      content="Student Project Management System, SPS, academic project tracking, student faculty collaboration, guide allocation, project milestones"
     />
+    <link rel="canonical" href="https://student-project-system-beta.vercel.app/" />
 
-    <!-- ── Open Graph ───────────────────────────────────────── -->
+    <!-- ── Open Graph (Facebook, LinkedIn, WhatsApp) ───────── -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Student Project System" />
+    <meta property="og:site_name" content="Student Project Management System" />
+    <meta property="og:title" content="Student Project Management System (SPS)" />
     <meta
       property="og:description"
-      content="Manage, collaborate and track student academic projects from inception to evaluation."
+      content="Coordinate student projects, faculty guidance, meetings, milestones, and academic resources in one unified workspace."
     />
-    <meta property="og:image" content="/favicon.png" />
+    <meta property="og:url" content="https://student-project-system-beta.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://student-project-system-beta.vercel.app/og-image.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Student Project Management System (SPS) preview card"
+    />
+    <meta property="og:locale" content="en_US" />
 
-    <!-- ── Fonts ────────────────────────────────────────────── -->
+    <!-- ── Twitter / X Card ────────────────────────────────── -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Student Project Management System (SPS)" />
+    <meta
+      name="twitter:description"
+      content="Coordinate student projects, faculty guidance, meetings, milestones, and academic resources in one unified workspace."
+    />
+    <meta
+      name="twitter:image"
+      content="https://student-project-system-beta.vercel.app/og-image.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Student Project Management System (SPS) preview card"
+    />
+
+    <!-- ── Structured Data (JSON-LD) ───────────────────────── -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Student Project Management System",
+            "alternateName": "SPS",
+            "url": "https://student-project-system-beta.vercel.app/",
+            "description": "An academic project management platform for coordinating student projects, faculty guidance, meetings, milestones, and shared resources.",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Student Project Management System (SPS)",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, Android",
+            "url": "https://student-project-system-beta.vercel.app/",
+            "image": "https://student-project-system-beta.vercel.app/og-image.png",
+            "description": "Role-based academic workspace for administrators, faculty guides, and students to manage project lifecycles, timelines, meetings, and documents."
+          }
+        ]
+      }
+    </script>
+
+    <!-- ── Fonts ───────────────────────────────────────────── -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"

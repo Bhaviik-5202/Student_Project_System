@@ -6,6 +6,7 @@ import ScrollToTop from './components/common/ScrollToTop';
 import RouteProgressBar from './components/common/RouteProgressBar';
 import AllMenusModal from './components/common/AllMenusModal';
 import MobileProfileDrawer from './components/common/MobileProfileDrawer';
+import SeoManager from './components/common/SeoManager';
 import { MobileMenuProvider } from './context/MobileMenuContext';
 
 /**
@@ -15,6 +16,7 @@ import { MobileMenuProvider } from './context/MobileMenuContext';
 function App() {
   return (
     <MobileMenuProvider>
+      <SeoManager />
       <ScrollToTop />
       <RouteProgressBar />
       <Suspense fallback={<Mobile3DLoader message='Loading page...' fullScreen />}>

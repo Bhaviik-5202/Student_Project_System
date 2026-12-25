@@ -1,0 +1,39 @@
+# Student Project Management System (SPS)
+
+> Student Project Management System (SPS) is an academic project management platform designed for colleges and departments to coordinate student projects, faculty guidance, meetings, milestones, and shared resources across Web and Android.
+
+## Overview
+
+SPS centralizes the academic project lifecycle inside a role-based workspace. Instead of managing proposals, guide assignments, meeting schedules, progress milestones, and documents across disconnected spreadsheets or chat threads, institutions can coordinate every stage in one consistent system.
+
+## Intended Users
+
+- **Administrators**: Manage student and faculty directories, allocate guides, configure departments and project types, oversee project records, review account deletion requests, monitor usage analytics, and maintain system configuration and audit records.
+- **Faculty / Guides**: View assigned student projects, inspect student directory information, attach reference files, review project progress, and consult scheduled meetings and academic milestones.
+- **Students**: Access assigned projects, track milestones and timelines, participate in scheduled meetings, browse academic resources and templates, and manage their own account settings.
+
+## Key Features
+
+- Role-based access control for Administrators, Faculty, and Students
+- Automatic, unique Enrollment Number generation for students and Faculty ID assignment for staff
+- Project proposals, group management, guide allocation, and progress tracking
+- Project timelines, milestones, and scheduling calendars
+- Resource library, document sharing, and academic templates
+- Real-time notifications, account management, and permanent account deletion request workflow
+- Web application and companion Android mobile application
+
+## Public Pages
+
+- [Home](https://student-project-system-beta.vercel.app/): Platform overview and core capabilities
+- [About Us](https://student-project-system-beta.vercel.app/about): Purpose and academic workflow background
+- [Documentation](https://student-project-system-beta.vercel.app/docs): Public system overview and usage information
+- [Contact Us](https://student-project-system-beta.vercel.app/contact): Public inquiry and support contact page
+- [System Status](https://student-project-system-beta.vercel.app/status): Platform availability status page
+- [Feedback](https://student-project-system-beta.vercel.app/feedback): Public feedback submission page
+- [Privacy Policy](https://student-project-system-beta.vercel.app/privacy): Data handling, privacy practices, and retention details
+- [Terms & Conditions](https://student-project-system-beta.vercel.app/terms): Platform usage terms and conditions
+- [Account Deletion](https://student-project-system-beta.vercel.app/delete-account): Public instructions and request page for permanent account deletion
+
+## Indexing & Privacy Notes
+
+Authenticated workspace pages (dashboards, project records, student/faculty directories, meetings, analytics, administration panels, and profile/settings pages) are private and excluded from search indexing. For crawl rules and sitemap locations, see [robots.txt](https://student-project-system-beta.vercel.app/robots.txt) and [sitemap.xml](https://student-project-system-beta.vercel.app/sitemap.xml).

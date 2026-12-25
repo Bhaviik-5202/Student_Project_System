@@ -1,0 +1,70 @@
+# robots.txt for Student Project Management System (SPS)
+# Production URL: https://student-project-system-beta.vercel.app
+
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /docs
+Allow: /contact
+Allow: /status
+Allow: /feedback
+Allow: /privacy
+Allow: /terms
+Allow: /delete-account
+Allow: /assets/
+Allow: /favicon.ico
+Allow: /favicon.png
+Allow: /og-image.png
+Allow: /manifest.json
+
+# Disallow authentication, private, admin, and role-protected application routes
+Disallow: /login
+Disallow: /super-admin/
+Disallow: /admin/
+Disallow: /admin-dashboard
+Disallow: /register
+Disallow: /verify-otp
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /dashboard
+Disallow: /students
+Disallow: /staff
+Disallow: /user-management
+Disallow: /permissions
+Disallow: /system-settings
+Disallow: /backup
+Disallow: /audit-log
+Disallow: /batch-operations
+Disallow: /projects
+Disallow: /project-proposal
+Disallow: /project-types
+Disallow: /project-groups
+Disallow: /guide-allocation
+Disallow: /meetings
+Disallow: /resources
+Disallow: /documents
+Disallow: /resource-upload
+Disallow: /templates
+Disallow: /analytics
+Disallow: /grade
+Disallow: /timeline
+Disallow: /project-timeline
+Disallow: /project-timelines
+Disallow: /notifications
+Disallow: /gantt
+Disallow: /milestones
+Disallow: /roadmap
+Disallow: /sprint-planner
+Disallow: /timeline-editor
+Disallow: /reports
+Disallow: /export
+Disallow: /profile
+Disallow: /profile-settings
+Disallow: /settings
+Disallow: /teams
+Disallow: /help
+Disallow: /faq
+Disallow: /user-guide
+Disallow: /api/
+
+Sitemap: https://student-project-system-beta.vercel.app/sitemap.xml
