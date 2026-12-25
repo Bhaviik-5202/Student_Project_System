@@ -81,9 +81,9 @@ const ContactUs = () => {
         {/* Contact Info Cards */}
         <div className='space-y-6 lg:col-span-1'>
           <div className='rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6 shadow-sm'>
-            <h3 className='text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3'>
+            <h2 className='text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3'>
               Institutional Support Info
-            </h3>
+            </h2>
 
             <div className='space-y-4 text-xs'>
               <div className='flex items-start gap-3'>
@@ -158,9 +158,9 @@ const ContactUs = () => {
               <div className='mx-auto h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400'>
                 <CheckCircle2 size={36} />
               </div>
-              <h3 className='text-2xl font-extrabold text-slate-900 dark:text-white'>
+              <h2 className='text-2xl font-extrabold text-slate-900 dark:text-white'>
                 Message Received!
-              </h3>
+              </h2>
               <p className='text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto'>
                 Thank you for reaching out. Our support team will review your
                 inquiry and respond within 24 hours.
@@ -183,9 +183,9 @@ const ContactUs = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className='space-y-6'>
-              <h3 className='text-xl font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3'>
+              <h2 className='text-xl font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3'>
                 Send us a Message
-              </h3>
+              </h2>
 
               <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                 <div>

@@ -1,8 +1,24 @@
 {
   "rewrites": [
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/about/", "destination": "/about/index.html" },
+    { "source": "/docs", "destination": "/docs/index.html" },
+    { "source": "/docs/", "destination": "/docs/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" },
+    { "source": "/contact/", "destination": "/contact/index.html" },
+    { "source": "/status", "destination": "/status/index.html" },
+    { "source": "/status/", "destination": "/status/index.html" },
+    { "source": "/feedback", "destination": "/feedback/index.html" },
+    { "source": "/feedback/", "destination": "/feedback/index.html" },
+    { "source": "/privacy", "destination": "/privacy/index.html" },
+    { "source": "/privacy/", "destination": "/privacy/index.html" },
+    { "source": "/terms", "destination": "/terms/index.html" },
+    { "source": "/terms/", "destination": "/terms/index.html" },
+    { "source": "/delete-account", "destination": "/delete-account/index.html" },
+    { "source": "/delete-account/", "destination": "/delete-account/index.html" },
     {
-      "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|manifest\\.json|favicon\\.ico|favicon\\.png|og-image\\.png|assets/).*)",
-      "destination": "/index.html"
+      "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|manifest\\.json|favicon\\.ico|favicon\\.png|og-image\\.png|assets/|app\\.html|about/|docs/|contact/|status/|feedback/|privacy/|terms/|delete-account/).+)",
+      "destination": "/app.html"
     }
   ],
   "headers": [

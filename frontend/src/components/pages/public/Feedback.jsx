@@ -60,9 +60,9 @@ const Feedback = () => {
             <div className='mx-auto h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400'>
               <CheckCircle2 size={36} />
             </div>
-            <h3 className='text-2xl font-extrabold text-slate-900 dark:text-white'>
+            <h2 className='text-2xl font-extrabold text-slate-900 dark:text-white'>
               Feedback Submitted!
-            </h3>
+            </h2>
             <p className='text-xs text-slate-600 dark:text-slate-400'>
               We appreciate your time. Your input has been registered with our
               product development team.

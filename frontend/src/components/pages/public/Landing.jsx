@@ -1100,9 +1100,9 @@ const Landing = memo(() => {
 
                   <div className='mt-3 w-full flex-1 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-sm transition-all duration-300 group-hover:border-slate-300 group-hover:shadow-md dark:border-slate-800/80 dark:bg-slate-900/40 dark:group-hover:border-slate-700/80 dark:group-hover:bg-slate-900/70 md:mt-0'>
                     <div className='flex items-center justify-between'>
-                      <h4 className='font-display text-base font-bold text-slate-900 sm:text-lg dark:text-white'>
+                      <h3 className='font-display text-base font-bold text-slate-900 sm:text-lg dark:text-white'>
                         {step.title}
-                      </h4>
+                      </h3>
                       <span className='hidden rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-black text-slate-600 dark:bg-slate-900 dark:text-slate-300 md:inline-block'>
                         0{step.number} / 09
                       </span>
