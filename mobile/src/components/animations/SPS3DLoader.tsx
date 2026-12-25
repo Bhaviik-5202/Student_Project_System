@@ -132,7 +132,7 @@ export const SPS3DLoader: React.FC<SPS3DLoaderProps> = ({
           }}
         >
           <Image
-            source={require('../../../assets/3d-icon.png')}
+            source={require('../../../assets/3Dicon.png')}
             style={{ width: logo, height: logo }}
             resizeMode="cover"
           />
