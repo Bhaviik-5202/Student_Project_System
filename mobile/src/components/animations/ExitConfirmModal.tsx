@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { LogOut } from 'lucide-react-native';
+import { DoorOpen } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 
 interface ExitConfirmModalProps {
@@ -15,15 +15,15 @@ interface ExitConfirmModalProps {
 
 /**
  * ExitConfirmModal
- * Clean, themed confirmation dialog displayed before ending a user session
- * or exiting the app from the Login screen.
+ * High-contrast, readable confirmation dialog displayed before exiting the
+ * Android application.
  */
 export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
   visible,
   onCancel,
   onConfirm,
-  title = 'Exit session?',
-  description = 'You will be returned to the login screen.',
+  title = 'Exit App?',
+  description = 'Are you sure you want to exit the application?',
   cancelLabel = 'Cancel',
   confirmLabel = 'Yes, Exit',
 }) => {
@@ -34,32 +34,49 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
       <Pressable
         style={[
           styles.backdrop,
-          { backgroundColor: isDark ? 'rgba(0,0,0,0.68)' : 'rgba(15,23,42,0.48)' },
+          { backgroundColor: isDark ? 'rgba(2,6,23,0.72)' : 'rgba(15,23,42,0.5)' },
         ]}
         onPress={onCancel}
       >
         <Pressable
+          accessibilityRole="alert"
           style={[
             styles.dialog,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            {
+              backgroundColor: colors.card,
+              borderColor: isDark ? 'rgba(148,163,184,0.2)' : 'rgba(226,232,240,0.95)',
+              shadowOpacity: isDark ? 0.45 : 0.16,
+            },
           ]}
           onPress={() => {}}
         >
+          {/* Layered soft-halo icon badge */}
           <View
             style={[
-              styles.iconBox,
+              styles.iconOuter,
               {
-                backgroundColor: colors.errorSoft,
-                borderColor: isDark ? 'rgba(239,68,68,0.28)' : 'rgba(220,38,38,0.16)',
+                backgroundColor: isDark
+                  ? 'rgba(239,68,68,0.12)'
+                  : 'rgba(254,226,226,0.75)',
               },
             ]}
           >
-            <LogOut size={22} color={colors.error} strokeWidth={1.9} />
+            <View
+              style={[
+                styles.iconInner,
+                {
+                  backgroundColor: colors.errorSoft,
+                  borderColor: isDark
+                    ? 'rgba(248,113,113,0.35)'
+                    : 'rgba(220,38,38,0.22)',
+                },
+              ]}
+            >
+              <DoorOpen size={24} color={colors.error} strokeWidth={2.1} />
+            </View>
           </View>
 
-          <Text style={[styles.title, { color: colors.text }]}>
-            {title}
-          </Text>
+          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
           <Text style={[styles.desc, { color: colors.textSecondary }]}>
             {description}
           </Text>
@@ -67,25 +84,37 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
           <View style={styles.actions}>
             <TouchableOpacity
               onPress={onCancel}
-              activeOpacity={0.8}
+              activeOpacity={0.78}
+              accessibilityRole="button"
+              accessibilityLabel={cancelLabel}
               style={[
                 styles.btn,
                 {
-                  backgroundColor: isDark ? colors.surface : '#ffffff',
+                  backgroundColor: isDark ? colors.surface : '#f8fafc',
                   borderColor: colors.border,
                   borderWidth: 1,
                 },
               ]}
             >
-              <Text style={[styles.btnText, { color: colors.text }]}>{cancelLabel}</Text>
+              <Text style={[styles.btnText, { color: colors.text }]}>
+                {cancelLabel}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={onConfirm}
               activeOpacity={0.85}
-              style={[styles.btn, { backgroundColor: colors.error }]}
+              accessibilityRole="button"
+              accessibilityLabel={confirmLabel}
+              style={[
+                styles.btn,
+                styles.confirmBtn,
+                { backgroundColor: colors.error },
+              ]}
             >
-              <Text style={[styles.btnText, { color: '#ffffff' }]}>{confirmLabel}</Text>
+              <Text style={[styles.btnText, { color: '#ffffff' }]}>
+                {confirmLabel}
+              </Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -99,54 +128,75 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    paddingHorizontal: 22,
   },
   dialog: {
     width: '100%',
-    maxWidth: 320,
-    borderRadius: 22,
+    maxWidth: 340,
+    borderRadius: 24,
     borderWidth: 1,
-    paddingHorizontal: 22,
-    paddingTop: 24,
-    paddingBottom: 20,
+    paddingHorizontal: 24,
+    paddingTop: 26,
+    paddingBottom: 22,
     alignItems: 'center',
+    shadowColor: '#0f172a',
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
   },
-  iconBox: {
+  iconOuter: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconInner: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
-    fontSize: 18,
+    fontSize: 19.5,
     fontWeight: '800',
-    marginTop: 14,
-    letterSpacing: -0.25,
+    marginTop: 16,
+    letterSpacing: -0.3,
     textAlign: 'center',
   },
   desc: {
-    fontSize: 13.5,
-    lineHeight: 19,
-    marginTop: 5,
+    fontSize: 14.5,
+    lineHeight: 22,
+    fontWeight: '500',
+    marginTop: 8,
+    paddingHorizontal: 4,
     textAlign: 'center',
   },
   actions: {
     flexDirection: 'row',
     width: '100%',
-    gap: 10,
-    marginTop: 20,
+    gap: 12,
+    marginTop: 24,
   },
   btn: {
     flex: 1,
-    height: 44,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  confirmBtn: {
+    shadowColor: '#dc2626',
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
   btnText: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '700',
+    letterSpacing: 0.1,
   },
 });

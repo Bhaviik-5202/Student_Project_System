@@ -88,7 +88,7 @@ export const AnimatedList = memo(
 
     const itemsToShow = useMemo(() => {
       const safeIndex = Math.min(index, Math.max(0, childrenArray.length - 1));
-      return childrenArray.slice(0, safeIndex + 1).reverse();
+      return childrenArray.slice(0, safeIndex + 1);
     }, [index, childrenArray]);
 
     return (

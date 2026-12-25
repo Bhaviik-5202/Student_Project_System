@@ -11,6 +11,22 @@ import api from '../utils/api';
 import { useAuth } from '../hooks/useAuth';
 import { toast } from 'react-hot-toast';
 
+/**
+ * Sort notifications by creation timestamp descending (newest first),
+ * using descending ID comparison as a deterministic tie-breaker.
+ */
+const sortNotificationsNewestFirst = (list) => {
+  if (!Array.isArray(list)) return [];
+  return [...list].sort((a, b) => {
+    const timeA = Date.parse(a?.createdAt || a?.time || '') || 0;
+    const timeB = Date.parse(b?.createdAt || b?.time || '') || 0;
+    if (timeB !== timeA) return timeB - timeA;
+    const idA = (a?._id || a?.id || '').toString();
+    const idB = (b?._id || b?.id || '').toString();
+    return idB.localeCompare(idA);
+  });
+};
+
 export const NotificationContext = createContext();
 
 // List of public and authentication route prefixes where notification toasts MUST NOT pop up
@@ -102,6 +118,8 @@ export const NotificationProvider = ({ children }) => {
       } else if (Array.isArray(res?.notifications)) {
         notifs = res.notifications;
       }
+
+      notifs = sortNotificationsNewestFirst(notifs);
 
       setNotifications((prev) => {
         const isPublicPage = isPublicOrAuthPage(location.pathname);

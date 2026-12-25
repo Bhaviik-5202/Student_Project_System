@@ -12,7 +12,7 @@ const Notification = require('../models/notification.model');
  */
 exports.findAll = (filter = {}, options = {}) =>
   Notification.find(filter)
-    .sort(options.sort || { createdAt: -1 })
+    .sort(options.sort || { createdAt: -1, _id: -1 })
     .skip(options.skip || 0)
     .limit(options.limit || 0)
     .populate(options.populate || '')

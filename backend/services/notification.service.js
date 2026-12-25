@@ -67,7 +67,7 @@ exports.getByUserId = async (userId, page = 1, limit = 10) => {
       notificationRepository.findAll(filter, {
         skip,
         limit,
-        sort: { createdAt: -1 },
+        sort: { createdAt: -1, _id: -1 },
       }),
       notificationRepository.count(filter),
     ]);
@@ -90,7 +90,7 @@ exports.getUnreadByUserId = async (userId) => {
   try {
     const notifications = await notificationRepository.findAll(
       { user: userId, read: false },
-      { sort: { createdAt: -1 } }
+      { sort: { createdAt: -1, _id: -1 } }
     );
     return response(
       false,

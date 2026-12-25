@@ -9,21 +9,17 @@ import {
   View,
 } from 'react-native';
 import {
-  AlertTriangle,
   Bell,
   CheckCheck,
-  CheckCircle2,
   ChevronRight,
-  Info,
   Trash2,
   X,
-  XCircle,
 } from 'lucide-react-native';
 import { SideDrawer } from './SideDrawer';
+import { AnimatedNotificationCard } from '../NotificationCard';
 import { useDrawer } from '../../context/DrawerContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useTheme } from '../../context/ThemeContext';
-import { timeAgo } from '../../utils/formatters';
 
 interface NotificationDrawerProps {
   onOpenFullInbox: () => void;
@@ -59,20 +55,6 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear All', style: 'destructive', onPress: clearAll },
     ]);
-  };
-
-  const getVisual = (type?: string) => {
-    const t = (type || 'info').toLowerCase();
-    if (t === 'success') {
-      return { Icon: CheckCircle2, bg: colors.successSoft, fg: colors.success };
-    }
-    if (t === 'warning') {
-      return { Icon: AlertTriangle, bg: colors.warningSoft, fg: colors.warning };
-    }
-    if (t === 'error') {
-      return { Icon: XCircle, bg: colors.errorSoft, fg: colors.error };
-    }
-    return { Icon: Info, bg: colors.infoSoft, fg: colors.info };
   };
 
   return (
@@ -153,6 +135,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
 
       {/* Notification List */}
       <FlatList
+        key={filter}
         data={visible}
         keyExtractor={(item, idx) => (item._id || item.id || `${idx}`).toString()}
         contentContainerStyle={styles.listContent}
@@ -165,60 +148,20 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             tintColor={colors.primary}
           />
         }
-        renderItem={({ item }) => {
-          const id = item._id || item.id || '';
-          const { Icon, bg, fg } = getVisual(item.type);
-          return (
-            <TouchableOpacity
-              activeOpacity={0.78}
-              onPress={() => {
-                if (!item.read && id) {
-                  void markAsRead(id);
-                }
-              }}
-              style={[
-                styles.item,
-                {
-                  backgroundColor: item.read ? colors.card : colors.primarySoft,
-                  borderColor: item.read ? colors.border : colors.primary + '38',
-                },
-              ]}
-            >
-              <View style={[styles.typeIcon, { backgroundColor: bg }]}>
-                <Icon size={16} color={fg} strokeWidth={2.2} />
-              </View>
-              <View style={styles.itemBody}>
-                <View style={styles.itemTop}>
-                  <Text style={[styles.timeText, { color: colors.textMuted }]}>
-                    {timeAgo(item.createdAt)}
-                  </Text>
-                  {!item.read && (
-                    <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
-                  )}
-                </View>
-                <Text
-                  style={[
-                    styles.msgText,
-                    {
-                      color: colors.text,
-                      fontWeight: item.read ? '500' : '700',
-                    },
-                  ]}
-                  numberOfLines={3}
-                >
-                  {item.message}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => id && void deleteNotification(id)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel="Delete notification"
-              >
-                <Trash2 size={14} color={colors.textMuted} />
-              </TouchableOpacity>
-            </TouchableOpacity>
-          );
-        }}
+        renderItem={({ item, index }) => (
+          <AnimatedNotificationCard
+            item={item}
+            index={index}
+            compact
+            clampMessage
+            onMarkRead={(id) => {
+              void markAsRead(id);
+            }}
+            onDelete={(id) => {
+              void deleteNotification(id);
+            }}
+          />
+        )}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <View style={[styles.emptyCircle, { backgroundColor: colors.surface }]}>
@@ -302,32 +245,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  listContent: { padding: 14, gap: 9, flexGrow: 1 },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  typeIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  itemBody: { flex: 1, gap: 3 },
-  itemTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  timeText: { fontSize: 11, fontWeight: '600' },
-  unreadDot: { width: 7, height: 7, borderRadius: 4 },
-  msgText: { fontSize: 13, lineHeight: 18 },
+  listContent: { padding: 14, gap: 10, flexGrow: 1 },
   emptyWrap: {
     flex: 1,
     alignItems: 'center',

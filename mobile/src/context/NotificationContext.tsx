@@ -10,8 +10,29 @@ import React, {
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { notificationService } from '../services/notificationService';
+import { toast } from '../components/NotificationToast';
 import { AppNotification } from '../types';
 import { useAuth } from './AuthContext';
+
+function sortNotificationsNewestFirst(list: AppNotification[]): AppNotification[] {
+  return [...list].sort((a, b) => {
+    const timeA = Date.parse(a?.createdAt || '') || 0;
+    const timeB = Date.parse(b?.createdAt || '') || 0;
+    if (timeB !== timeA) return timeB - timeA;
+    const idA = (a?._id || a?.id || '').toString();
+    const idB = (b?._id || b?.id || '').toString();
+    return idB.localeCompare(idA);
+  });
+}
+
+let notificationOpenHandler: (() => void) | null = null;
+
+/**
+ * Registers a callback invoked when the user taps an in-app notification banner.
+ */
+export function setNotificationOpenHandler(handler: (() => void) | null) {
+  notificationOpenHandler = handler;
+}
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
@@ -78,11 +99,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     try {
       setLoading(true);
-      const list = await notificationService.getAll(100, 1);
+      const rawList = await notificationService.getAll(100, 1);
+      const list = sortNotificationsNewestFirst(rawList);
       setNotifications(list);
 
       if (
-        Platform.OS !== 'web' &&
         !initialLoadRef.current &&
         user.settings?.pushNotifications !== false
       ) {
@@ -90,14 +111,28 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           const id = (n._id || n.id || '').toString();
           return id && !n.read && !seenIdsRef.current.has(id);
         });
-        for (const item of newlyArrived.slice(0, 3)) {
-          Notifications.scheduleNotificationAsync({
-            content: {
-              title: item.title || 'SPS Academic Alert',
-              body: item.message,
-            },
-            trigger: null,
-          }).catch(() => {});
+        for (const item of newlyArrived.slice(0, 2).reverse()) {
+          const notifId = (item._id || item.id || '').toString();
+          toast.show({
+            id: notifId ? `notif-${notifId}` : undefined,
+            type: item.type,
+            title: item.title,
+            message: item.message,
+            time: 'Just now',
+            unread: true,
+            onPress: () => notificationOpenHandler?.(),
+          });
+        }
+        if (Platform.OS !== 'web') {
+          for (const item of newlyArrived.slice(0, 3)) {
+            Notifications.scheduleNotificationAsync({
+              content: {
+                title: item.title || 'SPS Academic Alert',
+                body: item.message,
+              },
+              trigger: null,
+            }).catch(() => {});
+          }
         }
       }
 
@@ -116,6 +151,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   useEffect(() => {
     if (!isAuthenticated || !user) {
       setNotifications([]);
+      toast.clear();
       initialLoadRef.current = true;
       seenIdsRef.current.clear();
       return;

@@ -1,7 +1,6 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Alert,
-  BackHandler,
   Platform,
   ScrollView,
   StyleSheet,
@@ -9,7 +8,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -28,7 +26,6 @@ import {
   AnimatedInput,
   AnimatedLogo,
   AnimatedScreenTransition,
-  ExitConfirmModal,
 } from '../../components/animations';
 import type { AnimatedButtonHandle } from '../../components/animations/AnimatedButton';
 import type { AnimatedInputRef } from '../../components/animations/AnimatedInput';
@@ -62,43 +59,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<LoginErrors>({});
   const [loginBtnFocused, setLoginBtnFocused] = useState(false);
-  const [exitModalVisible, setExitModalVisible] = useState(false);
-  const exitDialogOpenRef = useRef(false);
 
   const passwordInputRef = useRef<AnimatedInputRef>(null);
   const loginButtonRef = useRef<AnimatedButtonHandle>(null);
-
-  const handleCancelExit = useCallback(() => {
-    exitDialogOpenRef.current = false;
-    setExitModalVisible(false);
-  }, []);
-
-  const handleConfirmExit = useCallback(() => {
-    exitDialogOpenRef.current = false;
-    setExitModalVisible(false);
-    BackHandler.exitApp();
-  }, []);
-
-  // Android hardware back on Login shows a single exit confirmation dialog
-  useFocusEffect(
-    useCallback(() => {
-      if (Platform.OS !== 'android') return undefined;
-
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (exitDialogOpenRef.current) {
-          return true;
-        }
-        exitDialogOpenRef.current = true;
-        setExitModalVisible(true);
-        return true;
-      });
-
-      return () => {
-        subscription.remove();
-        exitDialogOpenRef.current = false;
-      };
-    }, [])
-  );
 
   const validateLogin = (rawEmail: string, rawPassword: string): LoginErrors => {
     const errors: LoginErrors = {};
@@ -386,16 +349,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
           </AnimatedScreenTransition>
         </ScrollView>
-
-      <ExitConfirmModal
-        visible={exitModalVisible}
-        onCancel={handleCancelExit}
-        onConfirm={handleConfirmExit}
-        title="Exit app?"
-        description="Close the application now?"
-        cancelLabel="Cancel"
-        confirmLabel="Exit"
-      />
     </View>
   );
 };
