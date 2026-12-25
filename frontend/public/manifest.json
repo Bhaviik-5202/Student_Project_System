@@ -4,7 +4,7 @@
   "description": "A comprehensive platform for managing academic student projects, collaborations, and evaluations.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#133163",
+  "background_color": "#ffffff",
   "theme_color": "#2563eb",
   "orientation": "portrait-primary",
   "icons": [

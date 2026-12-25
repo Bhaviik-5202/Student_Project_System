@@ -163,7 +163,7 @@ const VARIANT_CLASSES = {
     depth:
       'bg-gradient-to-br from-[#0b152a] via-[#172554] to-[#312e81] ring-1 ring-indigo-500/30 shadow-[0_14px_26px_-10px_rgba(37,99,235,0.42)]',
     frame:
-      'bg-[#133163] ring-1 ring-blue-300/50 shadow-[0_16px_32px_-12px_rgba(29,78,216,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] dark:ring-sky-300/35 dark:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.2)]',
+      'bg-white ring-1 ring-blue-200/80 shadow-[0_16px_32px_-12px_rgba(29,78,216,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] dark:bg-slate-900/95 dark:ring-sky-300/35 dark:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)]',
     shadow: 'bg-indigo-950/30 dark:bg-black/60',
   },
   onDark: {
@@ -175,7 +175,7 @@ const VARIANT_CLASSES = {
     depth:
       'bg-gradient-to-br from-[#091224] via-[#172554] to-[#1e3a8a] ring-1 ring-white/25 shadow-[0_18px_34px_-12px_rgba(15,23,42,0.6)]',
     frame:
-      'bg-[#133163] ring-1 ring-white/40 shadow-[0_20px_38px_-14px_rgba(15,23,42,0.58),inset_0_1px_0_rgba(255,255,255,0.34)]',
+      'bg-white ring-1 ring-white/80 shadow-[0_20px_38px_-14px_rgba(15,23,42,0.52),inset_0_1px_0_rgba(255,255,255,0.8)]',
     shadow: 'bg-slate-950/40',
   },
   admin: {
@@ -187,7 +187,7 @@ const VARIANT_CLASSES = {
     depth:
       'bg-gradient-to-br from-[#0b152a] via-[#1e293b] to-[#78350f] ring-1 ring-amber-400/35 shadow-[0_14px_26px_-10px_rgba(217,119,6,0.38)]',
     frame:
-      'bg-[#133163] ring-1 ring-amber-300/50 shadow-[0_16px_32px_-12px_rgba(217,119,6,0.36),inset_0_1px_0_rgba(255,255,255,0.28)] dark:ring-amber-300/40',
+      'bg-white ring-1 ring-amber-200/80 shadow-[0_16px_32px_-12px_rgba(217,119,6,0.3)] dark:bg-slate-900/95 dark:ring-amber-300/40',
     shadow: 'bg-slate-950/32 dark:bg-black/60',
   },
 };
@@ -263,7 +263,7 @@ const AuthLogo3D = memo(({ size = 'md', variant = 'default', className = '' }) =
             <img
               src={appLogo}
               alt='Student Project System Logo'
-              className='h-full w-full object-cover scale-[1.04]'
+              className='h-full w-full object-contain p-1'
               draggable={false}
             />
             {/* Subtle Glass Specular Sheen */}

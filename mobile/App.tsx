@@ -19,13 +19,12 @@ import {
 } from './src/context/NotificationContext';
 import { NotificationToastHost } from './src/components/NotificationToast';
 import { AppNavigator } from './src/navigation/AppNavigator';
-import { AnimatedSplashScreen, ExitConfirmModal } from './src/components/animations';
+import { ExitConfirmModal } from './src/components/animations';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 interface AndroidExitHandlerProps {
   navigationRef: ReturnType<typeof useNavigationContainerRef<any>>;
-  splashVisible: boolean;
 }
 
 /**
@@ -38,15 +37,9 @@ interface AndroidExitHandlerProps {
  */
 const AndroidExitHandler: React.FC<AndroidExitHandlerProps> = ({
   navigationRef,
-  splashVisible,
 }) => {
   const [exitModalVisible, setExitModalVisible] = useState(false);
   const exitDialogOpenRef = useRef(false);
-  const splashVisibleRef = useRef(splashVisible);
-
-  useEffect(() => {
-    splashVisibleRef.current = splashVisible;
-  }, [splashVisible]);
 
   const handleCancelExit = useCallback(() => {
     exitDialogOpenRef.current = false;
@@ -63,7 +56,7 @@ const AndroidExitHandler: React.FC<AndroidExitHandlerProps> = ({
     if (Platform.OS !== 'android') return undefined;
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (splashVisibleRef.current || exitDialogOpenRef.current) {
+      if (exitDialogOpenRef.current) {
         return true;
       }
 
@@ -99,9 +92,8 @@ const AndroidExitHandler: React.FC<AndroidExitHandlerProps> = ({
 
 const RootShell: React.FC = () => {
   const { isDark, colors } = useTheme();
-  const { isInitializing, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const navigationRef = useNavigationContainerRef<any>();
-  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
@@ -115,10 +107,6 @@ const RootShell: React.FC = () => {
     });
     return () => setNotificationOpenHandler(null);
   }, [isAuthenticated, navigationRef]);
-
-  const handleSplashDone = useCallback(() => {
-    setShowSplash(false);
-  }, []);
 
   const navTheme = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -144,13 +132,9 @@ const RootShell: React.FC = () => {
         <AppNavigator />
       </NavigationContainer>
 
-      <AndroidExitHandler navigationRef={navigationRef} splashVisible={showSplash} />
+      <AndroidExitHandler navigationRef={navigationRef} />
 
       <NotificationToastHost />
-
-      {showSplash && (
-        <AnimatedSplashScreen ready={!isInitializing} onComplete={handleSplashDone} />
-      )}
     </View>
   );
 

@@ -277,12 +277,12 @@ const Mobile3DLoader = ({
             />
 
             <div
-              className={`sps-gloader-front relative overflow-hidden bg-[#133163] ring-1 ring-blue-300/50 shadow-[0_16px_30px_-12px_rgba(29,78,216,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] dark:ring-sky-300/35 dark:shadow-[0_18px_34px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.2)] ${s.tile}`}
+              className={`sps-gloader-front relative overflow-hidden bg-white ring-1 ring-blue-200/80 shadow-[0_16px_30px_-12px_rgba(29,78,216,0.34),inset_0_1px_0_rgba(255,255,255,0.85)] dark:bg-slate-900/95 dark:ring-sky-300/35 dark:shadow-[0_18px_34px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.16)] ${s.tile}`}
             >
               <img
                 src={appLogo}
                 alt='Student Project System Logo'
-                className='h-full w-full object-cover scale-[1.04]'
+                className='h-full w-full object-contain p-1'
                 draggable={false}
               />
               <div

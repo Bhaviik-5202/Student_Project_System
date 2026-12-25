@@ -259,11 +259,11 @@ const AuthLayout = ({ children }) => {
       <div className='relative hidden w-1/2 flex-col justify-center overflow-hidden border-r border-slate-200 bg-transparent p-12 text-slate-900 dark:text-white dark:border-slate-900  lg:flex xl:p-20'>
         <div className='z-10 mx-auto flex h-full w-full max-w-lg flex-col justify-center space-y-12'>
           <Link to='/' className='group inline-flex items-center space-x-3'>
-            <div className='flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-[#133163] shadow-sm ring-1 ring-blue-300/40 transition-all duration-300 group-hover:scale-105 dark:ring-sky-300/30'>
+            <div className='flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 transition-all duration-300 group-hover:scale-105 dark:bg-slate-900/90 dark:ring-slate-700/80'>
               <img
                 src={appLogo}
                 alt='Student Project System Logo'
-                className='h-full w-full object-cover'
+                className='h-full w-full object-contain'
                 draggable={false}
               />
             </div>

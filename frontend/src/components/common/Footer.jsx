@@ -197,11 +197,11 @@ const Footer = memo(({ variant = 'minimal' }) => {
               >
                 <div className='relative'>
                   <div className='absolute inset-0 bg-blue-500/15 blur-xl rounded-full group-hover:bg-blue-500/25 transition-all duration-300' />
-                  <div className='relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-[#133163] shadow-sm ring-1 ring-blue-300/40 dark:ring-sky-300/30'>
+                  <div className='relative flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/90 dark:ring-slate-700/80'>
                     <img
                       src={appLogo}
                       alt='Student Project System Logo'
-                      className='h-full w-full object-cover'
+                      className='h-full w-full object-contain'
                       draggable={false}
                     />
                   </div>

@@ -288,15 +288,15 @@ export const AnimatedLogo: React.FC<AnimatedLogoProps> = ({
                 width: s.tile,
                 height: s.tile,
                 borderRadius: s.radius,
-                backgroundColor: '#133163',
-                borderColor: isOnDark ? 'rgba(255,255,255,0.42)' : 'rgba(147,197,253,0.65)',
+                backgroundColor: '#FFFFFF',
+                borderColor: isOnDark ? 'rgba(255,255,255,0.65)' : 'rgba(191,219,254,0.9)',
               },
             ]}
           >
             <Image
               source={require('../../../assets/icon.png')}
-              style={{ width: s.tile * 1.04, height: s.tile * 1.04 }}
-              resizeMode="cover"
+              style={{ width: s.tile * 0.9, height: s.tile * 0.9 }}
+              resizeMode="contain"
             />
           </View>
         </Animated.View>

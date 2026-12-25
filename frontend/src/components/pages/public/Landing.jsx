@@ -619,11 +619,11 @@ const Landing = memo(() => {
             to='/'
             className='group flex items-center space-x-2.5 sm:space-x-3'
           >
-            <div className='flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-[#133163] shadow-sm ring-1 ring-blue-300/40 transition-all duration-300 group-hover:scale-105 sm:h-10 sm:w-10 dark:ring-sky-300/30'>
+            <div className='flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 transition-all duration-300 group-hover:scale-105 sm:h-10 sm:w-10 dark:bg-slate-900/90 dark:ring-slate-700/80'>
               <img
                 src={appLogo}
                 alt='Student Project System Logo'
-                className='h-full w-full object-cover'
+                className='h-full w-full object-contain'
                 draggable={false}
               />
             </div>
@@ -1373,11 +1373,11 @@ const Landing = memo(() => {
           {/* Column 1 - Brand & Stats */}
           <div className='space-y-6 md:col-span-6'>
             <div className='flex items-center space-x-3'>
-              <div className='flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-[#133163] shadow-sm ring-1 ring-blue-300/40 dark:ring-sky-300/30'>
+              <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/90 dark:ring-slate-700/80'>
                 <img
                   src={appLogo}
                   alt='Student Project System Logo'
-                  className='h-full w-full object-cover'
+                  className='h-full w-full object-contain'
                   draggable={false}
                 />
               </div>
