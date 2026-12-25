@@ -19,7 +19,7 @@ import {
  */
 const BottomNav = memo(() => {
   const { user } = useAuth();
-  const { isOpen: isAllMenusOpen, openAllMenus } = useMobileMenu();
+  const { isOpen: isAllMenusOpen, openAllMenus, closeAllMenus } = useMobileMenu();
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
 
@@ -149,7 +149,7 @@ const BottomNav = memo(() => {
           <motion.button
             type='button'
             whileTap={{ scale: 0.9 }}
-            onClick={() => openAllMenus()}
+            onClick={() => (isAllMenusOpen ? closeAllMenus() : openAllMenus())}
             aria-label='All Menus'
             aria-expanded={isAllMenusOpen}
             className={`relative flex items-center justify-center rounded-full px-3 py-2.5 transition-colors duration-200 ${

@@ -61,9 +61,9 @@ const SIZES = {
 
 /**
  * AnimatedLogo
- * Reanimated 3D-inspired showcase around the official transparent SPS logo
- * (`assets/splash-icon.png`). Features depth plate, subtle 3D float/tilt, dual
- * tilted circular orbiting rings with circuit-node dots, and soft ambient halo.
+ * Reanimated 3D-inspired showcase around the official SPS circuit-cap logo
+ * (`assets/icon.png`). Features depth plate, subtle 3D float/tilt, dual tilted
+ * circular orbiting rings with circuit-node dots, and soft ambient halo.
  */
 export const AnimatedLogo: React.FC<AnimatedLogoProps> = ({
   size = 'md',
@@ -288,15 +288,15 @@ export const AnimatedLogo: React.FC<AnimatedLogoProps> = ({
                 width: s.tile,
                 height: s.tile,
                 borderRadius: s.radius,
-                backgroundColor: isOnDark ? 'rgba(15, 23, 42, 0.72)' : '#ffffff',
+                backgroundColor: '#133163',
                 borderColor: isOnDark ? 'rgba(255,255,255,0.42)' : 'rgba(147,197,253,0.65)',
               },
             ]}
           >
             <Image
-              source={require('../../../assets/splash-icon.png')}
-              style={{ width: s.tile * 0.86, height: s.tile * 0.86 }}
-              resizeMode="contain"
+              source={require('../../../assets/icon.png')}
+              style={{ width: s.tile * 1.04, height: s.tile * 1.04 }}
+              resizeMode="cover"
             />
           </View>
         </Animated.View>

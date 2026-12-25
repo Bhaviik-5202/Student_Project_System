@@ -1,11 +1,5 @@
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Bell } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
@@ -13,46 +7,6 @@ import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../config/roles';
 import { Avatar } from './UI';
-
-const HeaderActionButton: React.FC<{
-  onPress: () => void;
-  style: StyleProp<ViewStyle>;
-  rippleColor: string;
-  accessibilityLabel: string;
-  children: React.ReactNode;
-}> = ({ onPress, style, rippleColor, accessibilityLabel, children }) => {
-  const reducedMotion = useReducedMotion();
-  const scale = useSharedValue(1);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  return (
-    <Animated.View style={animStyle}>
-      <Pressable
-        onPress={onPress}
-        onPressIn={() => {
-          if (!reducedMotion) {
-            scale.value = withSpring(0.92, { stiffness: 400, damping: 22, mass: 0.6 });
-          }
-        }}
-        onPressOut={() => {
-          if (!reducedMotion) {
-            scale.value = withSpring(1, { stiffness: 360, damping: 20, mass: 0.6 });
-          }
-        }}
-        android_ripple={{ color: rippleColor, borderless: true, radius: 22 }}
-        style={style}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
-  );
-};
 
 interface AppHeaderProps {
   title: string;
@@ -111,19 +65,17 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     navigation.navigate('Notifications');
   };
 
-  const rippleColor = isDark
-    ? 'rgba(147, 197, 253, 0.18)'
-    : 'rgba(37, 99, 235, 0.14)';
-
   const profileAvatarButton = displayProfile ? (
-    <HeaderActionButton
+    <TouchableOpacity
       onPress={openProfileScreen}
+      activeOpacity={0.78}
       style={[styles.avatarBtn, { borderColor: actionBorder, backgroundColor: actionBg }]}
-      rippleColor={rippleColor}
+      accessibilityRole="button"
       accessibilityLabel="Open profile screen"
+      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
     >
       <Avatar name={user?.name} uri={user?.avatar} role={user?.role} size={32} />
-    </HeaderActionButton>
+    </TouchableOpacity>
   ) : null;
 
   return (
@@ -138,17 +90,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     >
       <View style={styles.leftRow}>
         {showBack ? (
-          <HeaderActionButton
+          <TouchableOpacity
             onPress={handleBack}
+            activeOpacity={0.72}
             style={[
               styles.backBtn,
               { backgroundColor: actionBg, borderColor: actionBorder },
             ]}
-            rippleColor={rippleColor}
+            accessibilityRole="button"
             accessibilityLabel="Go back"
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           >
             <ArrowLeft size={19} color={colors.text} strokeWidth={2} />
-          </HeaderActionButton>
+          </TouchableOpacity>
         ) : profileLeft ? (
           profileAvatarButton
         ) : (
@@ -179,14 +133,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <View style={styles.rightRow}>
         {rightAction}
         {displayBell ? (
-          <HeaderActionButton
+          <TouchableOpacity
             onPress={openNotificationsScreen}
+            activeOpacity={0.75}
             style={[
               styles.iconBtn,
               { backgroundColor: actionBg, borderColor: actionBorder },
             ]}
-            rippleColor={rippleColor}
+            accessibilityRole="button"
             accessibilityLabel="Open notifications screen"
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Bell size={18} color={colors.text} strokeWidth={2} />
             {unreadCount > 0 ? (
@@ -201,7 +157,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 </Text>
               </View>
             ) : null}
-          </HeaderActionButton>
+          </TouchableOpacity>
         ) : null}
         {!profileLeft ? profileAvatarButton : null}
       </View>

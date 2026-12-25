@@ -90,11 +90,11 @@ const MobileSidebar = memo(({ isOpen, onClose }) => {
           <div className='absolute top-0 left-0 w-full h-full bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-900/10' />
 
           <div className='relative z-10 flex items-center gap-3'>
-            <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+            <div className='flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#133163] shadow-sm ring-1 ring-blue-300/40 dark:ring-sky-300/30'>
               <img
                 src={appLogo}
                 alt='Student Project System Logo'
-                className='h-full w-full object-contain'
+                className='h-full w-full object-cover'
                 draggable={false}
               />
             </div>
