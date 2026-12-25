@@ -2,8 +2,8 @@ import { memo, useState, useEffect, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import Mobile3DLoader from '../common/Mobile3DLoader';
+import appLogo from '../../assets/images/logo.png';
 import {
-  GraduationCap,
   Users,
   LayoutDashboard,
   MessageSquare,
@@ -259,8 +259,13 @@ const AuthLayout = ({ children }) => {
       <div className='relative hidden w-1/2 flex-col justify-center overflow-hidden border-r border-slate-200 bg-transparent p-12 text-slate-900 dark:text-white dark:border-slate-900  lg:flex xl:p-20'>
         <div className='z-10 mx-auto flex h-full w-full max-w-lg flex-col justify-center space-y-12'>
           <Link to='/' className='group inline-flex items-center space-x-3'>
-            <div className='from-blue-650 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-tr to-indigo-600 shadow-md shadow-blue-500/20 transition-all duration-300 group-hover:scale-105'>
-              <GraduationCap className='h-5.5 w-5.5 text-white' />
+            <div className='flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 transition-all duration-300 group-hover:scale-105 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+              <img
+                src={appLogo}
+                alt='Student Project System Logo'
+                className='h-full w-full object-contain'
+                draggable={false}
+              />
             </div>
             <span className='font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white'>
               Student Project System

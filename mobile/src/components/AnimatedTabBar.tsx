@@ -3,9 +3,9 @@ import {
   Keyboard,
   LayoutChangeEvent,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -20,16 +20,24 @@ import { useTheme } from '../context/ThemeContext';
 import { useSmartSafeInsets } from './ScreenContainer';
 
 const SPRING_CONFIG = {
-  damping: 20,
-  stiffness: 220,
-  mass: 0.78,
+  damping: 22,
+  stiffness: 260,
+  mass: 0.72,
+};
+
+const PRESS_SPRING = {
+  damping: 22,
+  stiffness: 380,
+  mass: 0.6,
 };
 
 interface TabItemProps {
   focused: boolean;
+  isAllMenu?: boolean;
   label: string;
   activeColor: string;
   inactiveColor: string;
+  rippleColor: string;
   renderIcon?: (props: { focused: boolean; color: string; size: number }) => React.ReactNode;
   onPress: () => void;
   onLongPress: () => void;
@@ -38,55 +46,75 @@ interface TabItemProps {
 
 const AnimatedTabItem: React.FC<TabItemProps> = ({
   focused,
+  isAllMenu = false,
   label,
   activeColor,
   inactiveColor,
+  rippleColor,
   renderIcon,
   onPress,
   onLongPress,
   reducedMotion,
 }) => {
-  const scale = useSharedValue(focused ? 1.07 : 1);
+  const focusScale = useSharedValue(focused ? (isAllMenu ? 1.1 : 1.07) : 1);
+  const pressScale = useSharedValue(1);
 
   useEffect(() => {
-    scale.value = reducedMotion
-      ? focused ? 1.04 : 1
-      : withSpring(focused ? 1.07 : 1, SPRING_CONFIG);
-  }, [focused, reducedMotion, scale]);
+    const target = focused ? (isAllMenu ? 1.1 : 1.07) : 1;
+    focusScale.value = reducedMotion ? target : withSpring(target, SPRING_CONFIG);
+  }, [focused, focusScale, isAllMenu, reducedMotion]);
 
   const iconWrapStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [{ scale: focusScale.value }],
   }));
+
+  const pressWrapStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.value }],
+  }));
+
+  const handlePressIn = () => {
+    if (reducedMotion) return;
+    pressScale.value = withSpring(0.92, PRESS_SPRING);
+  };
+
+  const handlePressOut = () => {
+    if (reducedMotion) return;
+    pressScale.value = withSpring(1, PRESS_SPRING);
+  };
 
   const color = focused ? activeColor : inactiveColor;
 
   return (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="button"
       accessibilityState={focused ? { selected: true } : {}}
       accessibilityLabel={label}
-      activeOpacity={0.78}
+      android_ripple={{ color: rippleColor, borderless: true, radius: 34 }}
       onPress={onPress}
       onLongPress={onLongPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       style={styles.tabItem}
     >
-      <Animated.View style={[styles.iconSlot, iconWrapStyle]}>
-        {renderIcon ? renderIcon({ focused, color, size: 20 }) : null}
+      <Animated.View style={[styles.tabInner, pressWrapStyle]}>
+        <Animated.View style={[styles.iconSlot, iconWrapStyle]}>
+          {renderIcon ? renderIcon({ focused, color, size: 20 }) : null}
+        </Animated.View>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.tabLabel,
+            {
+              color,
+              fontWeight: focused ? '800' : '600',
+              opacity: focused ? 1 : 0.78,
+            },
+          ]}
+        >
+          {label}
+        </Text>
       </Animated.View>
-      <Text
-        numberOfLines={1}
-        style={[
-          styles.tabLabel,
-          {
-            color,
-            fontWeight: focused ? '800' : '600',
-            opacity: focused ? 1 : 0.78,
-          },
-        ]}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
@@ -211,13 +239,19 @@ export const AnimatedTabBar: React.FC<BottomTabBarProps> = ({
               });
             };
 
+            const rippleColor = isDark
+              ? 'rgba(147, 197, 253, 0.16)'
+              : 'rgba(37, 99, 235, 0.12)';
+
             return (
               <AnimatedTabItem
                 key={route.key}
                 focused={focused}
+                isAllMenu={route.name === 'AllMenusTab'}
                 label={label}
                 activeColor={colors.primary}
                 inactiveColor={colors.textMuted}
+                rippleColor={rippleColor}
                 renderIcon={options.tabBarIcon}
                 onPress={onPress}
                 onLongPress={onLongPress}
@@ -274,9 +308,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
+  },
+  tabInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 2,
     gap: 2,
-    minHeight: 48,
   },
   iconSlot: {
     height: 30,

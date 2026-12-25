@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -493,6 +494,22 @@ export const DashboardScreen: React.FC = () => {
         </TouchableOpacity>
 
         <View style={styles.headerRight}>
+          <View
+            style={[
+              styles.headerBrandBadge,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : '#ffffff',
+                borderColor: isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(37, 99, 235, 0.14)',
+              },
+            ]}
+            accessibilityLabel="Student Project System Logo"
+          >
+            <Image
+              source={require('../../../assets/splash-icon.png')}
+              style={styles.headerBrandLogo}
+              resizeMode="contain"
+            />
+          </View>
           <TouchableOpacity
             activeOpacity={0.78}
             onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
@@ -1059,6 +1076,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  headerBrandBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 3,
+  },
+  headerBrandLogo: {
+    width: '100%',
+    height: '100%',
   },
   headerIconBtn: {
     width: 39,

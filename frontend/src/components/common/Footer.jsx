@@ -2,6 +2,7 @@ import { useMemo, memo } from 'react';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import MobileFooter from './MobileFooter';
+import appLogo from '../../assets/images/logo.png';
 import {
   Github,
   Linkedin,
@@ -195,9 +196,14 @@ const Footer = memo(({ variant = 'minimal' }) => {
                 className='inline-flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-950 rounded-lg'
               >
                 <div className='relative'>
-                  <div className='absolute inset-0 bg-indigo-500/20 blur-xl rounded-full group-hover:bg-indigo-500/30 transition-all duration-300' />
-                  <div className='relative flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/25'>
-                    <Shield size={22} className='text-white' />
+                  <div className='absolute inset-0 bg-blue-500/15 blur-xl rounded-full group-hover:bg-blue-500/25 transition-all duration-300' />
+                  <div className='relative flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+                    <img
+                      src={appLogo}
+                      alt='Student Project System Logo'
+                      className='h-full w-full object-contain'
+                      draggable={false}
+                    />
                   </div>
                 </div>
                 <div>

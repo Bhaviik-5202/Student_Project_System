@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import appLogo from '../../assets/images/logo.png';
 import {
-  GraduationCap,
   Shield,
   FileText,
   HelpCircle,
@@ -44,8 +44,13 @@ const MobileFooter = memo(() => {
           to={dashPath}
           className='flex items-center gap-3 w-fit transition-transform active:scale-95'
         >
-          <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-lg shadow-blue-500/30'>
-            <GraduationCap className='h-5 w-5 text-white' />
+          <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+            <img
+              src={appLogo}
+              alt='Student Project System Logo'
+              className='h-full w-full object-contain'
+              draggable={false}
+            />
           </div>
           <div className='flex flex-col'>
             <p className='text-[14px] font-black tracking-tight text-slate-900 dark:text-white leading-tight'>

@@ -1,13 +1,13 @@
 import { memo, useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import appLogo from '../../../assets/images/logo.png';
 import {
   Users,
   ChevronRight,
   LayoutDashboard,
   BarChart3,
   ShieldCheck,
-  GraduationCap,
   ArrowRight,
   Sparkles,
   Zap,
@@ -619,8 +619,13 @@ const Landing = memo(() => {
             to='/'
             className='group flex items-center space-x-2.5 sm:space-x-3'
           >
-            <div className='flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 shadow-md shadow-blue-500/20 transition-all duration-300 group-hover:scale-105 sm:h-10 sm:w-10'>
-              <GraduationCap className='h-5 w-5 text-white sm:h-5.5 sm:w-5.5' />
+            <div className='flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 transition-all duration-300 group-hover:scale-105 sm:h-10 sm:w-10 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+              <img
+                src={appLogo}
+                alt='Student Project System Logo'
+                className='h-full w-full object-contain'
+                draggable={false}
+              />
             </div>
             <span className='font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white'>
               Student Project
@@ -1368,8 +1373,13 @@ const Landing = memo(() => {
           {/* Column 1 - Brand & Stats */}
           <div className='space-y-6 md:col-span-6'>
             <div className='flex items-center space-x-3'>
-              <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 shadow-md shadow-indigo-500/20'>
-                <GraduationCap className='h-5.5 w-5.5 text-white' />
+              <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+                <img
+                  src={appLogo}
+                  alt='Student Project System Logo'
+                  className='h-full w-full object-contain'
+                  draggable={false}
+                />
               </div>
               <span className='font-display text-xl font-extrabold tracking-tight text-slate-900 dark:bg-gradient-to-r dark:from-white dark:to-slate-300 dark:bg-clip-text dark:text-transparent'>
                 Student Project

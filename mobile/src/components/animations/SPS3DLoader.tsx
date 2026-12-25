@@ -64,7 +64,7 @@ const SIZE_CONFIG = {
 /**
  * SPS3DLoader
  * Custom reusable 3D gyroscopic loading animation built around the official
- * SPS application logo (`assets/icon.png`). Uses pure Reanimated UI-thread
+ * transparent SPS application logo (`assets/splash-icon.png`). Uses pure Reanimated UI-thread
  * transforms (`perspective`, multi-axis tilted orbital rings, depth backplate,
  * floating tile, specular sheen sweep, and synced grounding shadow) for smooth
  * 60fps Android performance in both Light and Dark modes.
@@ -371,15 +371,16 @@ export const SPS3DLoader: React.FC<SPS3DLoaderProps> = ({
                 width: cfg.tile,
                 height: cfg.tile,
                 borderRadius: cfg.radius,
-                borderColor: isDark ? 'rgba(186,230,253,0.55)' : 'rgba(255,255,255,0.9)',
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
+                borderColor: isDark ? 'rgba(186,230,253,0.55)' : 'rgba(191,219,254,0.9)',
                 shadowColor: isDark ? '#38bdf8' : '#1e3a8a',
               },
             ]}
           >
             <Image
-              source={require('../../../assets/icon.png')}
-              style={{ width: cfg.tile * 1.08, height: cfg.tile * 1.08 }}
-              resizeMode="cover"
+              source={require('../../../assets/splash-icon.png')}
+              style={{ width: cfg.tile * 0.86, height: cfg.tile * 0.86 }}
+              resizeMode="contain"
             />
             {/* Subtle Specular Sheen Sweep */}
             <Animated.View
@@ -481,12 +482,11 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   tileFrame: {
-    backgroundColor: '#0b152a',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    shadowOpacity: 0.34,
+    shadowOpacity: 0.3,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,

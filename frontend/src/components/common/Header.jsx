@@ -8,6 +8,7 @@ import { useMobileMenu } from '../../context/MobileMenuContext';
 import { isAdminOrSuperAdmin } from '../../config/roles';
 import Calendar from '../ui/Calendar';
 import HeaderIcon from './header/HeaderIcon';
+import appLogo from '../../assets/images/logo.png';
 import SearchBar from './header/SearchBar';
 import NotificationMenu from './header/NotificationMenu';
 import UserMenu from './header/UserMenu';
@@ -411,11 +412,12 @@ const Header = memo(
                   to='/dashboard'
                   className='group hidden md:flex items-center gap-3'
                 >
-                  <div className='flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg'>
-                    <HeaderIcon
-                      name='graduation-cap'
-                      className='text-white'
-                      size='w-5 h-5'
+                  <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/80 transition-transform duration-200 group-hover:scale-105 dark:bg-slate-800/90 dark:ring-slate-700/80'>
+                    <img
+                      src={appLogo}
+                      alt='Student Project System Logo'
+                      className='h-full w-full object-contain'
+                      draggable={false}
                     />
                   </div>
                   <div>

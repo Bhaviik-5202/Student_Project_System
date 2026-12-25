@@ -13,7 +13,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         image: './assets/splash-icon.png',
         imageWidth: 200,
         resizeMode: 'contain',
-        backgroundColor: '#071229',
+        backgroundColor: '#FFFFFF',
+        dark: {
+          image: './assets/splash-icon.png',
+          backgroundColor: '#071229',
+        },
       },
     ],
     [
@@ -63,7 +67,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         foregroundImage: './assets/android-icon-foreground.png',
         backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',
-        backgroundColor: '#071229',
+        backgroundColor: '#FFFFFF',
       },
       permissions: [
         'android.permission.INTERNET',

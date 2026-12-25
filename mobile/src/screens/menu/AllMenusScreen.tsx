@@ -1,6 +1,15 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import {
   Activity,
   Award,
@@ -513,21 +522,182 @@ const MENU_SECTIONS: MenuSection[] = [
 
 const TAB_ROUTES = new Set(['HomeTab', 'ProjectsTab', 'MeetingsTab', 'ResourcesTab']);
 
+interface AnimatedMenuTileProps {
+  item: MenuEntry;
+  index: number;
+  isFocused: boolean;
+  isDark: boolean;
+  cardBg: string;
+  borderColor: string;
+  textColor: string;
+  reducedMotion: boolean;
+  onPress: () => void;
+}
+
+const AnimatedMenuTile: React.FC<AnimatedMenuTileProps> = ({
+  item,
+  index,
+  isFocused,
+  isDark,
+  cardBg,
+  borderColor,
+  textColor,
+  reducedMotion,
+  onPress,
+}) => {
+  const Icon = item.icon;
+  const opacity = useSharedValue(reducedMotion ? 1 : 0);
+  const translateY = useSharedValue(reducedMotion ? 0 : 14);
+  const enterScale = useSharedValue(reducedMotion ? 1 : 0.92);
+  const pressScale = useSharedValue(1);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      opacity.value = 1;
+      translateY.value = 0;
+      enterScale.value = 1;
+      return;
+    }
+
+    if (isFocused) {
+      const delayMs = Math.min(index, 10) * 28;
+      opacity.value = 0;
+      translateY.value = 14;
+      enterScale.value = 0.92;
+      opacity.value = withDelay(
+        delayMs,
+        withTiming(1, { duration: 210, easing: Easing.out(Easing.cubic) })
+      );
+      translateY.value = withDelay(
+        delayMs,
+        withTiming(0, { duration: 230, easing: Easing.out(Easing.cubic) })
+      );
+      enterScale.value = withDelay(
+        delayMs,
+        withSpring(1, { stiffness: 320, damping: 26, mass: 0.72 })
+      );
+    } else {
+      opacity.value = withTiming(0, { duration: 130, easing: Easing.in(Easing.quad) });
+      enterScale.value = withTiming(0.94, { duration: 130, easing: Easing.in(Easing.quad) });
+    }
+  }, [enterScale, index, isFocused, opacity, reducedMotion, translateY]);
+
+  const tileAnimStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      { translateY: translateY.value },
+      { scale: enterScale.value * pressScale.value },
+    ],
+  }));
+
+  const rippleColor = isDark
+    ? 'rgba(147, 197, 253, 0.14)'
+    : 'rgba(37, 99, 235, 0.1)';
+
+  return (
+    <Animated.View style={[styles.tileSlot, tileAnimStyle]}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => {
+          if (!reducedMotion) {
+            pressScale.value = withSpring(0.94, { stiffness: 400, damping: 24, mass: 0.6 });
+          }
+        }}
+        onPressOut={() => {
+          if (!reducedMotion) {
+            pressScale.value = withSpring(1, { stiffness: 360, damping: 22, mass: 0.6 });
+          }
+        }}
+        android_ripple={{ color: rippleColor, foreground: true }}
+        style={[
+          styles.tile,
+          {
+            backgroundColor: cardBg,
+            borderColor,
+          },
+        ]}
+      >
+        <Icon
+          size={26}
+          color={isDark ? item.darkColor : item.color}
+          strokeWidth={1.5}
+        />
+        <Text style={[styles.tileLabel, { color: textColor }]} numberOfLines={3}>
+          {item.label}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+};
+
 /**
  * AllMenusScreen
  * Clean, minimal square-grid mobile menu organized in exact canonical order.
  * Flat square tiles, bare lightweight icons (zero circular backgrounds or heavy
- * shadows), single search box, Light & Dark theme support, and Exit Confirmation.
+ * shadows), single search box, Light & Dark theme support, smooth expand/zoom
+ * focus transition with staggered tiles, and reverse exit animation.
  */
 export const AllMenusScreen: React.FC = () => {
   const { user, logout } = useAuth();
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
   const route = useRoute();
+  const isFocused = useIsFocused();
+  const reducedMotion = useReducedMotion();
   const safe = useSmartSafeInsets();
   const [query, setQuery] = useState('');
 
   const isStackScreen = route.name === 'AllMenus';
+
+  // Unique expanding zoom + subtle fade open/close container animation
+  const containerOpacity = useSharedValue(reducedMotion ? 1 : 0);
+  const containerScale = useSharedValue(reducedMotion ? 1 : 0.94);
+  const containerY = useSharedValue(reducedMotion ? 0 : 14);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      containerOpacity.value = 1;
+      containerScale.value = 1;
+      containerY.value = 0;
+      return;
+    }
+
+    if (isFocused) {
+      containerOpacity.value = withTiming(1, {
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+      });
+      containerScale.value = withTiming(1, {
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+      });
+      containerY.value = withTiming(0, {
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+      });
+    } else {
+      containerOpacity.value = withTiming(0, {
+        duration: 160,
+        easing: Easing.in(Easing.cubic),
+      });
+      containerScale.value = withTiming(0.95, {
+        duration: 160,
+        easing: Easing.in(Easing.cubic),
+      });
+      containerY.value = withTiming(10, {
+        duration: 160,
+        easing: Easing.in(Easing.cubic),
+      });
+    }
+  }, [containerOpacity, containerScale, containerY, isFocused, reducedMotion]);
+
+  const containerAnimStyle = useAnimatedStyle(() => ({
+    opacity: containerOpacity.value,
+    transform: [
+      { translateY: containerY.value },
+      { scale: containerScale.value },
+    ],
+  }));
 
   const filteredSections = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -571,6 +741,7 @@ export const AllMenusScreen: React.FC = () => {
         showBack={isStackScreen}
       />
 
+      <Animated.View style={[styles.menuBody, containerAnimStyle]}>
       <View
         style={[
           styles.searchWrap,
@@ -639,49 +810,40 @@ export const AllMenusScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         ) : (
-          filteredSections.map((section) => (
-            <View key={section.id} style={styles.section}>
-              <View style={styles.sectionHeaderRow}>
-                <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-                  {section.title}
-                </Text>
-                <Text style={[styles.sectionCount, { color: colors.textMuted }]}>
-                  {section.items.length}
-                </Text>
-              </View>
-              <View style={styles.grid}>
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <TouchableOpacity
-                      key={`${section.id}-${item.id}`}
-                      onPress={() => handleOpen(item)}
-                      activeOpacity={0.72}
-                      style={[
-                        styles.tile,
-                        {
-                          backgroundColor: colors.card,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                    >
-                      <Icon
-                        size={26}
-                        color={isDark ? item.darkColor : item.color}
-                        strokeWidth={1.5}
+          (() => {
+            let runningIndex = 0;
+            return filteredSections.map((section) => (
+              <View key={section.id} style={styles.section}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+                    {section.title}
+                  </Text>
+                  <Text style={[styles.sectionCount, { color: colors.textMuted }]}>
+                    {section.items.length}
+                  </Text>
+                </View>
+                <View style={styles.grid}>
+                  {section.items.map((item) => {
+                    const tileIndex = runningIndex++;
+                    return (
+                      <AnimatedMenuTile
+                        key={`${section.id}-${item.id}`}
+                        item={item}
+                        index={tileIndex}
+                        isFocused={isFocused}
+                        isDark={isDark}
+                        cardBg={colors.card}
+                        borderColor={colors.border}
+                        textColor={colors.text}
+                        reducedMotion={Boolean(reducedMotion)}
+                        onPress={() => handleOpen(item)}
                       />
-                      <Text
-                        style={[styles.tileLabel, { color: colors.text }]}
-                        numberOfLines={3}
-                      >
-                        {item.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                    );
+                  })}
+                </View>
               </View>
-            </View>
-          ))
+            ));
+          })()
         )}
 
         {/* Minimal Sign Out Button (triggers ExitConfirmModal via AuthContext) */}
@@ -702,11 +864,15 @@ export const AllMenusScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </Animated.View>
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
+  menuBody: {
+    flex: 1,
+  },
   searchWrap: {
     paddingHorizontal: 14,
     paddingTop: 10,
@@ -756,14 +922,19 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 9,
   },
-  tile: {
+  tileSlot: {
     width: '31.2%',
     flexGrow: 1,
     aspectRatio: 1,
     minHeight: 98,
     maxWidth: '32%',
+  },
+  tile: {
+    flex: 1,
+    width: '100%',
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
     padding: 8,
     alignItems: 'center',
     justifyContent: 'center',

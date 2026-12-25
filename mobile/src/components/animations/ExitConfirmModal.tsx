@@ -1,12 +1,13 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { DoorOpen } from 'lucide-react-native';
+import { DoorOpen, LogOut } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 
 interface ExitConfirmModalProps {
   visible: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  variant?: 'exit' | 'logout';
   title?: string;
   description?: string;
   cancelLabel?: string;
@@ -15,19 +16,22 @@ interface ExitConfirmModalProps {
 
 /**
  * ExitConfirmModal
- * High-contrast, readable confirmation dialog displayed before exiting the
- * Android application.
+ * High-contrast, readable confirmation dialog supporting two distinct flows:
+ * - `exit`: Closing the Android app via hardware back button
+ * - `logout`: Signing out of the current session and returning to Login
  */
 export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
   visible,
   onCancel,
   onConfirm,
+  variant = 'exit',
   title = 'Exit App?',
   description = 'Are you sure you want to exit the application?',
   cancelLabel = 'Cancel',
   confirmLabel = 'Yes, Exit',
 }) => {
   const { colors, isDark } = useTheme();
+  const IconComp = variant === 'logout' ? LogOut : DoorOpen;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -72,7 +76,7 @@ export const ExitConfirmModal: React.FC<ExitConfirmModalProps> = ({
                 },
               ]}
             >
-              <DoorOpen size={24} color={colors.error} strokeWidth={2.1} />
+              <IconComp size={24} color={colors.error} strokeWidth={2.1} />
             </View>
           </View>
 

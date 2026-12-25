@@ -349,6 +349,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         visible={exitPrompt.visible}
         onCancel={handleCancelExit}
         onConfirm={handleConfirmExit}
+        variant="logout"
+        title="Log Out?"
+        description="You will be signed out and returned to the login screen."
+        cancelLabel="Cancel"
+        confirmLabel="Yes, Log Out"
       />
     </AuthContext.Provider>
   );

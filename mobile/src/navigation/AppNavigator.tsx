@@ -1,6 +1,11 @@
 import React from 'react';
+import { Easing } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  BottomTabNavigationOptions,
+  createBottomTabNavigator,
+} from '@react-navigation/bottom-tabs';
+import { useReducedMotion } from 'react-native-reanimated';
 import {
   BookOpen,
   CalendarDays,
@@ -91,12 +96,60 @@ const GuardedAddFaculty = withRoleGuard(AddFacultyScreen, ROLE_COMBINATIONS.ADMI
 const GuardedAddStudent = withRoleGuard(AddStudentScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 const GuardedMeetingForm = withRoleGuard(MeetingFormScreen, ROLE_COMBINATIONS.ADMIN_ONLY);
 
+const TAB_TRANSITION_SPEC = {
+  animation: 'timing' as const,
+  config: {
+    duration: 210,
+    easing: Easing.out(Easing.cubic),
+  },
+};
+
+const ALL_MENU_TRANSITION_SPEC = {
+  animation: 'timing' as const,
+  config: {
+    duration: 250,
+    easing: Easing.out(Easing.cubic),
+  },
+};
+
+const allMenuSceneInterpolator: NonNullable<
+  BottomTabNavigationOptions['sceneStyleInterpolator']
+> = ({ current }) => ({
+  sceneStyle: {
+    opacity: current.progress.interpolate({
+      inputRange: [-1, -0.25, 0, 0.25, 1],
+      outputRange: [0, 0.82, 1, 0.82, 0],
+      extrapolate: 'clamp',
+    }),
+    transform: [
+      {
+        scale: current.progress.interpolate({
+          inputRange: [-1, 0, 1],
+          outputRange: [0.92, 1, 0.92],
+          extrapolate: 'clamp',
+        }),
+      },
+      {
+        translateY: current.progress.interpolate({
+          inputRange: [-1, 0, 1],
+          outputRange: [16, 0, 16],
+          extrapolate: 'clamp',
+        }),
+      },
+    ],
+  },
+});
+
 const MainTabs: React.FC = () => {
+  const reducedMotion = useReducedMotion();
+
   return (
     <Tab.Navigator
       tabBar={(props) => <AnimatedTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        animation: reducedMotion ? 'none' : 'shift',
+        transitionSpec: reducedMotion ? undefined : TAB_TRANSITION_SPEC,
       }}
     >
       <Tab.Screen
@@ -144,6 +197,9 @@ const MainTabs: React.FC = () => {
         component={AllMenusScreen}
         options={{
           title: 'Menus',
+          animation: reducedMotion ? 'none' : 'fade',
+          transitionSpec: reducedMotion ? undefined : ALL_MENU_TRANSITION_SPEC,
+          sceneStyleInterpolator: reducedMotion ? undefined : allMenuSceneInterpolator,
           tabBarIcon: ({ focused, color }) => (
             <Grid2x2 size={20} color={color} strokeWidth={focused ? 2.3 : 1.85} />
           ),
@@ -156,16 +212,23 @@ const MainTabs: React.FC = () => {
 export const AppNavigator: React.FC = () => {
   const { isAuthenticated, isInitializing } = useAuth();
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
 
   if (isInitializing) {
     return <LoadingState message="Restoring secure session..." />;
   }
 
+  const navSlide = reducedMotion ? 'none' : 'ios_from_right';
+  const detailAnim = reducedMotion ? 'none' : 'fade_from_bottom';
+  const formAnim = reducedMotion ? 'none' : 'slide_from_bottom';
+  const fadeAnim = reducedMotion ? 'none' : 'fade';
+  const profileAnim = reducedMotion ? 'none' : 'slide_from_left';
+
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right',
+        animation: navSlide,
         animationDuration: 240,
         contentStyle: { backgroundColor: colors.background },
       }}
@@ -175,57 +238,141 @@ export const AppNavigator: React.FC = () => {
           <Stack.Screen
             name="Login"
             component={LoginScreen}
-            options={{ animation: 'fade' }}
+            options={{ animation: fadeAnim, animationDuration: 200 }}
           />
           <Stack.Screen
             name="Register"
             component={RegisterScreen}
-            options={{ animation: 'slide_from_right' }}
+            options={{ animation: reducedMotion ? 'none' : 'slide_from_right' }}
           />
-          <Stack.Screen name="VerifyOTP" component={VerifyOTPScreen} />
-          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-          <Stack.Screen name="HelpPublic" component={HelpAndLegalScreen} />
+          <Stack.Screen
+            name="VerifyOTP"
+            component={VerifyOTPScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="ForgotPassword"
+            component={ForgotPasswordScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="ResetPassword"
+            component={ResetPasswordScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="HelpPublic"
+            component={HelpAndLegalScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
         </>
       ) : (
         <>
           <Stack.Screen
             name="MainTabs"
             component={MainTabs}
-            options={{ animation: 'fade' }}
+            options={{ animation: fadeAnim, animationDuration: 200 }}
           />
           <Stack.Screen
             name="ProfileTab"
             component={ProfileScreen}
             options={{
-              animation: 'slide_from_left',
-              animationDuration: 280,
+              animation: profileAnim,
+              animationDuration: 260,
             }}
           />
-          <Stack.Screen name="AllMenus" component={AllMenusScreen} />
-          <Stack.Screen name="ProjectDetails" component={ProjectDetailsScreen} />
-          <Stack.Screen name="ProjectForm" component={GuardedProjectForm} />
+          <Stack.Screen
+            name="AllMenus"
+            component={AllMenusScreen}
+            options={{ animation: fadeAnim, animationDuration: 200 }}
+          />
+          <Stack.Screen
+            name="ProjectDetails"
+            component={ProjectDetailsScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="ProjectForm"
+            component={GuardedProjectForm}
+            options={{ animation: formAnim, animationDuration: 240 }}
+          />
           <Stack.Screen name="ProjectGroups" component={ProjectGroupsScreen} />
-          <Stack.Screen name="GuideAllocation" component={GuardedGuideAllocation} />
+          <Stack.Screen
+            name="GuideAllocation"
+            component={GuardedGuideAllocation}
+            options={{ animation: formAnim, animationDuration: 240 }}
+          />
           <Stack.Screen name="ProjectTypes" component={GuardedProjectTypes} />
           <Stack.Screen name="Timelines" component={TimelinesScreen} />
-          <Stack.Screen name="MeetingDetails" component={MeetingDetailsScreen} />
+          <Stack.Screen
+            name="MeetingDetails"
+            component={MeetingDetailsScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
           <Stack.Screen name="MeetingsCalendar" component={MeetingsCalendarScreen} />
-          <Stack.Screen name="MeetingForm" component={GuardedMeetingForm} />
-          <Stack.Screen name="ResourceDetails" component={ResourceDetailsScreen} />
-          <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen
+            name="MeetingForm"
+            component={GuardedMeetingForm}
+            options={{ animation: formAnim, animationDuration: 240 }}
+          />
+          <Stack.Screen
+            name="ResourceDetails"
+            component={ResourceDetailsScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="Notifications"
+            component={NotificationsScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
           <Stack.Screen name="StudentsList" component={GuardedStudentsList} />
-          <Stack.Screen name="AddStudent" component={GuardedAddStudent} />
+          <Stack.Screen
+            name="AddStudent"
+            component={GuardedAddStudent}
+            options={{ animation: formAnim, animationDuration: 240 }}
+          />
           <Stack.Screen name="StaffList" component={GuardedStaffList} />
-          <Stack.Screen name="AddFaculty" component={GuardedAddFaculty} />
-          <Stack.Screen name="AdminControlPanel" component={GuardedAdminControlPanel} />
+          <Stack.Screen
+            name="AddFaculty"
+            component={GuardedAddFaculty}
+            options={{ animation: formAnim, animationDuration: 240 }}
+          />
+          <Stack.Screen
+            name="AdminControlPanel"
+            component={GuardedAdminControlPanel}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
           <Stack.Screen name="UserManagement" component={GuardedUserManagement} />
-          <Stack.Screen name="Analytics" component={GuardedAnalytics} />
-          <Stack.Screen name="AuditLogs" component={GuardedAuditLogs} />
-          <Stack.Screen name="SystemSettings" component={GuardedSystemSettings} />
-          <Stack.Screen name="Backups" component={GuardedBackups} />
-          <Stack.Screen name="BatchOperations" component={GuardedBatchOperations} />
-          <Stack.Screen name="HelpCenter" component={HelpAndLegalScreen} />
+          <Stack.Screen
+            name="Analytics"
+            component={GuardedAnalytics}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="AuditLogs"
+            component={GuardedAuditLogs}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="SystemSettings"
+            component={GuardedSystemSettings}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="Backups"
+            component={GuardedBackups}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
+          <Stack.Screen
+            name="BatchOperations"
+            component={GuardedBatchOperations}
+            options={{ animation: formAnim, animationDuration: 240 }}
+          />
+          <Stack.Screen
+            name="HelpCenter"
+            component={HelpAndLegalScreen}
+            options={{ animation: detailAnim, animationDuration: 220 }}
+          />
         </>
       )}
     </Stack.Navigator>

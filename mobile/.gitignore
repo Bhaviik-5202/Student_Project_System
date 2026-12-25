@@ -9,11 +9,14 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# Native & builds
 /android
 /ios
 .kotlin/
 *.orig.*
+*.aab
+*.apk
+*.ipa
 *.jks
 *.keystore
 *.p8
@@ -24,18 +27,27 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
-# debug
+# debug & logs
+*.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+coverage/
+tmp/
+.cache/
 
-# macOS
+# OS & IDE
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
 *.pem
 
-# local env files
+# local env files (keep example committed)
 .env
-.env*.local
+.env.*
+!.env.example
+.env.eas-simulator
 
 # typescript
 *.tsbuildinfo

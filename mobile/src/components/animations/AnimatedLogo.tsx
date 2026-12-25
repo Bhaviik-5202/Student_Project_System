@@ -61,9 +61,9 @@ const SIZES = {
 
 /**
  * AnimatedLogo
- * Reanimated 3D-inspired showcase around the existing unmodified application logo
- * (`assets/icon.png`). Features depth plate, subtle 3D float/tilt, dual tilted
- * circular orbiting rings with circuit-node dots, and soft ambient halo.
+ * Reanimated 3D-inspired showcase around the official transparent SPS logo
+ * (`assets/splash-icon.png`). Features depth plate, subtle 3D float/tilt, dual
+ * tilted circular orbiting rings with circuit-node dots, and soft ambient halo.
  */
 export const AnimatedLogo: React.FC<AnimatedLogoProps> = ({
   size = 'md',
@@ -288,17 +288,15 @@ export const AnimatedLogo: React.FC<AnimatedLogoProps> = ({
                 width: s.tile,
                 height: s.tile,
                 borderRadius: s.radius,
+                backgroundColor: isOnDark ? 'rgba(15, 23, 42, 0.72)' : '#ffffff',
                 borderColor: isOnDark ? 'rgba(255,255,255,0.42)' : 'rgba(147,197,253,0.65)',
               },
             ]}
           >
             <Image
-              source={require('../../../assets/icon.png')}
-              style={[
-                styles.logoImage,
-                { width: s.tile * 1.08, height: s.tile * 1.08 },
-              ]}
-              resizeMode="cover"
+              source={require('../../../assets/splash-icon.png')}
+              style={{ width: s.tile * 0.86, height: s.tile * 0.86 }}
+              resizeMode="contain"
             />
           </View>
         </Animated.View>
@@ -356,18 +354,16 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   logoFrame: {
-    backgroundColor: '#0b152a',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     shadowColor: '#1d4ed8',
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.3,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
-  logoImage: {},
   shadow: {
     height: 7,
     borderRadius: 999,

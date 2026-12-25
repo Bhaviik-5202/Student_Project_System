@@ -88,6 +88,7 @@ const AndroidExitHandler: React.FC<AndroidExitHandlerProps> = ({
       visible={exitModalVisible}
       onCancel={handleCancelExit}
       onConfirm={handleConfirmExit}
+      variant="exit"
       title="Exit App?"
       description="Are you sure you want to exit the application?"
       cancelLabel="Cancel"
