@@ -10,24 +10,13 @@
 - **Version Name**: `1.0.0` (`versionCode: 1`)
 
 ### Short Description (Max 80 characters)
-`Manage academic student projects, milestones, guides, and reviews on the go.` (77 chars)
+`Track student projects, faculty guides, milestones, meetings, and resources.` (76 chars)
 
 ### Full Description
-`SPS Academic is the official companion mobile application for the Student Project Management System. Designed for universities, colleges, and academic departments, it connects students, faculty guides, and administrators in a unified workspace.
-
-Key Features:
-• Role-Specific Dashboards: Tailored experiences for Students, Faculty Guides, and Administrators.
-• Project Tracking: View project proposals, team members, assigned guides, progress percentages, and evaluation reviews.
-• Milestones & Timelines: Track project deliverables, due dates, and completion status.
-• Meetings & Consultations: View upcoming review schedules, locations, and confirm attendance.
-• Academic Resource Library: Browse and download project templates, guidelines, and reference documents directly on Android.
-• Real-Time Alerts: Stay informed with unread notification tracking and in-app action alerts.
-• Security First: Encrypted on-device credential storage via Android Keystore and HTTPS-only API communication.`
+See complete verified store listing text in [`../Google_Play_Store_Assets/store-listing/full-description.txt`](../Google_Play_Store_Assets/store-listing/full-description.txt) (canonical copy).
 
 ### Release Notes (`v1.0.0`)
-- Initial production release of SPS Academic for Android.
-- Full support for Student, Faculty, and Admin workflows backed by the Student Project System REST API.
-- Added secure credential storage, dark/light theme support, offline status detection, and native document downloads.
+See [`../Google_Play_Store_Assets/store-listing/release-notes.txt`](../Google_Play_Store_Assets/store-listing/release-notes.txt).
 
 ---
 
@@ -35,11 +24,12 @@ Key Features:
 
 | Asset | Required Size | Status / Location |
 | :--- | :--- | :--- |
-| App Icon (Play Console) | `512 x 512` PNG (32-bit) | **Ready**: `mobile/assets/app-icon-512.png` (`512x512` ARGB PNG generated from brand emblem; `1024x1024` source preserved in `mobile/assets/icon.png`) |
-| Android Adaptive Icon | Foreground + `#0E1A32` BG + Monochrome | Ready in `mobile/assets/android-icon-*.png` |
-| Splash Screen | Centered brand cap on `#0E1A32` | Ready in `mobile/assets/splash-icon.png` |
-| Feature Graphic | `1024 x 500` PNG/JPG | **Required before submission**: Create banner using `#0E1A32` navy background + `SPS Academic` title + logo |
-| Phone Screenshots | Min 2 screenshots (`16:9` or `9:16`) | **Required before submission**: Capture from Android emulator/device (Login, Dashboard, Project Details, Resources, Profile) |
+| App Icon (Play Console) | `512 x 512` PNG (32-bit) | **Ready**: `Google_Play_Store_Assets/app-icon-512x512.png` (verbatim copy of `mobile/assets/app-icon-512.png`, white `#FFFFFF` BG + official SPS emblem) |
+| Android Adaptive Icon | Foreground + `#FFFFFF` BG + Monochrome | Ready in `mobile/assets/android-icon-*.png` (`backgroundColor: '#FFFFFF'` in `app.config.ts`) |
+| Splash Screen | Centered logo on `#FFFFFF` | Configured in `app.config.ts` (`mobile/assets/splash-icon.png`); custom JS splash overlay removed |
+| 3D Loader Icon | Dedicated circuit-cap PNG | Ready in `mobile/assets/3Dicon.png` (used by `SPS3DLoader.tsx`) |
+| Feature Graphic | `1024 x 500` PNG | **Ready**: `Google_Play_Store_Assets/feature-graphic-1024x500.png` (`1024x500` ARGB PNG) |
+| Phone Screenshots | Min 2 screenshots (`16:9` or `9:16`) | **Blocked in CI/local shell (no `adb`/emulator)**: Capture 6 genuine Android screenshots into `Google_Play_Store_Assets/screenshots/` (`login.png`, `dashboard.png`, `projects.png`, `meetings.png`, `resources.png`, `all-menus.png`) |
 
 ---
 
@@ -64,7 +54,7 @@ Key Features:
 | `ACCESS_NETWORK_STATE` | Used to detect offline state and display helpful connectivity feedback. |
 | `POST_NOTIFICATIONS` | Used on Android 13+ to display local academic alert notifications when enabled by the user. |
 
-*Legacy broad storage permissions (`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`) and unused hardware permissions (`RECORD_AUDIO`) are explicitly blocked in `app.config.ts`.*
+*Legacy broad storage permissions (`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`), unused hardware permissions (`RECORD_AUDIO`, `CAMERA`), and overlay permissions (`SYSTEM_ALERT_WINDOW`) are explicitly blocked in `app.config.ts`, and unused `expo-image-picker` has been uninstalled from `mobile/package.json`. Rebuild the production `.aab` (`versionCode: 2`) to apply these source changes and the `./assets/android-icon-monochrome.png` notification small icon to the Play bundle (full audit in `Google_Play_Store_Assets/compliance/play-store-compliance-report.md`).*
 
 ### Target Audience & Content Rating
 - **Target Audience**: Ages 16+ / College & University Students, Faculty, and Academic Administrators (not directed at children under 13).

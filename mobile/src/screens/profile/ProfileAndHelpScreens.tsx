@@ -1837,16 +1837,6 @@ export const HelpAndLegalScreen: React.FC = () => {
                   {supportContact.email || 'er.bhavik5202@gmail.com'}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => Linking.openURL('tel:1234567890')}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 }}
-                accessibilityRole="link"
-              >
-                <Phone size={16} color={colors.primary} />
-                <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.primary }}>
-                  {supportContact.phone || '1234567890'}
-                </Text>
-              </TouchableOpacity>
               <Text style={{ fontSize: 12, color: colors.textMuted }}>
                 Hours: {supportContact.hours || 'Mon - Fri, 9:00 AM - 5:00 PM'}
               </Text>
@@ -1903,9 +1893,9 @@ export const HelpAndLegalScreen: React.FC = () => {
               {[
                 ['Information Collected', 'Collects name, email, phone, department, semester, academic year, enrollment number (students), faculty ID/designation (faculty), admin identifiers, project records, meetings, and uploaded files.'],
                 ['Account & Academic Data', 'Enrollment numbers and faculty IDs are generated securely on the backend; students cannot modify locked academic fields.'],
-                ['Storage & Usage', 'Records are stored in MongoDB and configured server storage solely for academic project workflows, meetings, resources, notifications, and authorized reporting.'],
-                ['Authentication & Security', 'Passwords use salted cryptographic hashes; sessions use signed JWT tokens stored in secure device storage, with RBAC enforced on backend APIs.'],
-                ['Sharing & Access', 'Data is never sold. Access is scoped by role across Student, Faculty, and Admin views.'],
+                ['Storage & Usage', 'Records are stored in MongoDB Atlas (hosted alongside Render API and Vercel web portal) solely for academic workflows, meetings, resources, notifications, and authorized reporting. Outbound OTP and deletion emails use configured Brevo, Resend, or SMTP providers.'],
+                ['Authentication & Security', 'Passwords use salted bcrypt hashes; sessions use signed JWT tokens (with server-side tokenVersion) stored in Android expo-secure-store (WHEN_UNLOCKED_THIS_DEVICE_ONLY), with RBAC enforced on backend APIs. No ads or behavioral analytics SDKs.'],
+                ['Sharing & Access', 'Data is never sold. Students see assigned projects/meetings/resources; Faculty see assigned projects and a read-only student directory (no Staff Directory); Admins manage platform operations.'],
                 ['Account Deletion', 'Students and Faculty can request permanent deletion from Profile → Delete Account or /delete-account. Pending requests can be cancelled and complete automatically after 7 days unless reviewed sooner. Collaborative records remain anonymized.'],
                 ['Privacy Rights', 'Users can view profile records, update editable fields, change passwords, manage notification settings, and contact support for corrections.'],
               ].map(([t, d]) => (

@@ -60,7 +60,7 @@ function createSmtpTransporter() {
     greetingTimeout: timeoutMs,
     socketTimeout: timeoutMs,
     tls: {
-      rejectUnauthorized: false,
+      rejectUnauthorized: process.env.SMTP_ALLOW_SELF_SIGNED !== 'true',
     },
   });
 

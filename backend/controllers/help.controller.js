@@ -118,7 +118,6 @@ exports.getHelpOverview = async (req, res) => {
           gettingStarted: GETTING_STARTED_STEPS,
           supportContact: {
             email: 'er.bhavik5202@gmail.com',
-            phone: '1234567890',
             hours: 'Mon - Fri, 9:00 AM - 5:00 PM',
           },
         },
@@ -270,7 +269,7 @@ const CHAPTERS = [
       {
         title: 'Common Issues & Help Contact',
         content:
-          'If you encounter login errors or document download issues, check your internet connectivity or request a new OTP code. Contact institutional support at er.bhavik5202@gmail.com or call 1234567890 for assistance.',
+          'If you encounter login errors or document download issues, check your internet connectivity or request a new OTP code. Contact institutional support at er.bhavik5202@gmail.com for assistance.',
       },
     ],
   },

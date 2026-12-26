@@ -388,25 +388,6 @@ const authService = {
   },
 
   /**
-   * Delete current user account (legacy immediate endpoint)
-   * @returns {Promise<Object>} Delete response
-   */
-  deleteAccount: async () => {
-    try {
-      const response = await api.delete('/auth/account');
-      if (response.success) {
-        authService.logout();
-      }
-      return response;
-    } catch (error) {
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Account deletion failed',
-      };
-    }
-  },
-
-  /**
    * Get current user's account deletion request status
    */
   getDeletionRequestStatus: async () => {

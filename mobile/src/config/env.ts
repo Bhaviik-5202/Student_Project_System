@@ -33,7 +33,6 @@ export const APP_CONFIG = {
   VERSION: '1.0.0',
   API_TIMEOUT_MS: 45000, // Accommodates cloud cold starts
   SUPPORT_EMAIL: 'er.bhavik5202@gmail.com',
-  SUPPORT_PHONE: '+91 6353712057',
   PRIVACY_POLICY_URL: `${WEB_APP_URL}/privacy`,
   TERMS_URL: `${WEB_APP_URL}/terms`,
 } as const;

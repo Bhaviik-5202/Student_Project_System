@@ -1,0 +1,48 @@
+SPS Academic is the official Android companion app for the Student Project Management System (SPS). Built for colleges, universities, and academic departments, it brings students, faculty guides, and administrators together in one role-based workspace.
+
+Key Features
+
+Role-Specific Workspaces
+• Dedicated dashboards tailored for Students, Faculty Guides, and Administrators.
+• Role-based menus and backend-enforced permissions so users see only authorized records.
+• Automatic, backend-generated Enrollment Numbers (YY + Department Code + Sequence) for students and unique Faculty IDs for institution-provisioned staff.
+
+Project Tracking & Collaboration
+• View assigned projects, team groups, allocated faculty guides, academic details, progress indicators, and evaluation reviews.
+• Administrators can create and edit project proposals, configure project types, allocate guides, assign student teams, and update progress.
+• Faculty guides can inspect assigned projects, attach project files, and submit reviews.
+• Students can track their assigned projects and submit reviews.
+
+Timelines & Milestones
+• Monitor project timelines, deliverables, target dates, and completion status across the academic term.
+
+Meetings & Schedule
+• Browse scheduled review meetings in list and calendar views with complete meeting details, agendas, locations or links, and statuses.
+• Administrators can schedule, edit, and manage review meetings.
+
+Academic Resource Library
+• Browse shared templates, guidelines, and reference documents.
+• Open, download, and share academic resources directly on Android.
+
+People & Administration
+• Administrators have full access to Student and Staff directories, account provisioning, User Management, Account Deletion Review, Analytics, Audit Logs, Backups, Batch Operations, and System Settings.
+• Faculty members have read-only access to the Student Directory to coordinate academic progress.
+
+Notifications & Account Controls
+• Stay updated through the dedicated Notifications screen, slide-over alert drawer, and in-app alert banners sorted newest first.
+• Update editable profile fields, change your password, and switch between Light, Dark, and System themes.
+• Request permanent account deletion directly inside the app (Profile → Delete Account) or on the web without installing the app, with password or email OTP verification, cancellation while pending, and automatic completion after 7 days.
+
+Security & Privacy
+• HTTPS-only API communication with cleartext traffic disabled in release builds.
+• Salted cryptographic password hashing (bcrypt) and signed JWT sessions stored on-device with Android Keystore-backed secure storage.
+• No advertising SDKs and no in-app purchases.
+
+Account Access Note
+Students can create an account from the app using email OTP verification. Faculty and Administrator accounts are provisioned by the institution's administrator.
+
+Support & Policies
+• Web Portal: https://student-project-system-beta.vercel.app
+• Privacy Policy: https://student-project-system-beta.vercel.app/privacy
+• Account Deletion: https://student-project-system-beta.vercel.app/delete-account
+• Support Email: er.bhavik5202@gmail.com

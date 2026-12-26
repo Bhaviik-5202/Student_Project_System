@@ -37,7 +37,6 @@ interface AuthContextValue {
   updateProfile: (data: FormData | Partial<User>) => Promise<AuthActionResult>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<AuthActionResult>;
   updateSettings: (settings: Partial<UserSettings>) => Promise<AuthActionResult>;
-  deleteAccount: () => Promise<AuthActionResult>;
   hasRole: (role: UserRole) => boolean;
   hasAnyRole: (roles: UserRole[]) => boolean;
 }
@@ -284,20 +283,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user]
   );
 
-  const deleteAccount = useCallback(async (): Promise<AuthActionResult> => {
-    try {
-      const res = await authService.deleteAccount();
-      if (res.success) {
-        await secureStorage.clearAuthSession();
-        setUser(null);
-        return { success: true, message: 'Account deleted permanently.' };
-      }
-      return { success: false, message: res.message || 'Failed to delete account.' };
-    } catch (error) {
-      return { success: false, message: getErrorMessage(error, 'Failed to delete account.') };
-    }
-  }, []);
-
   const hasRole = useCallback((role: UserRole) => user?.role === role, [user]);
   const hasAnyRole = useCallback(
     (roles: UserRole[]) => Boolean(user?.role && roles.includes(user.role)),
@@ -319,7 +304,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateProfile,
       changePassword,
       updateSettings,
-      deleteAccount,
       hasRole,
       hasAnyRole,
     }),
@@ -336,7 +320,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateProfile,
       changePassword,
       updateSettings,
-      deleteAccount,
       hasRole,
       hasAnyRole,
     ]

@@ -28,8 +28,12 @@ if (process.env.NODE_ENV === 'production' && !process.env.SUPER_ADMIN_PASSWORD) 
 
 // Provide defaults for others if missing (especially for tests/dev)
 process.env.PORT = process.env.PORT || '5000';
-process.env.CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
+process.env.CORS_ORIGIN =
+  process.env.CORS_ORIGIN ||
+  (process.env.NODE_ENV === 'production'
+    ? 'https://student-project-system-beta.vercel.app'
+    : '*');
 
 // Ensure FRONTEND_URL is properly configured for reset password links
 let frontendUrl = process.env.FRONTEND_URL || process.env.CLIENT_URL;

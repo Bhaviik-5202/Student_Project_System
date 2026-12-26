@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — SPS Academic (Student Project System)</title>
+    <meta
+      name="description"
+      content="Privacy Policy explaining how SPS Academic (com.bhavik.sps) and the Student Project System collect, store, protect, share, and delete personal and academic data."
+    />
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #e2e8f0;
+        --brand: #2563eb;
+        --brand-soft: #eff6ff;
+        --cyan: #06b6d4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --card: #1e293b;
+          --text: #f8fafc;
+          --muted: #cbd5e1;
+          --border: #334155;
+          --brand: #60a5fa;
+          --brand-soft: #1e3a8a33;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+      }
+      .top-bar {
+        height: 6px;
+        background: linear-gradient(90deg, #2563eb, #06b6d4);
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px;
+        margin-bottom: 24px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 12px 0 8px;
+        font-size: 28px;
+        line-height: 1.25;
+      }
+      .meta {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px;
+      }
+      section {
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      section:last-child {
+        padding-bottom: 0;
+        margin-bottom: 0;
+        border-bottom: none;
+      }
+      h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      p,
+      li {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        background: var(--brand-soft);
+        color: var(--text);
+        font-weight: 600;
+      }
+      td {
+        color: var(--muted);
+      }
+      a {
+        color: var(--brand);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      code {
+        background: var(--brand-soft);
+        padding: 1px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--text);
+      }
+      footer {
+        margin-top: 24px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-bar"></div>
+    <main>
+      <header>
+        <span class="badge">Student Project System</span>
+        <h1>Privacy Policy — SPS Academic</h1>
+        <p class="meta">
+          <strong>Application:</strong> SPS Academic (Android package: <code>com.bhavik.sps</code>) &nbsp;|&nbsp;
+          <strong>Web Portal:</strong>
+          <a href="https://student-project-system-beta.vercel.app">student-project-system-beta.vercel.app</a> &nbsp;|&nbsp;
+          <strong>Last Updated:</strong> December 26, 2026
+        </p>
+      </header>
+
+      <article>
+        <section>
+          <h2>1. Overview</h2>
+          <p>
+            This Privacy Policy explains how <strong>SPS Academic</strong> and the companion
+            <strong>Student Project System (SPS)</strong> web platform collect, use, store, protect,
+            and delete information provided by students, faculty guides, and institutional
+            administrators.
+          </p>
+        </section>
+
+        <section>
+          <h2>2. Information We Collect</h2>
+          <p>
+            We collect only the account, academic, and operational information needed to run the
+            project management platform:
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Data Fields Collected</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Account &amp; Authentication</strong></td>
+                <td>Full name, email address, salted cryptographic password hash, role (<code>student</code>, <code>faculty</code>, <code>admin</code>), account status, session version counter, and temporary email OTP hashes for verification or password reset.</td>
+                <td>Account creation, authentication, role-based access control, and security.</td>
+              </tr>
+              <tr>
+                <td><strong>Student Profile</strong></td>
+                <td>Department, year, semester, academic year, automatically generated unique Enrollment Number (<code>YY + DEPT + SEQ</code>), optional phone number, optional bio, optional profile avatar image, assigned projects, and recorded grades.</td>
+                <td>Academic identification, project team assignment, and progress tracking.</td>
+              </tr>
+              <tr>
+                <td><strong>Faculty &amp; Staff Profile</strong></td>
+                <td>Department, designation, qualification, specialization, joining date, backend-assigned Faculty ID, optional phone number, optional profile avatar image.</td>
+                <td>Guide allocation, project supervision, and academic coordination.</td>
+              </tr>
+              <tr>
+                <td><strong>Administrator Profile</strong></td>
+                <td>Full name, email address, administrator identifier, configuration updates, and administrative actions.</td>
+                <td>Platform administration, user provisioning, and deletion review.</td>
+              </tr>
+              <tr>
+                <td><strong>Academic Records &amp; Content</strong></td>
+                <td>Project proposals, titles, descriptions, team memberships, milestones, timelines, evaluation reviews, meetings, agendas, participant lists, shared resources, uploaded documents or links, in-app notifications, and feedback/contact inquiries.</td>
+                <td>Core project lifecycle tracking, scheduling, and document sharing.</td>
+              </tr>
+              <tr>
+                <td><strong>Security &amp; Operational Logs</strong></td>
+                <td>Audit log events, personal activity entries, and IP addresses recorded for account deletion requests and security auditing.</td>
+                <td>Security monitoring, accountability, and abuse prevention.</td>
+              </tr>
+              <tr>
+                <td><strong>Device Preferences (Local Only)</strong></td>
+                <td>App theme mode (<code>light</code>, <code>dark</code>, or <code>system</code>) stored locally via AsyncStorage; network connectivity status checked via NetInfo.</td>
+                <td>Display preferences and offline status messaging.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            SPS does <strong>not</strong> collect precise or coarse GPS location, contacts, SMS or
+            call logs, microphone audio (<code>RECORD_AUDIO</code> is blocked in app configuration),
+            health information, or payment/financial card data.
+          </p>
+        </section>
+
+        <section>
+          <h2>3. Permissions &amp; On-Device Files</h2>
+          <ul>
+            <li>
+              <strong>Network Access</strong> (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>):
+              Communicates with the HTTPS backend API and detects offline connectivity.
+            </li>
+            <li>
+              <strong>Notifications</strong> (<code>POST_NOTIFICATIONS</code>): Displays local
+              academic alert notifications on Android 13+ when enabled by the user.
+            </li>
+            <li>
+              <strong>Document Selection:</strong> Optional user-initiated selection of
+              project/resource files uses Android&apos;s system document picker
+              (<code>expo-document-picker</code>). Legacy broad storage permissions
+              (<code>READ_EXTERNAL_STORAGE</code>, <code>WRITE_EXTERNAL_STORAGE</code>),
+              <code>RECORD_AUDIO</code>, <code>CAMERA</code>, and
+              <code>SYSTEM_ALERT_WINDOW</code> are explicitly blocked in app configuration
+              (and unused <code>expo-image-picker</code> has been removed from source dependencies).
+            </li>
+            <li>
+              <strong>File Downloads &amp; Sharing:</strong> Downloaded academic resources are saved
+              and shared on-device using Android app storage and system share sheets
+              (<code>expo-file-system</code>, <code>expo-sharing</code>).
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>4. How We Use Information</h2>
+          <ul>
+            <li>Authenticate users and enforce role-based permissions on every API endpoint.</li>
+            <li>Generate unique student Enrollment Numbers and Faculty IDs on the backend.</li>
+            <li>Coordinate projects, guide assignments, milestones, review meetings, and shared resources.</li>
+            <li>Send transactional emails such as OTP verification codes, password reset links, and account deletion notices.</li>
+            <li>Deliver in-app alerts and maintain anonymized institutional continuity and security logs.</li>
+          </ul>
+          <p>
+            We do <strong>not</strong> sell personal data, run targeted advertising, or embed
+            third-party advertising or behavioral analytics SDKs.
+          </p>
+        </section>
+
+        <section>
+          <h2>5. Storage, Infrastructure &amp; Service Providers</h2>
+          <p>
+            SPS relies on the following infrastructure and service providers solely to operate the
+            platform (not for advertising or data resale):
+          </p>
+          <ul>
+            <li><strong>MongoDB Atlas:</strong> Cloud database storing account and academic records.</li>
+            <li><strong>Render:</strong> Hosts the Node.js / Express REST API (<code>https://student-project-system-py2b.onrender.com/api/v1</code>).</li>
+            <li><strong>Vercel:</strong> Hosts the React web portal (<code>https://student-project-system-beta.vercel.app</code>).</li>
+            <li><strong>Transactional Email Services:</strong> Depending on server configuration, outbound OTP, password reset, and deletion-notification emails are dispatched via <strong>Brevo</strong> REST API, <strong>Resend</strong> REST API, and/or <strong>Nodemailer SMTP</strong>.</li>
+            <li><strong>Uploaded Attachments:</strong> Project and resource attachments uploaded directly to the API are stored in the server's configured file storage path.</li>
+            <li><strong>Web Browser Only:</strong> The public web portal loads typography and icon stylesheets from Google Fonts and Font Awesome CDN; the native Android app does not load those web CDNs.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>6. Security Practices</h2>
+          <ul>
+            <li>All production API traffic uses HTTPS/TLS. Android release builds disable cleartext HTTP traffic (<code>usesCleartextTraffic: false</code>).</li>
+            <li>Passwords are stored exclusively as salted <code>bcrypt</code> hashes — never in plaintext.</li>
+            <li>Authenticated sessions use signed JWT tokens validated against a server-side <code>tokenVersion</code> counter, enabling immediate session revocation upon account deletion.</li>
+            <li>On Android, authentication tokens and cached user session details are stored in hardware-backed encrypted storage via <code>expo-secure-store</code> (<code>WHEN_UNLOCKED_THIS_DEVICE_ONLY</code>). On the web, browser session storage is used.</li>
+            <li>API endpoints apply security headers (<code>helmet</code>), input validation, and rate limiting.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>7. Role-Based Access &amp; Visibility</h2>
+          <ul>
+            <li><strong>Students:</strong> Can view only their assigned projects, team details, meetings, timelines, notifications, and shared resources, and submit reviews. Students cannot self-edit locked institutional fields (department, semester, academic year, or enrollment number).</li>
+            <li><strong>Faculty Guides:</strong> In the mobile app, can view their assigned projects, attach files and reviews, manage timelines, and browse a read-only student directory. Faculty cannot create/edit/delete user accounts, projects, or meetings in the mobile app.</li>
+            <li><strong>Administrators:</strong> Provision faculty and student accounts, manage projects, meetings, resources, backups, system settings, audit logs, and review account deletion requests.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>8. Permanent Account Deletion &amp; Data Retention</h2>
+          <p>
+            Users may request permanent account deletion either inside the app
+            (<strong>Profile → Delete Account</strong>) or via the public web portal without
+            installing the app:
+            <a href="https://student-project-system-beta.vercel.app/delete-account">
+              https://student-project-system-beta.vercel.app/delete-account
+            </a>.
+          </p>
+          <ul>
+            <li>Requests require identity verification (current password in-app; current password or 6-digit email OTP on the web) and typing <code>DELETE</code>.</li>
+            <li>Administrators receive a real-time alert to review and confirm permanent deletion.</li>
+            <li>Requests can be cancelled by the user at any time while status is <code>pending</code>.</li>
+            <li>If not processed earlier by an administrator, the backend automatically executes permanent deletion after <strong>7 days</strong>.</li>
+            <li><strong>Deleted Records (Hard Delete):</strong> User, Student, and Staff records; notifications; personal activities; OTP records; draft resources; solo meetings; and solo draft/proposed/rejected projects. Personal fields inside the completed deletion request record are also scrubbed.</li>
+            <li><strong>Retained (Anonymized / Unlinked):</strong> Shared collaborative team projects, shared meetings, active shared academic resources, and institutional reports remain unlinked from the deleted user. Security audit logs replace the plaintext email with a non-reversible SHA-256 prefix (<code>[redacted:...]</code>).</li>
+          </ul>
+          <p>
+            Full details are available in our companion
+            <a href="./account-deletion.html">Account Deletion Guide</a>.
+          </p>
+        </section>
+
+        <section>
+          <h2>9. Your Privacy Rights &amp; Target Audience</h2>
+          <p>
+            SPS Academic is intended for college/university students, faculty members, and academic
+            administrators (ages 16+). It is not directed at children under 13. Users may view and
+            update editable profile details (such as name, phone, and bio), manage notification
+            preferences, change passwords, cancel pending deletion requests, or contact support to
+            request correction of institutional records.
+          </p>
+        </section>
+
+        <section>
+          <h2>10. Contact Support</h2>
+          <p>
+            For privacy questions, data correction requests, or deletion assistance, contact us by email:
+          </p>
+          <ul>
+            <li><strong>Email:</strong> <a href="mailto:er.bhavik5202@gmail.com">er.bhavik5202@gmail.com</a></li>
+            <li><strong>Web Contact Page:</strong> <a href="https://student-project-system-beta.vercel.app/contact">https://student-project-system-beta.vercel.app/contact</a></li>
+            <li><strong>Terms &amp; Conditions:</strong> <a href="https://student-project-system-beta.vercel.app/terms">https://student-project-system-beta.vercel.app/terms</a></li>
+          </ul>
+        </section>
+      </article>
+
+      <footer>
+        &copy; 2026 Student Project System (SPS Academic). All rights reserved.
+      </footer>
+    </main>
+  </body>
+</html>

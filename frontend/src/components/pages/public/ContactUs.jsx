@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Mail,
-  Phone,
   MapPin,
   Send,
   MessageSquare,
@@ -99,23 +98,6 @@ const ContactUs = () => {
                     className='text-indigo-600 dark:text-indigo-400 font-bold hover:underline break-all'
                   >
                     er.bhavik5202@gmail.com
-                  </a>
-                </div>
-              </div>
-
-              <div className='flex items-start gap-3'>
-                <div className='p-2.5 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400'>
-                  <Phone size={18} />
-                </div>
-                <div>
-                  <p className='font-semibold text-slate-500 dark:text-slate-400'>
-                    Helpline
-                  </p>
-                  <a
-                    href='tel:1234567890'
-                    className='text-slate-900 dark:text-white font-bold hover:text-indigo-600 transition-colors'
-                  >
-                    1234567890
                   </a>
                 </div>
               </div>

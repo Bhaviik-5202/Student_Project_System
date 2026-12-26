@@ -3,6 +3,7 @@
  * Configures Multer storage engines and security filters for standardized multifile uploads.
  */
 
+const crypto = require('crypto');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -38,8 +39,9 @@ const storage = multer.diskStorage({
   },
 
   filename: (req, file, cb) => {
-    const safeName = file.originalname.replace(/\s+/g, '_');
-    const uniqueName = `${Date.now()}-${safeName}`;
+    const rawExt = path.extname(path.basename(file.originalname || '')).toLowerCase();
+    const safeExt = /^\.[a-z0-9]{1,10}$/.test(rawExt) ? rawExt : '';
+    const uniqueName = `${crypto.randomUUID()}${safeExt}`;
     cb(null, uniqueName);
   },
 });

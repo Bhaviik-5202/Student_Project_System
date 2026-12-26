@@ -1,0 +1,6 @@
+Initial production release of SPS Academic (v1.0.0) for Android.
+• Role-based dashboards for Students, Faculty Guides, and Administrators.
+• Project tracking, groups, guide allocation, timelines, and milestones.
+• Meeting list, calendar view, details, and academic resource downloads.
+• Real-time in-app alerts, encrypted local session storage, and theme options.
+• Self-service password change and permanent account deletion request support.

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Account Deletion — SPS Academic (Student Project System)</title>
+    <meta
+      name="description"
+      content="Instructions for permanently deleting an SPS Academic (com.bhavik.sps) account in-app or on the web, including processing deadlines and data retention details."
+    />
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #e2e8f0;
+        --brand: #2563eb;
+        --brand-soft: #eff6ff;
+        --danger: #b91c1c;
+        --danger-soft: #fef2f2;
+        --ok: #047857;
+        --ok-soft: #ecfdf5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --card: #1e293b;
+          --text: #f8fafc;
+          --muted: #cbd5e1;
+          --border: #334155;
+          --brand: #60a5fa;
+          --brand-soft: #1e3a8a33;
+          --danger: #f87171;
+          --danger-soft: #7f1d1d33;
+          --ok: #34d399;
+          --ok-soft: #064e3b33;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+      }
+      .top-bar {
+        height: 6px;
+        background: linear-gradient(90deg, #2563eb, #06b6d4);
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px;
+        margin-bottom: 24px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 12px 0 8px;
+        font-size: 28px;
+        line-height: 1.25;
+      }
+      .meta {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .cta {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 12px 20px;
+        border-radius: 10px;
+        background: #2563eb;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px;
+      }
+      section {
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      section:last-child {
+        padding-bottom: 0;
+        margin-bottom: 0;
+        border-bottom: none;
+      }
+      h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      p,
+      li {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      ol,
+      ul {
+        padding-left: 22px;
+        margin: 8px 0;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .box {
+        border-radius: 12px;
+        padding: 16px;
+        border: 1px solid var(--border);
+      }
+      .box-delete {
+        background: var(--danger-soft);
+      }
+      .box-retain {
+        background: var(--ok-soft);
+      }
+      .box h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+      }
+      .box-delete h3 {
+        color: var(--danger);
+      }
+      .box-retain h3 {
+        color: var(--ok);
+      }
+      .notice {
+        background: var(--brand-soft);
+        border-left: 4px solid var(--brand);
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-top: 12px;
+        font-size: 14px;
+        color: var(--text);
+      }
+      code {
+        background: var(--brand-soft);
+        padding: 1px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--text);
+      }
+      a {
+        color: var(--brand);
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 24px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-bar"></div>
+    <main>
+      <header>
+        <span class="badge">Google Play Account Deletion</span>
+        <h1>Permanent Account Deletion — SPS Academic</h1>
+        <p class="meta">
+          <strong>Application:</strong> SPS Academic (<code>com.bhavik.sps</code>) &nbsp;|&nbsp;
+          <strong>Platform:</strong> Student Project System (SPS) &nbsp;|&nbsp;
+          <strong>Last Updated:</strong> December 26, 2026
+        </p>
+        <a class="cta" href="https://student-project-system-beta.vercel.app/delete-account">
+          Open Web Account Deletion Request Portal
+        </a>
+      </header>
+
+      <article>
+        <section>
+          <h2>1. How to Request Account Deletion</h2>
+          <p>
+            SPS Academic implements <strong>permanent database deletion</strong> (not soft deletion).
+            You can submit a request either inside the Android app or from a web browser without
+            installing the app.
+          </p>
+
+          <h3>Option A — Inside the Android App</h3>
+          <ol>
+            <li>Sign in to <strong>SPS Academic</strong>.</li>
+            <li>Tap your <strong>Profile</strong> icon to open the Profile screen.</li>
+            <li>Select <strong>Delete Account</strong> under Account Management.</li>
+            <li>Verify your identity by entering your <strong>current password</strong> (validated live against the backend).</li>
+            <li>Choose a <strong>reason for deletion</strong> (optional additional explanation may be included).</li>
+            <li>Type <code>DELETE</code> exactly into the confirmation field.</li>
+            <li>Tap <strong>Submit Deletion Request</strong>.</li>
+          </ol>
+
+          <h3>Option B — On the Web (No App Installation Required)</h3>
+          <ol>
+            <li>
+              Visit
+              <a href="https://student-project-system-beta.vercel.app/delete-account">
+                https://student-project-system-beta.vercel.app/delete-account
+              </a>.
+            </li>
+            <li>Enter your registered email address and verify your identity using either your <strong>current password</strong> or a <strong>6-digit email OTP</strong>.</li>
+            <li>Select a reason, check the acknowledgement box, and type <code>DELETE</code>.</li>
+            <li>Submit the request. You may also check request status or cancel a pending request from the same page.</li>
+          </ol>
+        </section>
+
+        <section>
+          <h2>2. Processing Timeline &amp; Cancellation</h2>
+          <ul>
+            <li><strong>Immediate Notification:</strong> Administrators receive a real-time in-app alert and can review the request in the Admin Control Panel.</li>
+            <li><strong>Cancellation Window:</strong> You may cancel your request at any time while its status is <code>pending</code>.</li>
+            <li><strong>Automatic 7-Day Completion:</strong> To ensure requests cannot be delayed indefinitely, if an administrator has not processed a pending request within <strong>7 days</strong> (<code>DELETION_GRACE_DAYS = 7</code>), the backend automatically executes permanent deletion. The server checks for due requests at startup and every 15 minutes.</li>
+            <li><strong>Immediate Session Revocation:</strong> Upon execution, the backend increments the account's <code>tokenVersion</code>, immediately invalidating active JWT sessions on Android and web and preventing further sign-in.</li>
+          </ul>
+          <div class="notice">
+            <strong>Important:</strong> Permanent deletion cannot be undone once executed. Previously
+            assigned Enrollment Numbers are never reused for future student registrations.
+          </div>
+        </section>
+
+        <section>
+          <h2>3. What Data Is Deleted vs. Retained</h2>
+          <p>
+            The backend executes atomic MongoDB cleanup (using transactions when supported, with a
+            sequential standalone fallback) with the following exact rules:
+          </p>
+          <div class="grid">
+            <div class="box box-delete">
+              <h3>Permanently Deleted (Hard Delete)</h3>
+              <ul>
+                <li><code>User</code>, <code>Student</code>, and <code>Staff</code> account records (name, email, password hash, phone, bio, avatar reference, academic profile fields).</li>
+                <li>Pending <code>OTP</code> verification records for the account email.</li>
+                <li>All <code>Notification</code> records targeting the user.</li>
+                <li>All personal <code>Activity</code> log entries.</li>
+                <li>Personal <code>draft</code> resources uploaded by the user.</li>
+                <li>Solo <code>Meeting</code> records with no remaining participants.</li>
+                <li>Solo <code>draft</code>, <code>proposed</code>, or <code>rejected</code> projects.</li>
+                <li>Personal identifying fields (<code>userEmail</code>, <code>userName</code>, <code>department</code>, <code>reason</code>) inside the completed deletion request record.</li>
+              </ul>
+            </div>
+            <div class="box box-retain">
+              <h3>Retained Anonymized / Unlinked</h3>
+              <ul>
+                <li><strong>Shared Team Projects:</strong> Preserved for remaining teammates/institution; deleted user is removed from <code>members</code> and unlinked/set to <code>null</code> in <code>leader</code>, <code>guide</code>, <code>createdBy</code>, <code>lastUpdatedBy</code>, file uploaders, review authors, and timeline performers.</li>
+                <li><strong>Shared Meetings:</strong> User removed from <code>participants</code>; <code>organizer</code> set to <code>null</code>.</li>
+                <li><strong>Active Shared Resources &amp; Reports:</strong> Preserved for academic continuity with <code>uploadedBy</code> / <code>generatedBy</code> set to <code>null</code>.</li>
+                <li><strong>Security Audit Logs:</strong> Retained for security and compliance with <code>user</code> set to <code>null</code> and plaintext email replaced by a non-reversible SHA-256 prefix (<code>[redacted:...]</code>).</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>4. Need Assistance?</h2>
+          <p>
+            If you cannot access your email or password to submit a request, contact support:
+            <a href="mailto:er.bhavik5202@gmail.com">er.bhavik5202@gmail.com</a>.
+          </p>
+          <p>
+            See also our <a href="./privacy-policy.html">Privacy Policy</a>.
+          </p>
+        </section>
+      </article>
+
+      <footer>
+        &copy; 2026 Student Project System (SPS Academic). All rights reserved.
+      </footer>
+    </main>
+  </body>
+</html>

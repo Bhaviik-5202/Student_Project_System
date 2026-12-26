@@ -170,7 +170,7 @@ exports.register = async (req, res) => {
       );
     }
 
-    const isTest = process.env.NODE_ENV === 'test' || req.body.bypassOTP;
+    const isTest = process.env.NODE_ENV === 'test' && Boolean(req.body.bypassOTP);
     if (isTest) {
       const result = await userService.register(req.body);
       if (!result.error && result.data) {
@@ -678,11 +678,29 @@ exports.updateSettings = async (req, res) => {
  */
 exports.deleteAccount = async (req, res) => {
   try {
+    const { password, confirmationText, reason, reasonCategory } = req.body || {};
+    if (!password || String(confirmationText || '').trim() !== 'DELETE') {
+      return sendResponse(
+        res,
+        {
+          success: false,
+          message:
+            'Current password and exact confirmation text DELETE are required to request permanent account deletion.',
+          data: null,
+          error: 'Validation error',
+        },
+        400
+      );
+    }
+
     const accountDeletionService = require('../services/accountDeletion.service');
-    const result = await accountDeletionService.executePermanentDeletion({
+    const result = await accountDeletionService.requestAuthenticatedDeletion({
       userId: req.user.id,
-      processedBy: req.user.id,
-      processingMode: 'admin_confirmed',
+      password,
+      confirmationText,
+      reason,
+      reasonCategory,
+      source: 'in_app',
       ip: req.ip || '127.0.0.1',
     });
 
@@ -690,13 +708,11 @@ exports.deleteAccount = async (req, res) => {
       res,
       {
         success: !result.error,
-        message: result.error
-          ? result.message || 'Failed to delete account'
-          : 'Account deleted successfully',
-        data: null,
-        error: result.error || null,
+        message: result.message,
+        data: result.data || null,
+        error: result.error ? result.message : null,
       },
-      result.statusCode || (result.error ? 400 : 200)
+      result.statusCode || (result.error ? 400 : 201)
     );
   } catch (error) {
     return sendResponse(

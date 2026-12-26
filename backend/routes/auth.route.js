@@ -5,7 +5,36 @@
 
 const express = require('express');
 const { body } = require('express-validator');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
+
+const isTestEnv = process.env.NODE_ENV === 'test';
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTestEnv ? 10000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again later.',
+    data: null,
+    error: 'Rate limit exceeded',
+  },
+});
+
+const publicDeletionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTestEnv ? 10000 : 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many deletion requests. Please try again later.',
+    data: null,
+    error: 'Rate limit exceeded',
+  },
+});
 
 // Controllers and Middlewares
 const authController = require('../controllers/auth.controller');
@@ -23,6 +52,7 @@ const { rejectAdminCreation } = require('../middleware/adminGuard');
  */
 router.post(
   '/register',
+  authLimiter,
   rejectAdminCreation,
   [
     body('name').notEmpty().withMessage('Name is required'),
@@ -68,6 +98,7 @@ router.post(
  */
 router.post(
   '/verify-otp',
+  authLimiter,
   [
     body('email').isEmail().withMessage('Valid email is required'),
     body('otp')
@@ -85,6 +116,7 @@ router.post(
  */
 router.post(
   '/resend-otp',
+  authLimiter,
   [body('email').isEmail().withMessage('Valid email is required')],
   validateRequest,
   authController.resendOtp
@@ -97,6 +129,7 @@ router.post(
  */
 router.post(
   '/login',
+  authLimiter,
   [
     body('email').isEmail().withMessage('Valid email is required'),
 
@@ -113,6 +146,7 @@ router.post(
  */
 router.post(
   '/forgot-password',
+  authLimiter,
   [body('email').isEmail().withMessage('Valid email is required')],
   validateRequest,
   authController.forgotPassword
@@ -125,6 +159,7 @@ router.post(
  */
 router.post(
   '/reset-password',
+  authLimiter,
   [
     body('token').notEmpty().withMessage('Reset token is required'),
     body('password')
@@ -235,6 +270,7 @@ router.delete(
  */
 router.post(
   '/deletion-request/public/send-otp',
+  publicDeletionLimiter,
   [body('email').isEmail().withMessage('Valid email is required')],
   validateRequest,
   accountDeletionController.sendPublicOtp
@@ -247,6 +283,7 @@ router.post(
  */
 router.post(
   '/deletion-request/public',
+  publicDeletionLimiter,
   [
     body('email').isEmail().withMessage('Valid email is required'),
     body('confirmationText')
@@ -264,6 +301,7 @@ router.post(
  */
 router.post(
   '/deletion-request/public/status',
+  publicDeletionLimiter,
   [body('email').isEmail().withMessage('Valid email is required')],
   validateRequest,
   accountDeletionController.checkPublicStatus
@@ -276,6 +314,7 @@ router.post(
  */
 router.post(
   '/deletion-request/public/cancel',
+  publicDeletionLimiter,
   [body('email').isEmail().withMessage('Valid email is required')],
   validateRequest,
   accountDeletionController.cancelPublicRequest
@@ -286,6 +325,17 @@ router.post(
  * @desc    Delete current user account
  * @access  Private
  */
-router.delete('/account', authMiddleware, authController.deleteAccount);
+router.delete(
+  '/account',
+  authMiddleware,
+  [
+    body('password').notEmpty().withMessage('Current password is required'),
+    body('confirmationText')
+      .equals('DELETE')
+      .withMessage('Confirmation text must equal DELETE'),
+  ],
+  validateRequest,
+  authController.deleteAccount
+);
 
 module.exports = router;

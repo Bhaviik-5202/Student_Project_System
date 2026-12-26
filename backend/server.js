@@ -61,21 +61,27 @@ app.use((req, res, next) => {
   next();
 });
 
-// Robust CORS configuration supporting all production origins & credentials
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-  : ['*'];
+// Strict CORS configuration supporting configured origins & native mobile clients
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+const isProduction = process.env.NODE_ENV === 'production';
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, Postman)
+      // Allow requests with no origin (e.g. native mobile apps, curl, health checks)
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      const normalizedOrigin = String(origin).replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
-      // Allow origin dynamically to prevent CORS blocks in deployed environments
-      return callback(null, true);
+      if (!isProduction && allowedOrigins.includes('*')) {
+        return callback(null, true);
+      }
+      // Reject unlisted browser origins without emitting a 500 error
+      return callback(null, false);
     },
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
@@ -160,8 +166,16 @@ const apiRoutes = require('./routes');
 app.use('/api/v1', apiRoutes);
 app.use('/auth', require('./routes/auth.route')); // Fallback alias for direct /auth requests
 
-// Static files for uploads
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static files for uploads (deny dotfiles, enforce nosniff)
+app.use(
+  '/uploads',
+  express.static(path.join(__dirname, 'uploads'), {
+    dotfiles: 'deny',
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
 
 // 404 Handler for API endpoints
 app.use('/api', (req, res) => {

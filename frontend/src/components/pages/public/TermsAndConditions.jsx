@@ -1,4 +1,4 @@
-import { Scale, Mail, Phone } from 'lucide-react';
+import { Scale, Mail } from 'lucide-react';
 import PageHeader from '../../common/PageHeader';
 
 const TermsAndConditions = () => {
@@ -90,9 +90,6 @@ const TermsAndConditions = () => {
           <div className='flex flex-wrap gap-4 font-bold'>
             <a href='mailto:er.bhavik5202@gmail.com' className='inline-flex items-center gap-1.5 text-indigo-600 hover:underline dark:text-indigo-400'>
               <Mail className='h-4 w-4' /> er.bhavik5202@gmail.com
-            </a>
-            <a href='tel:1234567890' className='inline-flex items-center gap-1.5 text-indigo-600 hover:underline dark:text-indigo-400'>
-              <Phone className='h-4 w-4' /> 1234567890
             </a>
           </div>
         </section>

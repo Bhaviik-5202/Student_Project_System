@@ -76,10 +76,6 @@ export const authService = {
     return apiPatch('/auth/settings', settings);
   },
 
-  async deleteAccount(): Promise<ApiResponse<null>> {
-    return apiDelete('/auth/account');
-  },
-
   async getDeletionRequestStatus(): Promise<
     ApiResponse<{
       pendingRequest: {

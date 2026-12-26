@@ -18,7 +18,6 @@ import {
   Layers,
   ChevronUp,
   Mail,
-  Phone,
   MapPin,
   Upload,
   FolderOpen,
@@ -1475,10 +1474,6 @@ const Landing = memo(() => {
                 >
                   {CONTACT_INFO.EMAIL}
                 </a>
-              </div>
-              <div className='flex items-center space-x-2.5'>
-                <Phone className='h-4 w-4 flex-shrink-0 text-slate-400 dark:text-slate-500' />
-                <span>{CONTACT_INFO.PHONE}</span>
               </div>
               <div className='flex items-center space-x-2.5'>
                 <MapPin className='h-4 w-4 flex-shrink-0 text-slate-400 dark:text-slate-500' />

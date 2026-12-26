@@ -5,6 +5,28 @@ const Resource = require('../models/resource.model');
 const sendResponse = require('../utils/response');
 const { validateUploadedFiles } = require('../utils/systemSettings');
 
+const UPLOAD_ROOT = path.resolve(__dirname, '../uploads');
+
+function resolveSafeUploadPath(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  let candidate;
+  if (trimmed.startsWith('/uploads/')) {
+    candidate = path.resolve(UPLOAD_ROOT, trimmed.slice('/uploads/'.length));
+  } else if (path.isAbsolute(trimmed)) {
+    candidate = path.resolve(trimmed);
+  } else {
+    candidate = path.resolve(UPLOAD_ROOT, trimmed.replace(/^uploads[/\\]/, ''));
+  }
+  const normalizedRoot = UPLOAD_ROOT.endsWith(path.sep)
+    ? UPLOAD_ROOT
+    : UPLOAD_ROOT + path.sep;
+  if (!candidate.startsWith(normalizedRoot)) {
+    return null;
+  }
+  return candidate;
+}
+
 /**
  * Resource Controller
  * Manages shared learning materials, project documentation, and digital assets.
@@ -75,7 +97,7 @@ exports.createResource = async (req, res) => {
           status: status || 'active',
           tags: parsedTags,
           uploadedBy,
-          url: file.path.replace(/\\/g, '/'),
+          url: `/uploads/${file.filename}`,
         };
         const result = await resourceService.create(resourceData);
         if (result && !result.error && result.data) {
@@ -323,34 +345,20 @@ exports.downloadResource = async (req, res) => {
       return res.redirect(resource.url);
     }
 
-    let filePath = resource.url
-      ? path.resolve(resource.url.replace(/^\//, ''))
-      : null;
+    const filePath = resolveSafeUploadPath(resource.url);
     if (filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       return res.download(filePath, path.basename(filePath));
     }
 
-    // Fallback: generate dynamic text content on the fly so download never fails!
-    const cleanFilename = `${(resource.title || 'document').replace(/[^a-zA-Z0-9_-]/g, '_')}.${resource.fileType || 'txt'}`;
-    const fileContent = `STUDENT PROJECT SYSTEM - ACADEMIC RESOURCE
-==============================================
-Title: ${resource.title}
-Category: ${resource.category || 'General'}
-Type: ${resource.type}
-Description: ${resource.description || 'N/A'}
-Size: ${resource.fileSize || '1.0 MB'}
-Created Date: ${resource.createdAt}
-Uploader: ${resource.uploadedBy?.name || 'Academic Administrator'}
-
-This file was exported from Student Project System Academic Resource Library.
-`;
-
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${cleanFilename}"`
+    return sendResponse(
+      res,
+      {
+        success: false,
+        message: 'Resource file not found on server storage',
+        data: null,
+      },
+      404
     );
-    return res.send(fileContent);
   } catch (error) {
     sendResponse(
       res,
@@ -385,9 +393,7 @@ exports.previewResource = async (req, res) => {
       return res.redirect(resource.url);
     }
 
-    let filePath = resource.url
-      ? path.resolve(resource.url.replace(/^\//, ''))
-      : null;
+    const filePath = resolveSafeUploadPath(resource.url);
     if (filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       const ext = path.extname(filePath).toLowerCase();
       const mimeTypes = {
@@ -402,6 +408,7 @@ exports.previewResource = async (req, res) => {
       };
       const contentType = mimeTypes[ext] || 'application/octet-stream';
       res.setHeader('Content-Type', contentType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'inline');
       return res.sendFile(filePath);
     }

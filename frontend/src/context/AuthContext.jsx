@@ -439,30 +439,6 @@ export const AuthProvider = ({ children }) => {
   );
 
   /**
-   * Delete the current user's account
-   */
-  const deleteAccount = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const res = await authService.deleteAccount();
-      if (res.success) {
-        clearAuthData();
-        toast.success('Your account has been permanently deleted');
-        return { success: true };
-      } else {
-        toast.error(res.message || 'Failed to delete account');
-        return { success: false, message: res.message };
-      }
-    } catch (error) {
-      console.error('Delete account error:', error);
-      toast.error('An error occurred while deleting account');
-      return { success: false, message: error.message };
-    } finally {
-      setIsLoading(false);
-    }
-  }, [clearAuthData]);
-
-  /**
    * Update the current user's locally stored profile data
    * @param {Object} updates - Attributes to update
    * @returns {Object} Updated status and user data
@@ -575,7 +551,6 @@ export const AuthProvider = ({ children }) => {
       refreshSession,
       getSessionTimeRemaining,
       updateSettings,
-      deleteAccount,
     }),
     [
       user,
@@ -595,7 +570,6 @@ export const AuthProvider = ({ children }) => {
       refreshSession,
       getSessionTimeRemaining,
       updateSettings,
-      deleteAccount,
     ]
   );
 

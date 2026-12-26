@@ -19,7 +19,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     [
       'expo-notifications',
       {
-        icon: './assets/icon.png',
+        icon: './assets/android-icon-monochrome.png',
         color: '#2563eb',
       },
     ],
@@ -74,6 +74,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.RECORD_AUDIO',
+        'android.permission.CAMERA',
+        'android.permission.SYSTEM_ALERT_WINDOW',
       ],
       intentFilters: [
         {

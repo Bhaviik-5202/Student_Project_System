@@ -270,18 +270,6 @@ const HelpCenter = memo(() => {
               er.bhavik5202@gmail.com
             </a>
           </div>
-
-          <div className='flex items-center gap-1.5'>
-            <span className='text-slate-500 dark:text-slate-400'>
-              Helpline:
-            </span>
-            <a
-              href='tel:1234567890'
-              className='text-slate-900 dark:text-white font-bold hover:text-indigo-600'
-            >
-              1234567890
-            </a>
-          </div>
         </div>
 
         <div>
